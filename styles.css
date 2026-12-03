@@ -548,7 +548,7 @@ html.native .topbar{top:env(safe-area-inset-top)}
 html.native .demo-banner,html.native #shSave{display:none}
 /* No licensing or Premium inside the app (store rules); the website has them. */
 html.nosales [data-lic],html.nosales [data-sub],html.nosales #miniLicense,html.nosales #miniLicIcon,html.nosales #npLicense,html.nosales #npLicTop,
-html.nosales a[href="#/pricing"],html.nosales .tiers{display:none !important}
+html.nosales a[href="#/pricing"],html.nosales a[href="#/verify"],html.nosales .tiers{display:none !important}
 @media (max-width:900px){html.nosales .tabbar{grid-template-columns:repeat(4,1fr)}}
 
 /* ---------- Voice (15 Nov 2026): the microphone buttons and the listening sheet (voice.js) ---------- */
@@ -679,3 +679,35 @@ main section.prem-why{background:var(--bg2);border-radius:16px;margin-top:32px}
 @media (min-width:600px) and (max-width:900px){
   .split{grid-template-columns:minmax(0,280px) minmax(0,1fr);gap:24px;align-items:start}
 }
+
+/* ---------- 3 Dec 2026: launch additions ---------- */
+/* An element that is switched off stays off, whatever its class says about display (the Upload button, panels). */
+[hidden]{display:none !important}
+/* Lists of choices in a window (what is wrong with a song, how long a break lasts) */
+.choices{border:0;margin:0 0 14px;padding:0;min-width:0}
+.choices legend{font:700 14px var(--font);color:var(--muted);padding:0;margin:0 0 6px}
+.choices .tick,.modal .tick:not(.agree){display:flex;gap:12px;align-items:center;min-height:44px;font-size:15px;line-height:1.4;color:var(--text);cursor:pointer}
+.choices .tick input,.modal .tick:not(.agree) input{width:20px;height:20px;flex:none;accent-color:var(--pink)}
+.modal .tick:not(.agree){margin:0 0 14px}
+.modal textarea{width:100%;background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font:400 15px/1.5 var(--font);resize:vertical}
+.modal textarea:focus-visible{outline:2px solid var(--pink);outline-offset:2px}
+.btn.danger{color:#f0b3ac;border-color:rgba(240,179,172,.45)}
+/* The legal reader sits above the other windows */
+.reader-back{z-index:95}
+.reader{max-width:760px;padding-top:44px}
+.reader .legal{max-width:none}
+.reader .legal h1{font-size:24px;margin-top:0}
+/* The Help page */
+.help-mail{display:inline-flex;align-items:center;gap:8px;font:700 17px var(--font);color:var(--pink);text-decoration:none;word-break:break-all}
+.legal .steps{counter-reset:st;list-style:none;padding-left:0}
+.legal .steps li{counter-increment:st;position:relative;padding-left:34px}
+.legal .steps li::before{content:counter(st);position:absolute;left:0;top:1px;width:24px;height:24px;border-radius:50%;background:var(--card2);color:var(--text);font:700 13px/24px var(--font);text-align:center}
+/* The first moment, before the pages are drawn: quiet grey shapes instead of an empty screen */
+.skel{padding:8px 0 40px}
+.sk{background:linear-gradient(100deg,var(--bg2) 30%,var(--card) 50%,var(--bg2) 70%);background-size:300% 100%;border-radius:16px;animation:sk 1.3s ease-in-out infinite}
+.sk-feat{height:150px;margin-bottom:26px}
+.sk-line{height:20px;width:42%;margin:0 0 14px;border-radius:8px}
+.sk-row{display:flex;gap:14px;margin-bottom:28px;overflow:hidden}
+.sk-tile{flex:0 0 132px;height:132px}
+@keyframes sk{0%{background-position:100% 0}100%{background-position:0 0}}
+@media (prefers-reduced-motion:reduce){.sk{animation:none}}

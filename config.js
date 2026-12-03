@@ -1,6 +1,13 @@
 /* Canzify settings. Everything a non-programmer may want to change lives here.
    After changing this file, raise the ?v= number on its line in index.html. */
 window.VELORA_CONFIG = {
+  /* The name people see. (Names inside the code, such as VELORA_CONFIG, are from the working name "Velora";
+     nobody sees them.) */
+  siteName: "Canzify",
+
+  /* Where people write to us. Shown on the Help page, on the legal pages and in the store listings. */
+  support: "support@canzify.com",
+
   /* Media (songs, covers, videos) is served from this GitHub repo through the jsDelivr CDN.
      mediaRev pins it to one commit, because an "@main" link can stay cached for hours.
      After pushing new or changed media, put that commit's full ID here (git rev-parse HEAD). */
@@ -12,16 +19,22 @@ window.VELORA_CONFIG = {
      "site" = the site's own media folder (after the move to our own hosting, once the media folder is uploaded there). */
   mediaFrom: "site",
 
-  /* The site's public address, for example "https://example.com". Empty until it has one.
-     The phone app uses it for the links people share (and for media when mediaFrom is "site"). */
-  siteUrl: "",
+  /* The site's public address. The phone app uses it for the links people share, and loads the songs, covers
+     and videos from it (falling back to the CDN copy above when the site cannot be reached). */
+  siteUrl: "https://canzify.com",
 
-  /* The phone app (the app/ folder). sales:false = licensing and Premium are not offered inside the app;
-     people listen there and license on the website. The stores have their own payment rules: see app/README.md. */
+  /* THE SHOP SWITCH. false = launch mode (Robert's decision, 27 Nov 2026: everything is free for the first
+     months). No prices, no License buttons, no Premium tab and no "Verify a license", on the website and in the app.
+     The whole shop stays in the code and on the server, switched off. To open it: docs/PAYMENTS.md, then true. */
+  sales: false,
+
+  /* The phone app (the app/ folder). sales:false = licensing and Premium are never offered inside the app, also
+     when the website's shop is open. The stores have their own payment rules: see app/README.md. */
   app: { sales: false },
 
-  /* true while prices and checkout are examples: shows the preview banner and "(demo)" labels. */
-  demo: true,
+  /* true = prices and checkout are examples: a preview banner and "(demo)" labels, and a checkout that charges
+     nothing. Only for trying the shop before it opens; it needs sales:true as well. */
+  demo: false,
 
   /* EXAMPLE prices: Robert decides the real ones. */
   prices: {
@@ -97,14 +110,20 @@ window.VELORA_CONFIG = {
      everyone, the server needs its own email sender: see docs/GO-LIVE.md. */
   accounts: { signup: true, minPassword: 10, minAge: 16 },
 
+  /* The date of the terms of use and privacy policy a new account agrees to. The server keeps it with the time of
+     the agreement. Change it whenever those two texts change in a way that matters (legal.js). */
+  termsVersion: "2026-12-03",
+
   /* The business behind the site, shown on the legal pages (Menu → Terms and privacy). Fill these in when the
      business is registered; until then the pages say "listed here before sales open". */
-  business: { name: "", legalForm: "", address: "", kvk: "", vat: "", email: "", country: "the Netherlands" },
+  business: { name: "", legalForm: "", address: "", kvk: "", vat: "", email: "support@canzify.com", country: "the Netherlands" },
 
   /* Upload page (Menu → Upload a song). The numbers below are what the form checks.
      Cover: the same rule as LANDR (square, JPG or PNG, 1500 to 6000 px). coverMinOwn is the smallest cover
      the site itself accepts when the uploader chooses "use it on Canzify anyway". */
   upload: {
+    open: false,               /* false = the Upload button and menu line show only for an account that may upload
+                                  (today: the owner). true = everyone sees them, once creators' accounts exist. */
     maxFileMB: 250,            /* biggest song file the browser will open */
     minSeconds: 30, maxSeconds: 1200,
     mp3Kbps: 192,              /* quality of the file that is stored and streamed */

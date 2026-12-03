@@ -3,23 +3,30 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://cdn.jsdelivr.net https://*.supabase.co; media-src 'self' blob: https://cdn.jsdelivr.net https://*.supabase.co; font-src 'self'; connect-src 'self' https://*.supabase.co; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://canzify.com https://cdn.jsdelivr.net https://*.supabase.co; media-src 'self' blob: https://canzify.com https://cdn.jsdelivr.net https://*.supabase.co; font-src 'self'; connect-src 'self' https://canzify.com https://*.supabase.co; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta name="robots" content="noindex">
+<meta name="robots" content="noindex"><!-- test copies stay out of search engines; the build for canzify.com takes this line out (scripts/build-site.mjs) -->
 <meta name="theme-color" content="#121214">
 <meta name="color-scheme" content="dark">
-<title>Canzify</title>
-<meta name="description" content="Canzify: full songs to listen to and to license for your videos. Rent a track, buy usage rights or go Premium, and tune in to the non-stop radio.">
-<meta property="og:title" content="Canzify">
-<meta property="og:description" content="Full songs to listen to and to license for your videos, plus a non-stop radio.">
+<title>Canzify: full songs, moving lyrics, one non-stop radio</title>
+<meta name="description" content="Canzify is a catalogue of original songs, played whole and free: lyrics that move with the music, one radio that never stops, and voice requests in English and Arabic.">
+<meta property="og:site_name" content="Canzify">
+<meta property="og:title" content="Canzify: full songs, moving lyrics, one non-stop radio">
+<meta property="og:description" content="Original songs, played whole and free. Lyrics that move with the music, and one radio that never stops.">
 <meta property="og:type" content="website">
+<meta property="og:url" content="https://canzify.com/">
+<meta property="og:image" content="https://canzify.com/assets/share/canzify-1200x630.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Canzify: every song, whole">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="preload" href="assets/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%235b7a99'/%3E%3Cstop offset='.5' stop-color='%23e0a9b0'/%3E%3Cstop offset='1' stop-color='%23b0524a'/%3E%3C/linearGradient%3E%3C/defs%3E%3Ccircle cx='16' cy='16' r='14' fill='url(%23g)'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="styles.css?v=20261120a">
+<link rel="stylesheet" href="styles.css?v=20261203a">
 </head>
 <body>
 <svg class="sprite" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
@@ -64,7 +71,7 @@
   </nav>
   <div class="search"><label for="q" class="sr">Search songs</label><input id="q" type="search" autocomplete="off" placeholder="Search songs, artists, genres"><button type="button" class="search-mic" data-voice aria-label="Search by voice"><svg><use href="#i-mic"/></svg></button></div>
   <div class="top-actions">
-    <a class="btn sm upload-btn" href="#/upload" id="uploadBtn"><svg><use href="#i-upload"/></svg><span>Upload</span></a>
+    <a class="btn sm upload-btn" href="#/upload" id="uploadBtn" hidden><svg><use href="#i-upload"/></svg><span>Upload</span></a>
     <button class="icon-btn voice-top-btn" type="button" data-voice aria-label="Voice: say a song, a mood or a command"><svg><use href="#i-mic"/></svg></button>
     <a class="icon-btn search-btn" href="#/search?focus=search" aria-label="Search songs"><svg><use href="#i-search"/></svg></a>
   </div>
@@ -74,7 +81,7 @@
   <div>
     <strong>Canzify</strong>. Lyrics, concepts and song design by Robert Monther. Music made with Suno (AI-assisted).
   </div>
-  <nav class="footlinks" aria-label="More pages"><a href="#/upload">Upload a song</a><a href="#/videos">Videos</a><a href="#/pricing">Pricing</a><a href="#/verify">Verify a license</a><a href="#/settings">Settings</a><a href="#/account">Account</a><a href="#/legal">Terms and privacy</a></nav>
+  <nav class="footlinks" aria-label="More pages"><a href="#/upload" data-upload-link hidden>Upload a song</a><a href="#/videos">Videos</a><a href="#/pricing">Pricing</a><a href="#/verify">Verify a license</a><a href="#/settings">Settings</a><a href="#/account">Account</a><a href="#/support">Help and contact</a><a href="#/privacy">Privacy</a><a href="#/legal">Terms</a></nav>
   <nav class="channels" id="channels" aria-label="Channels" hidden></nav>
 </footer>
 
@@ -140,7 +147,7 @@
       <button class="icon-btn lg" id="npNext" type="button" aria-label="Next"><svg><use href="#i-next"/></svg></button>
       <button class="icon-btn" id="npBest" type="button" aria-label="Jump to the best part" title="Jump to the best part"><svg><use href="#i-spark"/></svg></button>
     </div>
-    <div class="np-extra"><button type="button" class="btn ghost sm" id="npVoice" data-voice><svg><use href="#i-mic"/></svg>Voice</button><button type="button" class="btn ghost sm" id="npShare"><svg><use href="#i-share"/></svg>Share</button></div>
+    <div class="np-extra"><button type="button" class="btn ghost sm" id="npVoice" data-voice><svg><use href="#i-mic"/></svg>Voice</button><button type="button" class="btn ghost sm" id="npShare"><svg><use href="#i-share"/></svg>Share</button><button type="button" class="btn ghost sm" id="npReport">Report</button></div>
     <div class="np-sections" id="npSections" aria-label="Song map"></div>
     <div id="npCards"></div>
   </div>
@@ -157,14 +164,21 @@
     <div id="mBody"></div>
   </div>
 </div>
+<!-- A legal text opened from inside a form (sign-up): on top of everything, so nothing typed is lost -->
+<div class="modal-back reader-back" id="reader" hidden>
+  <div class="modal reader" role="dialog" aria-modal="true" aria-label="Terms and privacy">
+    <button type="button" class="icon-btn close" id="rdClose" aria-label="Close"><svg><use href="#i-close"/></svg></button>
+    <div id="rdBody"></div>
+  </div>
+</div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <noscript><p style="padding:24px;text-align:center">Canzify needs JavaScript to play music. Please turn it on and reload.</p></noscript>
 <audio id="audio" preload="metadata"></audio>
-<script src="config.js?v=20261120a"></script>
-<script src="data/catalogue.js?v=20261120a"></script>
-<script src="backend.js?v=20261120a"></script>
-<script src="data/voice-words.js?v=20261120a"></script>
-<script src="voice.js?v=20261120a"></script>
-<script src="app.js?v=20261120a"></script>
+<script src="config.js?v=20261203a"></script>
+<script src="data/catalogue.js?v=20261203a"></script>
+<script src="backend.js?v=20261203a"></script>
+<script src="data/voice-words.js?v=20261203a"></script>
+<script src="voice.js?v=20261203a"></script>
+<script src="app.js?v=20261203a"></script>
 </body>
 </html>
