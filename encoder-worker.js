@@ -1,4 +1,4 @@
-/* Velora upload: makes the MP3 that is stored and streamed. Runs in a background worker so the page stays smooth.
+/* Canzify upload: makes the MP3 that is stored and streamed. Runs in a background worker so the page stays smooth.
    The encoder is LAME (lame.sourceforge.net) in its JavaScript form, lamejs, used unchanged under the LGPL
    (vendor/lame.min.js). */
 importScripts("vendor/lame.min.js");

@@ -1,4 +1,4 @@
-/* Velora: the whole site in one file, no build step.
+/* Canzify: the whole site in one file, no build step.
    Order of this file: helpers, categories, search, colours, toast, ads, player, Now Playing,
    radio, license demo, page building blocks, pages, clicks, router.
    Settings live in config.js; the bundled songs in data/catalogue.js; accounts and uploaded songs in backend.js;
@@ -159,7 +159,7 @@ function applyAge(){ S = AGE_GATE ? (age()==="minor" ? ALL.filter(s=>!isAdult(s)
 function setAge(v){ if(v) store.set("velora_age",v); else { try{ localStorage.removeItem("velora_age"); }catch(e){} } applyAge(); }
 function askAge(then){
   if(adultOK()){ if(then) then(); return; }
-  openModal(`<h2 id="mTitle">Adults only</h2><p>Sensual songs on Velora are made for adults. Are you 18 or older?</p>
+  openModal(`<h2 id="mTitle">Adults only</h2><p>Sensual songs on Canzify are made for adults. Are you 18 or older?</p>
    <div class="row"><button type="button" class="btn primary" id="ageYes">Yes, I'm 18 or older</button><button type="button" class="btn ghost" id="ageNo">No</button></div>
    <p class="muted small" style="margin:14px 0 0">Your answer stays on this device. You can change it in Settings.</p>`);
   $("#ageYes").onclick=()=>{ setAge("adult"); closeM(); route(true); if(then) then(); };
@@ -310,7 +310,7 @@ function startStation(c){ if(c) playList(songsIn(c), c.name+" Radio", true); }
 function paintMini(s){
   $("#miniCover").setAttribute("style", coverStyle(s));
   $("#miniTitle").textContent = s.title;
-  $("#miniSub").innerHTML = eb(s) + subOf(s) + (mode==="radio" ? " · Velora Radio, live" : "");
+  $("#miniSub").innerHTML = eb(s) + subOf(s) + (mode==="radio" ? " · Canzify Radio, live" : "");
   paintTicks($("#miniBar"), s);
 }
 function paintTicks(bar, s){ const d=s.duration||1; bar.querySelector(".bar-ticks").innerHTML = (s.sections||[]).filter(x=>x.start>0).map(x=>`<i style="left:${clamp(x.start/d*100,0,100)}%"></i>`).join(""); }
@@ -368,7 +368,7 @@ $("#npSections").addEventListener("click",e=>{ const b=e.target.closest(".sec");
 
 // ---------- Now Playing screen ----------
 function renderNP(s){
-  $("#npFrom").textContent = mode==="radio" ? "Velora Radio · live" : source;
+  $("#npFrom").textContent = mode==="radio" ? "Canzify Radio · live" : source;
   const art=$("#npArt"); art.setAttribute("style",coverStyle(s)); art.setAttribute("aria-label","Cover of "+s.title);
   art.innerHTML = s.art ? "" : `<span class="np-art-title">${esc(s.title)}</span>`;
   const c=catByName(s.genre);
@@ -408,7 +408,7 @@ function artistCard(s){
   const a=artistOf(s); if(!a) return "";
   const n=songsBy(a).length;
   return `<div class="np-card artist"><a class="artist-img" href="${artistLink(a)}" data-close-np style="${artistArt(a)}" aria-label="${esc(a.name)}"><span>About the artist</span></a>
-    <div class="artist-body"><div class="artist-row"><div><b>${esc(a.name)}</b><small>${plural(n,"song")} on Velora</small></div><a class="btn ghost sm" href="${artistLink(a)}" data-close-np>View artist</a></div>
+    <div class="artist-body"><div class="artist-row"><div><b>${esc(a.name)}</b><small>${plural(n,"song")} on Canzify</small></div><a class="btn ghost sm" href="${artistLink(a)}" data-close-np>View artist</a></div>
     ${a.bio?`<p class="clamp3">${esc(a.bio)}</p>`:""}</div></div>`;
 }
 const creditRow = c => { const a=c.artist&&artistById(c.artist); return `<div class="credit"><div><b>${esc(c.name)}</b><small>${(c.roles||[]).map(esc).join(" · ")}</small></div>${a?`<a class="btn ghost sm" href="${artistLink(a)}" data-close-np>View</a>`:""}</div>`; };
@@ -434,7 +434,7 @@ function artistCredits(a, list){
 }
 function openCredits(s){
   const list=creditsOf(s).concat(releaseRows(s)), groups=[...new Set(list.map(c=>c.group||"Credits"))];
-  openModal(`<h2 id="mTitle">${esc(s.title)}</h2><p class="muted small" style="margin-top:-6px">${subOf(s)}</p>${groups.map(g=>`<h3 class="cgroup">${esc(g)}</h3>${list.filter(c=>(c.group||"Credits")===g).map(creditRow).join("")}`).join("")}<p class="muted small" style="margin:16px 0 0">Source: Velora catalogue · ID ${esc(s.id)}</p>`);
+  openModal(`<h2 id="mTitle">${esc(s.title)}</h2><p class="muted small" style="margin-top:-6px">${subOf(s)}</p>${groups.map(g=>`<h3 class="cgroup">${esc(g)}</h3>${list.filter(c=>(c.group||"Credits")===g).map(creditRow).join("")}`).join("")}<p class="muted small" style="margin:16px 0 0">Source: Canzify catalogue · ID ${esc(s.id)}</p>`);
 }
 function licenseCard(s){
   if(!SALES) return "";
@@ -523,20 +523,40 @@ function closeNP(fromPop, thenHash){
 window.addEventListener("popstate",()=>{ if(npOpen) closeNP(true); if(pendingHash){ const h=pendingHash; pendingHash=null; location.hash=h; } });
 
 // Lock-screen and headphone controls on phones (like any music app)
+// The Android app: a web view has no media session of its own, and Android stops a silent-looking app in the
+// background. The app carries a small playback service (the MediaSession plugin, app/README.md): it shows the song
+// with play, pause, next and previous in the notification shade and on the lock screen, answers headphone buttons,
+// and keeps the music going with the screen off. Browsers and the iPhone app use the web's own Media Session.
+const DROID = NATIVE && typeof window.Capacitor.getPlatform==="function" && window.Capacitor.getPlatform()==="android"
+  && typeof window.Capacitor.isPluginAvailable==="function" && window.Capacitor.isPluginAvailable("MediaSession");
+const droid = (method, o) => { if(!DROID) return; try{ const r=window.Capacitor.nativePromise("MediaSession", method, o); if(r && r.catch) r.catch(()=>{}); }catch(e){} };
+const droidState = () => droid("setPlaybackState", {playbackState: !current ? "none" : audio.paused ? "paused" : "playing"});
 function setMediaSession(s){
+  const meta={ title:s.title, artist:(artistOf(s)||{name:"Canzify · "+s.genre}).name, album:mode==="radio"?"Canzify Radio":"Canzify", artwork: s.art ? [{src:url(s.art), sizes:"600x600", type:"image/jpeg"}] : [] };
+  droid("setMetadata", meta);
   if(!("mediaSession" in navigator)) return;
-  try{ navigator.mediaSession.metadata = new MediaMetadata({ title:s.title, artist:(artistOf(s)||{name:"Velora · "+s.genre}).name, album:mode==="radio"?"Velora Radio":"Velora", artwork: s.art ? [{src:url(s.art), sizes:"600x600", type:"image/jpeg"}] : [] }); }catch(e){}
+  try{ navigator.mediaSession.metadata = new MediaMetadata(meta); }catch(e){}
 }
 function setPosition(){
-  if(!("mediaSession" in navigator) || !navigator.mediaSession.setPositionState) return;
   const d=audio.duration; if(!d || !isFinite(d)) return;
-  try{ navigator.mediaSession.setPositionState({duration:d, playbackRate:audio.playbackRate||1, position:Math.min(audio.currentTime,d)}); }catch(e){}
+  const pos={duration:d, playbackRate:audio.playbackRate||1, position:Math.min(audio.currentTime,d)};
+  droid("setPositionState", pos);
+  if(!("mediaSession" in navigator) || !navigator.mediaSession.setPositionState) return;
+  try{ navigator.mediaSession.setPositionState(pos); }catch(e){}
 }
 if("mediaSession" in navigator){
   const H=(a,f)=>{ try{ navigator.mediaSession.setActionHandler(a,f); }catch(e){} };
   H("play",()=>audio.play().catch(()=>{})); H("pause",()=>audio.pause()); H("previoustrack",prev); H("nexttrack",()=>{ if(canSeek()) next(); });
   H("seekbackward",()=>{ if(canSeek()) audio.currentTime=Math.max(0,audio.currentTime-10); }); H("seekforward",()=>{ if(canSeek()) audio.currentTime+=10; });
   H("seekto",d=>{ if(canSeek() && d && d.seekTime!=null) audio.currentTime=d.seekTime; });
+}
+if(DROID){
+  const H=(a,f)=>{ try{ window.Capacitor.nativeCallback("MediaSession","setActionHandler",{action:a},d=>{ try{ f(d||{}); }catch(e){} }); }catch(e){} };
+  H("play",()=>audio.play().catch(()=>{})); H("pause",()=>audio.pause()); H("previoustrack",prev); H("nexttrack",()=>{ if(canSeek()) next(); });
+  H("seekto",d=>{ if(canSeek() && d.seekTime!=null) audio.currentTime=d.seekTime; });
+  H("stop",()=>audio.pause());
+  for(const ev of ["play","playing","pause","ended","emptied"]) audio.addEventListener(ev, droidState);
+  audio.addEventListener("seeked", setPosition);
 }
 // No download button anywhere; also block the "save" menu on covers and videos. (This only makes saving harder.)
 document.addEventListener("contextmenu",e=>{ if(e.target.closest("video,audio,.cover,.np-art,.mini-cover,.srow-cover,.tile-cover,.vid,.np-video,.st-circles,.feat-cover")) e.preventDefault(); });
@@ -578,7 +598,7 @@ function radioTimeline(ms, count=4){
 const slotNow = () => slotAt(Date.now()).slot;
 function radioTuneIn(){
   const e=radioTimeline(Date.now(),1)[0]; if(!e) return;
-  mode="radio"; source="Velora Radio"; queue=[e.song];
+  mode="radio"; source="Canzify Radio"; queue=[e.song];
   if(current===e.song && audio.src && !audio.error && isFinite(audio.duration)){ audio.currentTime=Math.min(e.offset,audio.duration-2); audio.play().catch(()=>{}); document.body.classList.add("radio-on"); renderNP(e.song); paintMini(e.song); return; }
   load(e.song,true,e.offset);
 }
@@ -625,7 +645,7 @@ function menuHTML(){
   const who = u ? `<div class="dr-who"><span class="dr-ava">${icon("user")}</span><div><b>${esc(Backend.name||u.email||"Signed in")}</b><small>${Backend.role==="owner"?"Owner":up?"Creator":"Signed in"}</small></div></div>`
     : `<div class="dr-who"><span class="dr-ava">${icon("user")}</span><div><b>Welcome</b><small>Listening needs no account</small></div></div>`;
   const item=(href,ic,label,cls="")=>`<a class="dr-item${cls}" href="${href}">${icon(ic)}<span>${label}</span></a>`;
-  return `<div class="dr-head"><span class="brand"><span class="logo-dot"></span>Velora</span><button type="button" class="icon-btn" id="menuClose" aria-label="Close the menu">${icon("close")}</button></div>
+  return `<div class="dr-head"><span class="brand"><span class="logo-dot"></span>Canzify</span><button type="button" class="icon-btn" id="menuClose" aria-label="Close the menu">${icon("close")}</button></div>
    ${who}
    ${item("#/upload","upload","Upload a song"," main")}
    ${up?item("#/studio","music","My songs"):""}
@@ -680,7 +700,7 @@ async function drawShare(){
   if(!share || share.s!==s) return;
   if(share.bg===2){ x.fillStyle="#121214"; } else if(share.bg===1){ const g=x.createLinearGradient(0,0,0,H); g.addColorStop(0,t.top); g.addColorStop(1,"#121214"); x.fillStyle=g; } else x.fillStyle=t.top;
   x.fillRect(0,0,W,H); x.textBaseline="alphabetic";
-  const brand=(bx,by)=>{ const g=x.createLinearGradient(bx,by-40,bx+44,by); g.addColorStop(0,"#5b7a99"); g.addColorStop(.5,"#e0a9b0"); g.addColorStop(1,"#b0524a"); x.fillStyle=g; x.beginPath(); x.arc(bx+22,by-18,22,0,7); x.fill(); x.fillStyle="#fff"; x.font='700 44px "Playfair Display", Georgia, serif'; x.fillText("Velora",bx+60,by-3); };
+  const brand=(bx,by)=>{ const g=x.createLinearGradient(bx,by-40,bx+44,by); g.addColorStop(0,"#5b7a99"); g.addColorStop(.5,"#e0a9b0"); g.addColorStop(1,"#b0524a"); x.fillStyle=g; x.beginPath(); x.arc(bx+22,by-18,22,0,7); x.fill(); x.fillStyle="#fff"; x.font='700 44px "Playfair Display", Georgia, serif'; x.fillText("Canzify",bx+60,by-3); };
   const drawCover=(X,Y,Z,r)=>{ x.save(); rrect(x,X,Y,Z,Z,r); x.clip(); if(img) x.drawImage(img,X,Y,Z,Z); else { const g=x.createLinearGradient(X,Y,X+Z,Y+Z); g.addColorStop(0,t.card); g.addColorStop(1,"#141418"); x.fillStyle=g; x.fillRect(X,Y,Z,Z); } x.restore(); };
   if(share.tab==="lyrics" && hasLyrics(s)){
     drawCover(100,150,150,16);
@@ -719,12 +739,12 @@ function openShare(s){
       body.querySelectorAll(".pickline").forEach(b=>{ const on=share.lines.has(+b.dataset.shline); b.classList.toggle("on",on); b.setAttribute("aria-pressed",String(on)); }); drawShare(); return; }
     if(e.target.closest("#shCopy")){ try{ await navigator.clipboard.writeText(link); toast("Link copied."); }catch(err){ toast(link); } return; }
     const go=e.target.closest("#shGo"), save=e.target.closest("#shSave"); if(!go && !save) return;
-    const title=s.title+" · "+(artistOf(s)||{name:"Velora"}).name;
+    const title=s.title+" · "+(artistOf(s)||{name:"Canzify"}).name;
     if(NATIVE && go && !(navigator.canShare && navigator.share)){ try{ await nativeShare(title, link); }catch(err){} return; }   // Android app: the phone's share sheet, text and link
     let blob=null; try{ blob=await new Promise(res=>$("#shareCv").toBlob(res,"image/png")); }catch(err){ share.art=false; await drawShare(); try{ blob=await new Promise(res=>$("#shareCv").toBlob(res,"image/png")); }catch(e2){} }
-    if(save){ if(!blob){ toast("The image isn't ready."); return; } const a=document.createElement("a"), u=URL.createObjectURL(blob); a.href=u; a.download="velora-"+s.id+".png"; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(u),4000); return; }
+    if(save){ if(!blob){ toast("The image isn't ready."); return; } const a=document.createElement("a"), u=URL.createObjectURL(blob); a.href=u; a.download="canzify-"+s.id+".png"; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(u),4000); return; }
     try{
-      const file = blob ? new File([blob],"velora-"+s.id+".png",{type:"image/png"}) : null;
+      const file = blob ? new File([blob],"canzify-"+s.id+".png",{type:"image/png"}) : null;
       if(file && navigator.canShare && navigator.canShare({files:[file]})){ await navigator.share({files:[file], title, text:title+"\n"+link}); return; }
       if(navigator.share){ await navigator.share({title, text:title, url:link}); return; }
       await navigator.clipboard.writeText(link); toast("Link copied. Use Save image for the card.");
@@ -739,7 +759,7 @@ function openShare(s){
 // Shop closed and demo:false: a short "opens soon" note.
 const LIC_TEXT = {
   rent:"For one video or post, published within that time. Once published it may stay online.",
-  buy:"Non-exclusive. You keep the right to use it forever. The song stays in the Velora catalogue.",
+  buy:"Non-exclusive. You keep the right to use it forever. The song stays in the Canzify catalogue.",
   excl:"Only on request. The song can be taken out of the catalogue for new buyers if you ask.",
   sub:"Every song, for content you publish while you are a member."
 };
@@ -835,7 +855,7 @@ async function showCert(song,t){
   const fp=await hash([lic,song.id,song.title,made,t,now.toISOString()].join("|"));
   const all=store.list("velora_licenses"); all.push({lic,song:song.id,title:song.title,type:PRICES[t].label,issued:now.toISOString(),songDate:made,fp}); store.set("velora_licenses",all.slice(-50));
   openModal(`<h2 id="mTitle">You're licensed (demo)</h2>
-  <div class="cert"><h3>Velora License Certificate</h3><div class="small">Example certificate. Not a real license.</div>
+  <div class="cert"><h3>Canzify License Certificate</h3><div class="small">Example certificate. Not a real license.</div>
   <dl><dt>License ID</dt><dd><b>${esc(lic)}</b></dd><dt>Song</dt><dd>${esc(song.title)} (${esc(song.id)})</dd><dt>Type</dt><dd>${esc(PRICES[t].label)}</dd>
   <dt>Issued</dt><dd>${longDateTime(now)}</dd><dt>Song created</dt><dd>${longDate(made)}</dd>
   <dt>Rights holder</dt><dd>${holderOf(song)}</dd><dt>Fingerprint</dt><dd class="mono">${esc(fp.slice(0,32))}…</dd></dl></div>
@@ -847,7 +867,7 @@ const licBad = l => l.status==="active" ? "" : l.status==="refunded" ? "Refunded
   : "The Premium membership has ended. Content published while it ran stays covered; new content is not.";
 function certHTML(l){
   const s=byId(l.song_id), bad=licBad(l);
-  return `<div class="cert${bad?" off":""}"><h3>Velora License Certificate</h3>${bad?`<div class="small certbad" role="status">${esc(bad)}</div>`:""}
+  return `<div class="cert${bad?" off":""}"><h3>Canzify License Certificate</h3>${bad?`<div class="small certbad" role="status">${esc(bad)}</div>`:""}
   <dl><dt>License ID</dt><dd><b>${esc(l.id)}</b></dd><dt>Song</dt><dd>${esc(s?s.title:(l.song_title||"Song"))} (${esc(l.song_id)})</dd><dt>Type</dt><dd>${esc(LIC_NAME[l.type]||l.type)}</dd>
   <dt>Licensed to</dt><dd>${esc(l.buyer_name||"")}</dd><dt>Covers</dt><dd>${esc(l.allowed_use||"")}</dd>
   <dt>Issued</dt><dd>${longDateTime(l.issued_at)}</dd>${l.valid_until?`<dt>Publish by</dt><dd>${longDate(l.valid_until)}</dd>`:""}
@@ -911,12 +931,12 @@ const pills = active => `<nav class="pillrow" aria-label="Categories"><a class="
 const btile = c => { const n=songsIn(c), s=n[0]; return `<a class="btile" href="${catLink(c)}" style="--st:${safeColor(c.color)}"><b>${esc(c.name)}</b><small>${plural(n.length,"song")}</small>${s?`<i style="${coverStyle(s)}"></i>`:""}</a>`; };
 function onAirHTML(){
   const tl=radioTimeline(Date.now(),2), e=tl[0]; if(!e) return "";
-  return `<section class="radio-banner"><div class="rb-now"><span class="rb-cover" style="${coverStyle(e.song)}"></span><div><div class="onair">Velora Radio · on air</div><h2>${esc(e.song.title)}</h2><div class="muted small">${esc(e.slot.name)} · the same station for everyone, non-stop</div></div></div><button type="button" class="btn primary" data-radio>${icon("play")}Listen live</button></section>`;
+  return `<section class="radio-banner"><div class="rb-now"><span class="rb-cover" style="${coverStyle(e.song)}"></span><div><div class="onair">Canzify Radio · on air</div><h2>${esc(e.song.title)}</h2><div class="muted small">${esc(e.slot.name)} · the same station for everyone, non-stop</div></div></div><button type="button" class="btn primary" data-radio>${icon("play")}Listen live</button></section>`;
 }
 
 // ---------- Pages ----------
 function home(){
-  if(!S.length){ main.innerHTML=`<h1 class="pagetitle">Velora</h1><p class="muted">The songs are on their way.</p>`; return; }
+  if(!S.length){ main.innerHTML=`<h1 class="pagetitle">Canzify</h1><p class="muted">The songs are on their way.</p>`; return; }
   const today=dayShuffle(S), pick=today.find(s=>!isAdult(s))||today[0], rec=recents(), base=rec[0]||today[1]||pick, kPick=reg(today,"Today's pick");
   main.innerHTML = `
   ${pills(null)}
@@ -985,11 +1005,11 @@ function artistView(id){
   <div class="ghead-actions"><button type="button" class="round-play" id="aPlay" aria-label="Play ${esc(a.name)}">${icon("play")}</button><button type="button" class="icon-btn" id="aShuffle" aria-label="Shuffle ${esc(a.name)}">${icon("shuffle")}</button><button type="button" class="btn ghost sm" id="aShare">${icon("share")}Share</button></div>
   <section>${head("Popular")}${rows(list,a.name,true)}</section>
   ${latest.length?`<section>${head("Releases")}${hrow(latest,a.name+" · releases")}</section>`:""}
-  <section>${head("About")}<div class="about-card"><div class="about-img" style="${artistArt(a)}"></div><div class="about-body"><b>${esc(a.name)}</b><small>${plural(list.length,"song")} on Velora</small>${a.bio?`<p>${esc(a.bio)}</p>`:""}${Array.isArray(a.facts)&&a.facts.length?`<dl class="afacts">${a.facts.map(f=>`<dt>${esc(f[0])}</dt><dd>${esc(f[1])}</dd>`).join("")}</dl>`:""}</div></div></section>
+  <section>${head("About")}<div class="about-card"><div class="about-img" style="${artistArt(a)}"></div><div class="about-body"><b>${esc(a.name)}</b><small>${plural(list.length,"song")} on Canzify</small>${a.bio?`<p>${esc(a.bio)}</p>`:""}${Array.isArray(a.facts)&&a.facts.length?`<dl class="afacts">${a.facts.map(f=>`<dt>${esc(f[0])}</dt><dd>${esc(f[1])}</dd>`).join("")}</dl>`:""}</div></div></section>
   <section>${head("Credits")}<div class="panel" style="margin-top:0">${artistCredits(a,list).map(creditRow).join("")}</div></section>`;
   $("#aPlay").onclick=()=>playList(list, a.name, false);
   $("#aShuffle").onclick=()=>playList(list, a.name+" · shuffle", true);
-  $("#aShare").onclick=()=>shareLink(a.name+" on Velora", pageLink(artistLink(a)));
+  $("#aShare").onclick=()=>shareLink(a.name+" on Canzify", pageLink(artistLink(a)));
 }
 const notFound = what => { main.innerHTML=`<h1 class="pagetitle">${what} not found</h1><p class="muted">It may have moved.</p><a class="btn primary" href="#/">Back to Home</a>`; };
 function genreView(id){
@@ -1038,7 +1058,7 @@ function song(id){
 }
 function radioView(){
   const now=slotNow(), tl=radioTimeline(Date.now(),4);
-  main.innerHTML=`<h1 class="pagetitle">Velora Radio</h1><p class="muted">One station, non-stop. Everyone hears the same song at the same moment, like a radio in the car. Connect your phone to the car and press play.</p>
+  main.innerHTML=`<h1 class="pagetitle">Canzify Radio</h1><p class="muted">One station, non-stop. Everyone hears the same song at the same moment, like a radio in the car. Connect your phone to the car and press play.</p>
   ${onAirHTML()}
   ${tl.length>1?`<section>${head("Coming up")}<div class="rows">${tl.slice(1).map(e=>`<div class="srow static"><span class="srow-n wide">${fmtClock(e.startsAt)}</span>${srowMeta(e.song)}</div>`).join("")}</div></section>`:""}
   <section>${head("Today on the radio",`Station time: ${esc(TZ.split("/").pop().replace(/_/g," "))}`)}
@@ -1060,7 +1080,7 @@ function pricing(){
   const art=S.filter(s=>s.art && !isAdult(s) && !s.explicit), pool=art.length>=6?art:S.filter(s=>s.art).length?S.filter(s=>s.art):S, tiles=pool.length?[...Array(18)].map((_,i)=>pool[i%pool.length]):[];
   main.innerHTML=`<section class="prem">
   <div class="prem-art" aria-hidden="true"><div class="prem-grid">${tiles.map(s=>`<i style="${coverStyle(s)}"></i>`).join("")}</div></div>
-  <div class="prem-txt"><div class="prem-label"><span class="logo-dot"></span>Velora Premium</div>
+  <div class="prem-txt"><div class="prem-label"><span class="logo-dot"></span>Canzify Premium</div>
    <h1>Full songs you can use in your videos.</h1>
    <p class="prem-sub">Listen free. Rent a song from ${esc(PRICES.rent.price)} or buy the rights; every license comes with a certificate.</p>
    <button type="button" class="btn light prem-cta" data-sub>Start Premium · ${esc(PRICES.sub.price)} a month</button>
@@ -1069,7 +1089,7 @@ function pricing(){
  <section class="prem-why"><h2>Why join Premium?</h2><ul>${WHY.map(([i,t])=>`<li>${icon(i)}<span>${t}</span></li>`).join("")}</ul></section>
  <section>${head("Three ways to use the music")}${tiersHTML()}</section>
  <div class="row-head" style="margin-top:28px"><h2>Questions</h2></div><div class="faq">
- <details open><summary>If I buy a song, is it only mine?</summary><p>No, buying usage rights is non-exclusive. The song stays in the Velora catalogue and others can license it too. If you need it to be yours alone, request Exclusive rights and the song will be removed for new buyers only when you ask.</p></details>
+ <details open><summary>If I buy a song, is it only mine?</summary><p>No, buying usage rights is non-exclusive. The song stays in the Canzify catalogue and others can license it too. If you need it to be yours alone, request Exclusive rights and the song will be removed for new buyers only when you ask.</p></details>
  <details><summary>What does renting cover?</summary><p>One piece of content on one channel, published within the rental time. Once it is published in time it may stay online.${payDemo()?" Example terms.":` The full text is in the <a href="#/license">License terms</a>.`}</p></details>
  <details><summary>How do I prove I have a license?</summary><p>Every license comes with a dated certificate and an ID anyone can check on the <a href="#/verify">Verify page</a>.</p></details>
  <details><summary>Is the radio free?</summary><p>Yes. The radio and full-song listening are free. Premium is for using the songs in your own videos, and for listening without ads once ads start.</p></details>
@@ -1131,7 +1151,7 @@ function authPanel(box, done, opts){
     send($("#ju"), async msg => { const em=$("#jem").value.trim(), pw=$("#jpw").value;
       if(pw.length<MIN_PW){ msg.textContent=`Use ${MIN_PW} characters or more.`; return; }
       const r=await Backend.signUp({name:$("#jnm").value, email:em, password:pw});
-      if(r==="in"){ toast("Welcome to Velora."); if(done) done(); }
+      if(r==="in"){ toast("Welcome to Canzify."); if(done) done(); }
       else if(r==="exists") msg.textContent="This email already has an account. Sign in, or reset the password.";
       else confirmStep(em, pw); });
   };
@@ -1145,7 +1165,7 @@ function authPanel(box, done, opts){
     send($("#cf"), async () => { const code=$("#ccode").value.trim();
       if(code) await Backend.confirmEmail(email, code);
       else { try{ await Backend.signIn(email, pw); }catch(err){ if(err.code==="unconfirmed") throw new Error("Not confirmed yet. Tap the link in the email first, or enter its code."); throw err; } }
-      toast("Welcome to Velora."); if(done) done(); });
+      toast("Welcome to Canzify."); if(done) done(); });
   };
   const forgot = (email) => {
     box.innerHTML=`<div class="panel auth"><h3>Reset your password</h3><p class="muted small" style="margin-top:-4px">Enter your email and we send you a message to choose a new password.</p>
@@ -1181,7 +1201,7 @@ function authPanel(box, done, opts){
   };
   if(opts.start==="join" && canJoin) join(); else signIn();
 }
-const privacyPanel = () => `<div class="panel"><h3>Your privacy</h3><p class="small">Velora uses no tracking and no advertising cookies. This browser only remembers the songs you played recently, ${AGE_GATE?"your answer to the age question":"your choice about explicit songs"}${payDemo()?" and the demo licenses you made":shopOpen()?" and the numbers of the licenses bought on it":""}, on this device.</p><button type="button" class="btn ghost sm" id="wipe">Clear what this browser remembers</button></div>`;
+const privacyPanel = () => `<div class="panel"><h3>Your privacy</h3><p class="small">Canzify uses no tracking and no advertising cookies. This browser only remembers the songs you played recently, ${AGE_GATE?"your answer to the age question":"your choice about explicit songs"}${payDemo()?" and the demo licenses you made":shopOpen()?" and the numbers of the licenses bought on it":""}, on this device.</p><button type="button" class="btn ghost sm" id="wipe">Clear what this browser remembers</button></div>`;
 const wireWipe = () => { const w=$("#wipe"); if(w) w.onclick=()=>{ store.wipe(); applyAge(); toast("Cleared."); route(true); }; };
 function accountView(){
   if(!Backend.enabled){
@@ -1244,7 +1264,7 @@ function settingsView(){
     :`<p class="small">You are not signed in. Listening needs no account.</p><a class="btn sm" href="#/account">Sign in</a>`}</div>
   ${Voice ? Voice.settingsHTML() : ""}
   ${privacyPanel()}
-  <div class="panel"><h3>About</h3><p class="small" style="margin:0">Velora${DEMO?", test version":""}. Lyrics, concepts and song design by ${esc(CREATOR)}; music made with Suno (AI-assisted).${VER?` Build ${esc(VER)}.`:""}</p>
+  <div class="panel"><h3>About</h3><p class="small" style="margin:0">Canzify${DEMO?", test version":""}. Lyrics, concepts and song design by ${esc(CREATOR)}; music made with Suno (AI-assisted).${VER?` Build ${esc(VER)}.`:""}</p>
    <p class="muted small" style="margin:8px 0 0">Open-source parts: MP3 files are made in your browser with lamejs 1.2.1, which uses the LAME encoder (<a href="https://lame.sourceforge.io" target="_blank" rel="noopener noreferrer">lame.sourceforge.io</a>), under the LGPL licence; accounts use supabase-js (MIT). Both are in the site's vendor folder, unchanged.</p></div>`;
   wireWipe(); if(Voice) Voice.wireSettings(()=>route(true));
   const h=$("#ageHide"); if(h) h.onclick=()=>{ setAge("minor"); if(current && isAdult(current)) audio.pause(); toast("Adult songs are hidden on this device."); route(true); };
@@ -1394,7 +1414,7 @@ function route(keep){
   else if(LEGAL.has(path)) legalView(path);
   else if(path==="/upload"||path==="/studio") studioView(path, params);
   else if(path==="/stream"){ home(); startStream(); } else home();
-  document.title=(title?title+" · ":"")+"Velora";
+  document.title=(title?title+" · ":"")+"Canzify";
   document.querySelectorAll("#uploadBtn").forEach(b=>b.classList.toggle("on", path==="/upload"));
   if(keep!==true) window.scrollTo(0,0);
 }

@@ -1,6 +1,6 @@
 {
-  "name": "Velora",
-  "short_name": "Velora",
+  "name": "Canzify",
+  "short_name": "Canzify",
   "description": "Full songs to listen to and to license for your videos, plus a non-stop radio.",
   "start_url": "./index.html",
   "scope": "./",

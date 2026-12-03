@@ -1,4 +1,4 @@
-/* Velora upload pages: "Upload a song" (#/upload) and "My songs" (#/studio).
+/* Canzify upload pages: "Upload a song" (#/upload) and "My songs" (#/studio).
    Loaded only when someone opens them. The sound tools are in studio-audio.js, the server calls in backend.js.
 
    The upload is a short walk in 8 steps, modelled on LANDR's release form (see docs/UPLOAD-STUDIO.md):
@@ -184,9 +184,9 @@ window.VeloraStudio = (function () {
      ${f.aiUsed ? `<div class="st-card soft"><p class="small" style="margin:0 0 8px">What did the AI make?</p>
         <div class="ticks">${tick("aiMusic", f.ai.music, "The music (instruments)")}${tick("aiVocals", f.ai.vocals, "The voice")}${tick("aiLyrics", f.ai.lyrics, "The lyrics")}${tick("aiArt", f.ai.artwork, "The cover")}</div>
         ${field("aiTool", "Which tool?", `<input id="aiTool" type="text" maxlength="60" value="${esc(f.aiTool)}" placeholder="Suno" autocomplete="off">`)}</div>` : ""}
-     <p class="muted small">Listeners see this on the song, in plain words. Being open about AI is part of the Velora promise.</p>
+     <p class="muted small">Listeners see this on the song, in plain words. Being open about AI is part of the Canzify promise.</p>
      <details class="st-more" id="cMore"${st.moreOpen ? " open" : ""}><summary>Release details for stores <span class="muted">(optional)</span></summary>
-      <p class="muted small" style="margin-top:0">LANDR and the stores ask for these. Velora keeps them with the song, ready for the day it goes to stores.</p>
+      <p class="muted small" style="margin-top:0">LANDR and the stores ask for these. Canzify keeps them with the song, ready for the day it goes to stores.</p>
       <div class="two">${field("rLabel", "Label name", `<input id="rLabel" type="text" maxlength="80" value="${esc(f.label)}" placeholder="Often the artist name" autocomplete="off">`)}${field("rPub", "Publisher", `<input id="rPub" type="text" maxlength="80" value="${esc(f.publisher)}" placeholder="If the song has one" autocomplete="off">`)}</div>
       <div class="two">${field("rCO", "Composition owner (©)", `<input id="rCO" type="text" maxlength="80" value="${esc(f.cOwner)}" autocomplete="off">`, "Who owns the song as written: music and lyrics.")}${field("rCY", "Year written", `<input id="rCY" type="text" inputmode="numeric" maxlength="4" value="${esc(f.cYear)}" placeholder="${yearOf()}" autocomplete="off">`)}</div>
       <div class="two">${field("rPO", "Recording owner (℗)", `<input id="rPO" type="text" maxlength="80" value="${esc(f.pOwner)}" autocomplete="off">`, "Who owns this recording.")}${field("rPY", "Year recorded", `<input id="rPY" type="text" inputmode="numeric" maxlength="4" value="${esc(f.pYear)}" placeholder="${yearOf()}" autocomplete="off">`)}</div>
@@ -383,8 +383,8 @@ window.VeloraStudio = (function () {
        ${checkRow(true, c.type + " format", "")}
        ${checkRow(s.squareOk, s.square ? "Perfect square" : "Cropped to a square (the middle)", `Not a square (${c.w} × ${c.h}).`)}
        ${!s.squareOk ? `<button type="button" class="btn sm" id="cCrop">Crop to a square</button>` : ""}
-       ${s.tiny ? checkRow(false, "", `Too small. Velora needs at least ${u.coverMinOwn} × ${u.coverMinOwn}.`) : s.store ? checkRow(true, s.big ? `Larger than ${u.coverMax} × ${u.coverMax}: it will be made smaller` : "Big enough for stores", "") : checkRow(c.allowSmall, `Used on Velora only (${s.side} × ${s.side}; stores need ${u.coverMin} × ${u.coverMin})`, `Too small for stores: ${s.side} × ${s.side}. LANDR and Spotify need ${u.coverMin} × ${u.coverMin} or more.`, "warn")}
-       ${s.squareOk && !s.tiny && !s.store && !c.allowSmall ? `<button type="button" class="btn sm" id="cAllow">Use it on Velora anyway</button>` : ""}
+       ${s.tiny ? checkRow(false, "", `Too small. Canzify needs at least ${u.coverMinOwn} × ${u.coverMinOwn}.`) : s.store ? checkRow(true, s.big ? `Larger than ${u.coverMax} × ${u.coverMax}: it will be made smaller` : "Big enough for stores", "") : checkRow(c.allowSmall, `Used on Canzify only (${s.side} × ${s.side}; stores need ${u.coverMin} × ${u.coverMin})`, `Too small for stores: ${s.side} × ${s.side}. LANDR and Spotify need ${u.coverMin} × ${u.coverMin} or more.`, "warn")}
+       ${s.squareOk && !s.tiny && !s.store && !c.allowSmall ? `<button type="button" class="btn sm" id="cAllow">Use it on Canzify anyway</button>` : ""}
        <button type="button" class="linkbtn" id="cOther">Choose another image</button></div></div>
       <input type="file" id="coverIn" class="sr" accept="image/jpeg,image/png">${rule}`;
   }
@@ -412,13 +412,13 @@ window.VeloraStudio = (function () {
     const m = st.master, u = U(), r = m.res;
     return `<p class="muted small" style="margin-top:0">Now: <b>${lufs(st.loud.lufs)}</b>, loudest peak ${st.loud.peakDb.toFixed(1)} dB.</p>
      <div class="opts" role="radiogroup" aria-label="Mastering">
-      <label class="opt"><input type="radio" name="mOn" value="1"${m.on ? " checked" : ""}><div><b>Master it <span class="tag">free</span></b><span class="muted small">Sets the loudness streaming services use (${u.masterLufs} LUFS), so every song on Velora plays at the same level, and keeps the peaks safe.</span></div></label>
+      <label class="opt"><input type="radio" name="mOn" value="1"${m.on ? " checked" : ""}><div><b>Master it <span class="tag">free</span></b><span class="muted small">Sets the loudness streaming services use (${u.masterLufs} LUFS), so every song on Canzify plays at the same level, and keeps the peaks safe.</span></div></label>
       <label class="opt"><input type="radio" name="mOn" value="0"${m.on ? "" : " checked"}><div><b>Keep my sound</b><span class="muted small">Nothing is changed. Right when the song is already mastered.</span></div></label></div>
      ${m.on ? `<div class="field"><label id="mStyleL">Style</label><div class="seg three" role="group" aria-labelledby="mStyleL">${STYLES.map(s => `<button type="button" data-style="${s[0]}" class="${m.style === s[0] ? "on" : ""}" aria-pressed="${m.style === s[0]}" title="${esc(s[2])}">${s[1]}</button>`).join("")}</div><small class="hint">${esc(STYLES.find(s => s[0] === m.style)[2])}.</small></div>
       <div class="st-card soft">${m.working ? `<div class="center" role="status"><div class="spin"></div><b>Mastering…</b><span class="muted small">A few seconds.</span></div>` : m.err ? `<div class="chk bad">${icon("close")}<span>${esc(m.err)}</span></div>` : r ? `<div class="abrow"><button type="button" class="round-play sm" id="abPlay" aria-label="Play">${icon("play")}</button><div class="seg ab" role="group" aria-label="Which version"><button type="button" data-ab="0" aria-pressed="false">Before</button><button type="button" data-ab="1" class="on" aria-pressed="true">After</button></div></div>
         <p class="small" style="margin:10px 0 0">After mastering: <b>${lufs(r.after.lufs)}</b>, loudest peak ${r.after.peakDb.toFixed(1)} dB. Listen to both; they switch at the same spot.</p>` : ""}</div>` : ""}
      <h3 class="st-h">The best part</h3>
-     <p class="muted small" style="margin-top:-6px">Where “Jump to the best part” lands. Velora picked the strongest moment; move it if you know better.</p>
+     <p class="muted small" style="margin-top:-6px">Where “Jump to the best part” lands. Canzify picked the strongest moment; move it if you know better.</p>
      <div class="bestrow"><button type="button" class="btn ghost sm" data-best="-5">−5 s</button><button type="button" class="btn ghost sm" data-best="-1">−1 s</button><b id="bestAt">${fmt(st.best)}</b><button type="button" class="btn ghost sm" data-best="1">+1 s</button><button type="button" class="btn ghost sm" data-best="5">+5 s</button><button type="button" class="btn sm" id="bestPlay">${icon("play")}Hear it</button></div>`;
   }
   function abPlay(which, at) {
@@ -452,10 +452,10 @@ window.VeloraStudio = (function () {
   function stepRights() {
     const r = st.rights, me = ctx.Backend.name || "you";
     return `<div class="field"><label id="rCovL">Is this a cover of someone else's song?</label><div class="seg wide" role="group" aria-labelledby="rCovL"><button type="button" data-cov="0" class="${r.cover ? "" : "on"}" aria-pressed="${!r.cover}">No, my own song</button><button type="button" data-cov="1" class="${r.cover ? "on" : ""}" aria-pressed="${!!r.cover}">Yes, a cover</button></div></div>
-     ${r.cover ? `<div class="chk bad">${icon("close")}<span>Velora takes original songs only for now. A cover needs a licence from the owner of the original song.</span></div>` : ""}
+     ${r.cover ? `<div class="chk bad">${icon("close")}<span>Canzify takes original songs only for now. A cover needs a licence from the owner of the original song.</span></div>` : ""}
      <div class="ticks big">${tick("rOwn", r.own, "<b>I made this song or I own the rights to it</b><small>The recording, the lyrics and the cover.</small>")}
       ${tick("rClean", r.clean, "<b>Nothing in it is taken from someone else without permission</b><small>No samples, melodies or lyrics from other people's work.</small>")}
-      ${tick("rRec", r.record, "<b>Keep a dated record that this song is mine</b><small>The song stays on Velora until I take it off the list. The record stays for good.</small>")}</div>
+      ${tick("rRec", r.record, "<b>Keep a dated record that this song is mine</b><small>The song stays on Canzify until I take it off the list. The record stays for good.</small>")}</div>
      <div class="st-card soft"><b>What the ownership record holds</b>
       <dl class="recdl"><dt>Song</dt><dd>${esc(fullTitle() || "–")}</dd><dt>Rights holder</dt><dd>${esc(me)}</dd><dt>Date and time</dt><dd>Set by the server at the moment you publish</dd>
        <dt>Fingerprints</dt><dd>Of your original file <span class="mono">${esc(st.origHash.slice(0, 16))}…</span>, of the streamed file, the cover and the lyrics</dd></dl>
@@ -559,7 +559,7 @@ window.VeloraStudio = (function () {
   function doneHTML() {
     const s = st.pub.song, r = s.record || {};
     return `<div class="st-done"><div class="donecover" style="background-image:url('${esc(st.cover.url)}')"></div><span class="okdot big">${icon("check")}</span>
-      <h2>Your song is live</h2><p class="muted">${esc(s.title)} is on Velora now.</p>
+      <h2>Your song is live</h2><p class="muted">${esc(s.title)} is on Canzify now.</p>
       <div class="row center"><a class="btn primary" href="#/song/${encodeURIComponent(s.id)}">${icon("play")}Open the song</a><button type="button" class="btn" id="dShare">${icon("share")}Copy the link</button></div>
       <div class="st-card soft rec"><b>Ownership record${r.id ? " no. " + esc(r.id) : ""}</b><dl class="recdl"><dt>Recorded</dt><dd>${r.at ? esc(ctx.longDateTime(r.at)) : "now"}</dd><dt>Fingerprint</dt><dd class="mono">${esc(String(r.hash || "").slice(0, 32))}…</dd></dl></div>
       <div class="row center"><button type="button" class="btn ghost" id="dAgain">${icon("upload")}Upload another song</button><a class="btn ghost" href="#/studio">My songs</a></div></div>`;
@@ -592,9 +592,9 @@ window.VeloraStudio = (function () {
       if (!yr(f.cYear) || !yr(f.pYear)) return more("A year has four numbers, like " + yearOf() + ".");
       return ""; }
     if (i === 3) { if (f.noLyrics) return ""; if (!st.lines.length) return "Paste the lyrics, or tick that the song has none."; if (timed() < st.lines.length && !st.skipSync) return "Sync the lyrics, or tick “Skip for now”."; return ""; }
-    if (i === 4) { const s = coverState(); if (!s.has) return "Choose the cover image."; if (!s.squareOk) return "The cover must be a square. Press “Crop to a square”."; if (s.tiny) return `The cover is too small (at least ${u.coverMinOwn} × ${u.coverMinOwn}).`; if (!s.store && !st.cover.allowSmall) return "The cover is below the store size. Choose a bigger one, or press “Use it on Velora anyway”."; return ""; }
+    if (i === 4) { const s = coverState(); if (!s.has) return "Choose the cover image."; if (!s.squareOk) return "The cover must be a square. Press “Crop to a square”."; if (s.tiny) return `The cover is too small (at least ${u.coverMinOwn} × ${u.coverMinOwn}).`; if (!s.store && !st.cover.allowSmall) return "The cover is below the store size. Choose a bigger one, or press “Use it on Canzify anyway”."; return ""; }
     if (i === 5) return st.master.on && st.master.working ? "One moment, the mastering is finishing." : "";
-    if (i === 6) return st.rights.cover ? "Velora takes original songs only for now, not covers." : st.rights.own && st.rights.clean && st.rights.record ? "" : "Tick all three boxes to continue.";
+    if (i === 6) return st.rights.cover ? "Canzify takes original songs only for now, not covers." : st.rights.own && st.rights.clean && st.rights.record ? "" : "Tick all three boxes to continue.";
     return "";
   }
   function goStep(i) {
@@ -646,7 +646,7 @@ window.VeloraStudio = (function () {
     B.init().then(async () => {
       if (!/^#\/(upload|studio)/.test(location.hash)) return;
       if (!B.user) {
-        m.innerHTML = `<div class="st-intro"><h1 class="pagetitle">Upload your song</h1><p class="lead">Add a song to Velora in a few minutes: the file, the details, the lyrics that move with the music, the cover. It is live the moment you publish, with a dated record that it is yours.</p>
+        m.innerHTML = `<div class="st-intro"><h1 class="pagetitle">Upload your song</h1><p class="lead">Add a song to Canzify in a few minutes: the file, the details, the lyrics that move with the music, the cover. It is live the moment you publish, with a dated record that it is yours.</p>
           <ul class="st-points"><li>${icon("check")}Synced lyrics, made here</li><li>${icon("check")}Mastering included</li><li>${icon("check")}Listed for good, with an ownership record</li></ul></div><div id="stAuth"></div>
           <p class="muted small" style="max-width:460px">Uploading is open to the owner's account for now. Accounts for other creators come later.</p>`;
         ctx.authPanel(document.getElementById("stAuth"), () => { if (/^#\/(upload|studio)/.test(location.hash)) gate(then); }, { owner: true });

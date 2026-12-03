@@ -1,4 +1,4 @@
-/* Velora backend: accounts, the songs uploaded through the site, and the upload API.
+/* Canzify backend: accounts, the songs uploaded through the site, and the upload API.
    It talks to a Supabase project (database, sign-in, file storage). The project's address and public key are in config.js;
    while they are empty this whole file stays off and the site works from the bundled catalogue alone.
 
