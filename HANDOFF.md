@@ -177,3 +177,4 @@ from "What is left, in order". Do not redo what is listed under "Done". Last wri
 ## Log
 
 - 3 Dec, 14:20-16:30: everything under "Done". Commits d40761c, 4948709, 9d1b635, 9983441, bbfb1ed.
+- 3 Dec, 19:30: step 1 (Android's Back button) is DONE in code: @capacitor/app 8.1.2 added and synced, app.js `androidBack`, a check in tests/app_mode.py (19 of 19), look.py's Back test now goes through Menu > Settings, an Android 15 run added to the emulator matrix (for step 2), app build 11. Fable allowance used up; the rest continues on Opus from step 2.

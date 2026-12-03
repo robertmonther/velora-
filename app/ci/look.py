@@ -239,14 +239,17 @@ def microphone():
 def back_key():
     # Android's own Back button: from a page inside the app it goes one page back, the way people expect.
     start(); time.sleep(13); settle()
-    go, xml = find_wait(r"^(Search|Search songs)$")
-    if go: tap(go); time.sleep(3)
-    on_search = bool(find_wait(r"^Search by voice$", tries=3)[0])
+    # (Menu > Settings: a page without a text field, so no keyboard swallows the Back)
+    menu, xml = find_wait(r"^Menu$")
+    if menu: tap(menu); time.sleep(2)
+    st, xml = find_wait(r"^Settings$", tries=3)
+    if st: tap(st); time.sleep(3)
+    on_page = bool(find_wait(r"^(Explicit songs|Adult songs|Your privacy)$", tries=3)[0])
     sh("input keyevent 4"); time.sleep(3)
     p, xml = find_wait(r"^(Today.s pick|Recommended for today)$", tries=3)
-    note(f"Back from the Search page (it was open: {on_search}): the phone then sees: " + " / ".join(texts(xml))[:300])
-    verdict(C_BACKKEY, on_search and bool(p))
-    sh("input keyevent 4"); time.sleep(3)                # and Back on the home page: written down, not judged
+    note(f"Back from the Settings page (it was open: {on_page}): the phone then sees: " + " / ".join(texts(xml))[:300])
+    verdict(C_BACKKEY, on_page and bool(p))
+    sh("input keyevent 4"); time.sleep(3)                # and Back on the first page: the app goes to the background, still alive (written down, not judged)
     top = sh("dumpsys activity activities | grep -E 'topResumedActivity|mResumedActivity' | head -n 2")
     note(f"Back on the home page: in front now: {' '.join(top.split())[:200]!r}; the app's process is {'still there' if sh('pidof ' + APP) else 'gone'}")
 

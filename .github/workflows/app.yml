@@ -116,6 +116,7 @@ jobs:
           # the same builds. So: the store build is also played on Android 14, and one Android 16 run gets a sound card.
           - { name: a34-test,   api: 34, profile: pixel_6,      file: canzify-android-test.apk, app: com.canzify.app.test, tablet: "",  emu: "-noaudio", sound: "" }
           - { name: a34-store,  api: 34, profile: pixel_6,      file: canzify-store-check.apk,  app: com.canzify.app,      tablet: "",  emu: "-noaudio", sound: "" }
+          - { name: a35-store,  api: 35, profile: pixel_6,      file: canzify-store-check.apk,  app: com.canzify.app,      tablet: "",  emu: "-noaudio", sound: "" }
           - { name: a36-store,  api: 36, profile: pixel_6,      file: canzify-store-check.apk,  app: com.canzify.app,      tablet: "",  emu: "",         sound: "pulse" }
           - { name: a36-tablet, api: 36, profile: pixel_tablet, file: canzify-store-check.apk,  app: com.canzify.app,      tablet: "1", emu: "-noaudio", sound: "" }
     steps:

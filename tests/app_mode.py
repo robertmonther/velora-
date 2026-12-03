@@ -22,9 +22,10 @@ CORS = {"access-control-allow-origin": "*", "access-control-allow-headers": "*"}
 # The app's bridge, as far as the pages use it: "am I inside the app?", the share sheet, and Android's playback
 # service (the MediaSession plugin): what the page tells it lands in __media, the buttons it registers in __buttons.
 BRIDGE = """window.__shared = []; window.__media = []; window.__buttons = {};
-window.Capacitor = { isNativePlatform: () => true, getPlatform: () => "android", isPluginAvailable: n => n === "MediaSession" || n === "Share",
+window.Capacitor = { isNativePlatform: () => true, getPlatform: () => "android", isPluginAvailable: n => n === "MediaSession" || n === "Share" || n === "App",
   nativePromise: (plugin, method, options) => { (plugin === "MediaSession" ? window.__media : window.__shared).push({plugin, method, options}); return Promise.resolve({}); },
-  nativeCallback: (plugin, method, options, cb) => { if (plugin === "MediaSession" && method === "setActionHandler") window.__buttons[options.action] = cb; } };"""
+  nativeCallback: (plugin, method, options, cb) => { if (plugin === "MediaSession" && method === "setActionHandler") window.__buttons[options.action] = cb;
+    if (plugin === "App" && method === "addListener" && options.eventName === "backButton") window.__back = cb; } };"""
 results = []
 
 def check(name, ok, detail=""):
@@ -95,6 +96,18 @@ async def main():
         check("Android: the phone's play, pause, next and previous buttons work the player, and the position is passed on",
               all(k in ms["buttons"] for k in ["nexttrack", "pause", "play", "previoustrack", "seekto"]) and ms["nextTitle"] != ms["title"] and ms["pos"], str(ms)[:400])
         await pg.evaluate("document.querySelector('audio').pause()")
+        # Android's Back button: the phone hands it to the page (the App plugin); canGoBack says whether there is a page before this one
+        back = await pg.evaluate("""async () => { const wait = ms => new Promise(r => setTimeout(r, ms)), out = { listens: typeof window.__back === 'function' };
+            if (!out.listens) return out;
+            out.player = true; if (document.body.classList.contains('np-open')) { window.__back({canGoBack: true}); await wait(500); out.player = !document.body.classList.contains('np-open'); }
+            location.hash = '#/settings'; await wait(500); document.querySelector('#menuBtn').click(); await wait(400);
+            const open = !document.querySelector('#drawer').hidden; window.__back({canGoBack: true}); await wait(400);
+            out.menu = open && document.querySelector('#drawer').hidden && location.hash === '#/settings';
+            window.__back({canGoBack: true}); await wait(600); out.pageBack = location.hash !== '#/settings';
+            location.hash = '#/'; await wait(500); const n = window.__shared.length; window.__back({canGoBack: false}); await wait(300);
+            out.leaves = window.__shared.slice(n).some(c => c.plugin === 'App' && c.method === 'minimizeApp'); window.__shared.length = n; return out; }""")
+        check("Android: Back closes the player or the menu first, then goes one page back, and only on the first page leaves the app (in the background)",
+              back == {"listens": True, "player": True, "menu": True, "pageBack": True, "leaves": True}, str(back))
         await pg.evaluate("document.querySelector('#npClose').click()"); await pg.wait_for_timeout(300)
         await pg.goto(BASE + "#/pricing"); await pg.wait_for_selector(".feat")
         check("the pricing page does not exist inside the app: it leads home", pg.url.endswith("#/") and await pg.evaluate("!document.querySelector('.tiers')"), pg.url)
