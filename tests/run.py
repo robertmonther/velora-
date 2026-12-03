@@ -5,6 +5,8 @@
 Every line printed must say PASS. Screenshots go to tests/shots/ (not committed)."""
 import asyncio, json, os, re, subprocess, sys, time
 from playwright.async_api import async_playwright
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from modes import full_config          # these checks walk through the full face of the site: shop and Upload on (tests/modes.py)
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PORT = 8791
@@ -27,14 +29,15 @@ def check(name, ok, detail=""):
     results.append(ok)
     print(("PASS  " if ok else "FAIL  ") + name + (f"   [{detail}]" if detail and not ok else ""), flush=True)
 
-CFG_GATE = open(os.path.join(ROOT, "config.js"), encoding="utf-8").read().replace("ageGate: false", "ageGate: true")
+CFG_FULL = full_config()
+CFG_GATE = CFG_FULL.replace("ageGate: false", "ageGate: true")
 
 async def new_page(browser, width=390, height=844, mobile=True, adult=True, gate=False):
     """A fresh visitor. gate=True switches the age question on for this visitor (config.js: ageGate), the way a site
     that wants it would; adult=True then means the question was already answered with Yes."""
     ctx = await browser.new_context(viewport={"width": width, "height": height}, is_mobile=mobile, has_touch=mobile, device_scale_factor=2 if mobile else 1)
     if adult: await ctx.add_init_script("try{ localStorage.setItem('velora_age', JSON.stringify('adult')); }catch(e){}")
-    if gate: await ctx.route("**/config.js*", lambda r: r.fulfill(body=CFG_GATE, content_type="application/javascript"))
+    await ctx.route("**/config.js*", lambda r: r.fulfill(body=CFG_GATE if gate else CFG_FULL, content_type="application/javascript"))
     if SUPA: await ctx.route(SUPA + "/**", empty_backend)
     page = await ctx.new_page()
     page.problems = []
@@ -279,12 +282,14 @@ async def main():
                 await lg.goto(BASE + href); await lg.wait_for_selector("article.legal h2")
                 t = await lg.inner_text("main"); texts[href] = t
                 n = await lg.evaluate("document.querySelectorAll('article.legal section').length")
-                if n < 2 or "Draft of" not in t or re.search(r"undefined|\[object|NaN|\$\{", t): bad.append(href)
+                shop_page = href in ("#/license", "#/sales")       # the two shop pages are drafts until a lawyer has read them; the others carry their date
+                if n < 2 or ("Draft of" if shop_page else "Last updated:") not in t or re.search(r"undefined|\[object|NaN|\$\{", t): bad.append(href)
             await lg.screenshot(path=f"{SHOTS}/07b-legal.png", full_page=True)
             foot = await lg.evaluate("!!document.querySelector('.footlinks a[href=\"#/legal\"]')")
             await lg.click("#menuBtn"); await lg.wait_for_selector("#drawerNav a"); inmenu = await lg.evaluate("!!document.querySelector('#drawerNav a[href=\"#/legal\"]')")
-            check("the six legal pages open from the menu and the footer, with the prices from config.js", len(cards) == 6 and not bad and foot and inmenu
-                  and all(x in texts["#/license"] for x in ("€9", "€49", "€14")) and "lose the right to withdraw" in texts["#/sales"] and "Autoriteit Persoonsgegevens" in texts["#/privacy"] and not lg.problems, f"{cards} {bad} {lg.problems[:2]}")
+            check("with the shop on, the eight pages of rules and help open from the menu and the footer, with the prices from config.js", len(cards) == 8 and not bad and foot and inmenu
+                  and all(x in texts["#/license"] for x in ("€9", "€49", "€14")) and "lose the right to withdraw" in texts["#/sales"] and "Autoriteit Persoonsgegevens" in texts["#/privacy"]
+                  and "support@canzify.com" in texts["#/support"] and "Delete my account" in texts["#/delete-account"] and not lg.problems, f"{cards} {bad} {lg.problems[:2]}")
 
             # 8. English only: no Arabic letters in anything the site serves
             arabic = []

@@ -10,6 +10,8 @@ import asyncio, json, mimetypes, os, re, sys, threading
 from http.server import ThreadingHTTPServer
 from playwright.async_api import async_playwright
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from modes import full_config          # these checks walk through the full face of the site: shop and Upload on (tests/modes.py)
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from server import H
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -17,7 +19,7 @@ PORT = 8797
 BASE = f"http://localhost:{PORT}/index.html"
 SHOTS = os.path.join(ROOT, "tests", "shots")
 CHROME = os.environ.get("CHROME", "/usr/bin/google-chrome")
-CFG = open(os.path.join(ROOT, "config.js"), encoding="utf-8").read()
+CFG = full_config()
 SUPA = (re.search(r'supabase:\s*\{\s*url:\s*"([^"]*)"', CFG) or [None, ""])[1]
 REPO = re.search(r'mediaRepo:\s*"([^"]+)"', CFG)[1]; REV = re.search(r'mediaRev:\s*"([^"]+)"', CFG)[1]
 CDN = f"https://cdn.jsdelivr.net/gh/{REPO}@{REV}/"
@@ -67,13 +69,19 @@ async def cdn(route):          # inside the app the songs come from the web; her
     if not os.path.isfile(path): return await route.fulfill(status=404, headers=CORS, body="")
     await route.fulfill(status=200, headers={**CORS, "content-type": mimetypes.guess_type(path)[0] or "application/octet-stream", "accept-ranges": "bytes"}, body=open(path, "rb").read())
 
+SITE = re.search(r'siteUrl:\s*"(https://[^"]+)"', CFG)[1].rstrip("/") + "/"      # the website the app loads its media from; here the repo folder
+async def website(route):
+    path = os.path.join(ROOT, route.request.url[len(SITE):].split("?")[0])
+    if not os.path.isfile(path): return await route.fulfill(status=404, headers=CORS, body="")
+    await route.fulfill(status=200, headers={**CORS, "content-type": mimetypes.guess_type(path)[0] or "application/octet-stream", "accept-ranges": "bytes"}, body=open(path, "rb").read())
+
 async def new_page(browser, width=390, height=844, mobile=True, speech=SPEECH, app=False, config=None, store=None, locale="en-US"):
     ctx = await browser.new_context(viewport={"width": width, "height": height}, is_mobile=mobile, has_touch=mobile, device_scale_factor=2 if mobile else 1, locale=locale)
     await ctx.add_init_script("try{ localStorage.setItem('velora_age', JSON.stringify('adult')); }catch(e){}")
     for k, v in (store or {}).items(): await ctx.add_init_script(f"try{{ if(!sessionStorage.getItem('seeded_{k}')){{ localStorage.setItem({json.dumps(k)}, {json.dumps(json.dumps(v))}); sessionStorage.setItem('seeded_{k}', '1'); }} }}catch(e){{}}")
     if speech: await ctx.add_init_script(speech)
-    if app: await ctx.add_init_script(BRIDGE); await ctx.route(CDN + "**", cdn)
-    if config: await ctx.route("**/config.js*", lambda r: r.fulfill(body=config, content_type="application/javascript"))
+    if app: await ctx.add_init_script(BRIDGE); await ctx.route(CDN + "**", cdn); await ctx.route(SITE + "**", website)
+    await ctx.route("**/config.js*", lambda r: r.fulfill(body=config or CFG, content_type="application/javascript"))
     if SUPA: await ctx.route(SUPA + "/**", backend)
     page = await ctx.new_page(); page.problems = []
     page.on("pageerror", lambda e: page.problems.append("error: " + str(e)))

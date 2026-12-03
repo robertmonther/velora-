@@ -65,6 +65,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          set -o pipefail
           aab="$RUNNER_TEMP/out/canzify-$APP_VERSION-build$APP_BUILD-unsigned.aab"
           gh release download --repo google/bundletool --pattern 'bundletool-all-*.jar' --output "$RUNNER_TEMP/bundletool.jar"
           python3 ci/bundle_facts.py "$aab" "$RUNNER_TEMP/bundletool.jar" "$APP_VERSION" "$APP_BUILD" | tee "$RUNNER_TEMP/out/store-bundle-facts.txt"
@@ -109,9 +110,12 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: a34-test,   api: 34, profile: pixel_6,      file: canzify-android-test.apk, app: com.canzify.app.test, tablet: "" }
-          - { name: a36-store,  api: 36, profile: pixel_6,      file: canzify-store-check.apk,  app: com.canzify.app,      tablet: "" }
-          - { name: a36-tablet, api: 36, profile: pixel_tablet, file: canzify-store-check.apk,  app: com.canzify.app,      tablet: "1" }
+          # "emu" is extra emulator options. The Android 16 emulator died on 3 Dec 2026 when a song started while the
+          # screen was filmed; its drawing goes through Vulkan on a software GPU, so the phone run turns Vulkan off
+          # and the tablet run leaves it on: the two notes together say which one it was.
+          - { name: a34-test,   api: 34, profile: pixel_6,      file: canzify-android-test.apk, app: com.canzify.app.test, tablet: "",  emu: "" }
+          - { name: a36-store,  api: 36, profile: pixel_6,      file: canzify-store-check.apk,  app: com.canzify.app,      tablet: "",  emu: "-feature -Vulkan" }
+          - { name: a36-tablet, api: 36, profile: pixel_tablet, file: canzify-store-check.apk,  app: com.canzify.app,      tablet: "1", emu: "" }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -133,8 +137,10 @@ jobs:
           target: google_apis
           arch: x86_64
           profile: ${{ matrix.profile }}
+          cores: 3
+          ram-size: 4096M
           disable-animations: true
-          emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
+          emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim ${{ matrix.emu }}
           script: python3 app/ci/look.py look apk/${{ matrix.file }} look-${{ matrix.name }}- previous/${{ matrix.file }}
       - uses: actions/upload-artifact@v4
         if: always()

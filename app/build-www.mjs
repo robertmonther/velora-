@@ -21,7 +21,7 @@ const site = (cfg.match(/siteUrl:\s*"(https:\/\/[^"\s]+)"/) || [])[1];
 if (site) {
   const origin = new URL(site).origin, p = join(out, "index.html");
   let html = readFileSync(p, "utf8");
-  for (const part of ["img-src", "media-src", "connect-src"]) html = html.replace(new RegExp("(" + part + " [^;]*)"), "$1 " + origin);
+  for (const part of ["img-src", "media-src", "connect-src"]) html = html.replace(new RegExp("(" + part + " [^;]*)"), (m) => m.split(" ").includes(origin) ? m : m + " " + origin);
   writeFileSync(p, html);
   console.log("media and links may use", origin);
 }

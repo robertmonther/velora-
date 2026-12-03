@@ -1,5 +1,8 @@
 -- ============================================================
 -- Canzify database (Supabase / Postgres). Applied to the project "velora" on 11 Nov 2026.
+-- 3 Dec 2026 (migration "publish_readiness_consent_break_reports_takedown"): the agreement is recorded at sign-up,
+-- news by email has its own tick box, an account can take a break, songs can be reported (with limits), and the
+-- owner can take a bundled song off every screen.
 -- ============================================================
 -- Built for many creators from day one: every artist and every song belongs to an account,
 -- so other creators' accounts can be opened later without a rebuild (see docs/UPLOAD-STUDIO.md).
@@ -24,7 +27,12 @@ create table public.profiles (
   id uuid primary key references auth.users (id) on delete cascade,
   display_name text check (display_name is null or char_length(display_name) between 1 and 80),
   role text not null default 'listener' check (role in ('listener', 'creator', 'owner')),
-  created_at timestamptz not null default now()
+  created_at timestamptz not null default now(),
+  agreed_at timestamptz,                    -- when the person agreed to the terms and privacy policy (the server's clock)
+  terms_version text check (terms_version is null or char_length(terms_version) <= 20),      -- which text they agreed to
+  news boolean not null default false,      -- asked for news by email: its own tick box, never ticked for them
+  news_at timestamptz,
+  paused_until timestamptz                  -- "take a break": no email to this account until then; infinity = until they come back
 );
 
 create table public.entitlements (
@@ -162,6 +170,39 @@ create table private.bundled_songs (
   title text not null check (char_length(title) between 1 and 160)
 );
 
+-- A bundled song the owner took off every screen (a justified report, a rights question): the site and the apps
+-- read this list with the catalogue and leave these songs out, with no new app version needed.
+create table private.hidden_songs (
+  song_id text primary key references private.bundled_songs (id) on delete cascade,
+  reason text check (reason is null or char_length(reason) <= 500),
+  hidden_at timestamptz not null default now()
+);
+
+-- Reports about songs (the Report button). One row in report_guard: a secret that never leaves the server; the
+-- sender's network address is scrambled with it, only to stop floods, and is cleared after 30 days.
+create table private.report_guard (
+  id integer primary key default 1 check (id = 1),
+  salt text not null default (gen_random_uuid()::text || gen_random_uuid()::text)
+);
+insert into private.report_guard (id) values (1);
+create table private.reports (
+  id bigint generated always as identity primary key,
+  song_id text not null check (char_length(song_id) between 1 and 80),
+  song_title text check (song_title is null or char_length(song_title) <= 200),
+  reason text not null check (reason in ('rights', 'explicit', 'hateful', 'misleading', 'other')),
+  details text check (details is null or char_length(details) <= 2000),
+  contact text check (contact is null or char_length(contact) <= 254),
+  user_id uuid references auth.users (id) on delete set null,
+  source_hash text,
+  created_at timestamptz not null default now(),
+  status text not null default 'open' check (status in ('open', 'handled')),
+  handled_at timestamptz,
+  note text check (note is null or char_length(note) <= 1000)
+);
+create index reports_created on private.reports (created_at desc);
+create index reports_source on private.reports (source_hash, created_at desc) where source_hash is not null;
+create index reports_user on private.reports (user_id) where user_id is not null;
+
 -- ---------- Who may read what ----------
 alter table public.profiles enable row level security;
 alter table public.entitlements enable row level security;
@@ -172,6 +213,9 @@ alter table public.ownership_records enable row level security;
 alter table private.owner_setup enable row level security;
 alter table private.shop enable row level security;
 alter table private.bundled_songs enable row level security;
+alter table private.hidden_songs enable row level security;
+alter table private.report_guard enable row level security;
+alter table private.reports enable row level security;
 
 revoke all on public.profiles, public.entitlements, public.licenses, public.artists, public.songs, public.ownership_records from anon, authenticated;
 revoke all on sequence public.song_number from anon, authenticated;
@@ -189,14 +233,27 @@ create policy "own records: read" on public.ownership_records for select to auth
 -- ---------- Helpers (private: not reachable through the API) ----------
 create function private.handle_new_user() returns trigger
 language plpgsql security definer set search_path = '' as $$
-declare n text := nullif(left(btrim(regexp_replace(coalesce(new.raw_user_meta_data->>'display_name', ''), '[[:cntrl:]<>]', '', 'g')), 80), '');
+declare m jsonb := coalesce(new.raw_user_meta_data, '{}'::jsonb);
+        n text := nullif(left(btrim(regexp_replace(coalesce(m->>'display_name', ''), '[[:cntrl:]<>]', '', 'g')), 80), '');
+        v text := nullif(left(regexp_replace(coalesce(m->>'terms_version', ''), '[^0-9A-Za-z.-]', '', 'g'), 20), '');
+        w boolean := coalesce(m->>'news', '') = 'true';
 begin
-  -- the name typed when the account was created (cleaned); the role always starts as listener
-  insert into public.profiles (id, display_name) values (new.id, n) on conflict (id) do nothing;
+  -- the name typed when the account was created (cleaned); the role always starts as listener.
+  -- agreed_at is the server's own clock at the moment the account is made, when the form sent the version of the
+  -- terms the person ticked. news is true only when the person ticked that box themselves.
+  insert into public.profiles (id, display_name, agreed_at, terms_version, news, news_at)
+  values (new.id, n, case when v is not null then now() end, v, w, case when w then now() end)
+  on conflict (id) do nothing;
   return new;
 end $$;
 create trigger on_auth_user_created after insert on auth.users
   for each row execute function private.handle_new_user();
+
+create function private.is_owner(uid uuid) returns boolean
+language sql stable security definer set search_path = '' as $$
+  select exists (select 1 from public.profiles p where p.id = uid and p.role = 'owner');
+$$;
+revoke all on function private.is_owner(uuid) from public;
 
 create function private.can_upload(uid uuid) returns boolean
 language sql stable security definer set search_path = '' as $$
@@ -274,7 +331,8 @@ language sql stable security definer set search_path = '' as $$
                        from public.songs s where s.status = 'published'), '[]'::json),
     'artists', coalesce((select json_agg(json_build_object('id', a.id, 'name', a.name, 'tagline', a.tagline, 'bio', a.bio, 'color', a.color, 'image', a.image_path) order by a.name)
                          from public.artists a
-                         where exists (select 1 from public.songs s where s.artist_id = a.id and s.status = 'published')), '[]'::json)
+                         where exists (select 1 from public.songs s where s.artist_id = a.id and s.status = 'published')), '[]'::json),
+    'hidden', coalesce((select json_agg(h.song_id order by h.song_id) from private.hidden_songs h), '[]'::json)      -- bundled songs taken off every screen
   );
 $$;
 
@@ -295,7 +353,9 @@ language sql stable security invoker set search_path = '' as $$
   select json_build_object(
     'role', coalesce((select p.role from public.profiles p where p.id = (select auth.uid())), 'listener'),
     'display_name', (select p.display_name from public.profiles p where p.id = (select auth.uid())),
-    'premium', exists (select 1 from public.entitlements e where e.user_id = (select auth.uid()) and e.premium_until > now())
+    'premium', exists (select 1 from public.entitlements e where e.user_id = (select auth.uid()) and e.premium_until > now()),
+    'news', coalesce((select p.news from public.profiles p where p.id = (select auth.uid())), false),
+    'paused', coalesce((select p.paused_until > now() from public.profiles p where p.id = (select auth.uid())), false)
   );
 $$;
 
@@ -316,6 +376,37 @@ begin
   if n is null then raise exception 'Write a name.' using errcode = '22023'; end if;
   insert into public.profiles (id, display_name) values (uid, n) on conflict (id) do update set display_name = excluded.display_name;
   return n;
+end $$;
+
+-- Signed in: news by email, on or off.
+create function public.set_my_news(p_on boolean) returns boolean
+language plpgsql security definer set search_path = '' as $$
+declare uid uuid := (select auth.uid()); w boolean := coalesce(p_on, false);
+begin
+  if uid is null then raise exception 'Sign in first.' using errcode = '28000'; end if;
+  update public.profiles set news = w, news_at = now() where id = uid;
+  return w;
+end $$;
+
+-- Signed in: take a break. Nothing is deleted; no email goes to a resting account. 7 or 30 days, or 0 = until I come back.
+create function public.pause_my_account(p_days integer) returns text
+language plpgsql security definer set search_path = '' as $$
+declare uid uuid := (select auth.uid());
+        t timestamptz := case when p_days is null or p_days <= 0 then 'infinity'::timestamptz else now() + make_interval(days => least(p_days, 366)) end;
+begin
+  if uid is null then raise exception 'Sign in first.' using errcode = '28000'; end if;
+  update public.profiles set paused_until = t where id = uid;
+  return case when t = 'infinity'::timestamptz then 'open' else to_char(t at time zone 'UTC', 'YYYY-MM-DD') end;
+end $$;
+
+-- Signed in: the break is over.
+create function public.resume_my_account() returns text
+language plpgsql security definer set search_path = '' as $$
+declare uid uuid := (select auth.uid());
+begin
+  if uid is null then raise exception 'Sign in first.' using errcode = '28000'; end if;
+  update public.profiles set paused_until = null where id = uid;
+  return 'back';
 end $$;
 
 -- Signed in: delete my account for good. Not for the owner, not for an account that has uploaded songs
@@ -610,7 +701,7 @@ create function private.song_title(p_song text) returns text
 language sql stable security definer set search_path = '' as $$
   select coalesce(
     (select left(s.title || case when s.version is not null then ' (' || s.version || ')' else '' end, 160) from public.songs s where s.id = p_song and s.status = 'published'),
-    (select b.title from private.bundled_songs b where b.id = p_song));
+    (select b.title from private.bundled_songs b where b.id = p_song and not exists (select 1 from private.hidden_songs h where h.song_id = b.id)));
 $$;
 
 -- The checkout function only: the title of a song that may be sold (null = unknown song).
@@ -618,6 +709,78 @@ create function public.song_title(p_song text) returns text
 language sql stable security definer set search_path = '' as $$
   select private.song_title(p_song);
 $$;
+
+-- Everyone: report a song. Limits: 5 an hour from one address, 300 a day in all; past them the server answers 429.
+create function public.report_song(p_song text, p_reason text, p_details text default null, p_contact text default null) returns json
+language plpgsql security definer set search_path = '' as $$
+declare hdr jsonb := '{}'::jsonb; ip text; src text; t text;
+        sid text := left(coalesce(p_song, ''), 80);
+        r text := lower(btrim(coalesce(p_reason, '')));
+        d text := nullif(left(btrim(regexp_replace(coalesce(p_details, ''), '[[:cntrl:]<>]', ' ', 'g')), 2000), '');
+        c text := nullif(left(regexp_replace(coalesce(p_contact, ''), '[[:cntrl:][:space:]<>]', '', 'g'), 254), '');
+begin
+  if r not in ('rights', 'explicit', 'hateful', 'misleading', 'other') then raise exception 'Choose what is wrong.' using errcode = '22023'; end if;
+  t := private.song_title(sid);
+  if t is null then raise exception 'Unknown song.' using errcode = '22023'; end if;
+  if c is not null and c !~ '^[^@]+@[^@]+[.][^@]+$' then raise exception 'That email address does not look right.' using errcode = '22023'; end if;
+  begin hdr := coalesce(nullif(current_setting('request.headers', true), '')::jsonb, '{}'::jsonb); exception when others then hdr := '{}'::jsonb; end;
+  ip := btrim(split_part(coalesce(hdr->>'x-forwarded-for', hdr->>'cf-connecting-ip', hdr->>'x-real-ip', ''), ',', 1));
+  src := encode(sha256(convert_to(ip || (select g.salt from private.report_guard g where g.id = 1), 'utf8')), 'hex');
+  -- housekeeping: the scrambled address is kept for 30 days only; handled reports go after two years
+  update private.reports set source_hash = null where source_hash is not null and created_at < now() - interval '30 days';
+  delete from private.reports where status = 'handled' and handled_at < now() - interval '2 years';
+  if (select count(*) from private.reports x where x.source_hash = src and x.created_at > now() - interval '1 hour') >= 5
+     or (select count(*) from private.reports x where x.created_at > now() - interval '1 day') >= 300 then
+    raise sqlstate 'PGRST' using
+      message = '{"code":"429","message":"Too many reports from here. Try again in an hour, or write to us.","details":"","hint":""}',
+      detail = '{"status":429,"headers":{"Retry-After":"3600"}}';
+  end if;
+  insert into private.reports (song_id, song_title, reason, details, contact, user_id, source_hash)
+  values (sid, t, r, d, c, (select auth.uid()), src);
+  return json_build_object('ok', true);
+end $$;
+
+-- The owner: the reports, newest first (open ones on top), and the bundled songs that are hidden.
+create function public.my_reports() returns json
+language plpgsql stable security definer set search_path = '' as $$
+declare uid uuid := (select auth.uid());
+begin
+  if uid is null or not private.is_owner(uid) then raise exception 'Only the owner can read reports.' using errcode = '42501'; end if;
+  return json_build_object(
+    'reports', coalesce((select json_agg(json_build_object('id', r.id, 'song_id', r.song_id, 'song_title', r.song_title, 'reason', r.reason, 'details', r.details,
+                 'contact', r.contact, 'at', r.created_at, 'status', r.status, 'note', r.note) order by (r.status = 'open') desc, r.created_at desc)
+               from (select * from private.reports order by created_at desc limit 200) r), '[]'::json),
+    'hidden', coalesce((select json_agg(json_build_object('song_id', h.song_id, 'title', b.title, 'reason', h.reason, 'at', h.hidden_at) order by h.hidden_at desc)
+               from private.hidden_songs h join private.bundled_songs b on b.id = h.song_id), '[]'::json));
+end $$;
+
+-- The owner: a report is dealt with.
+create function public.close_report(p_id bigint, p_note text default null) returns text
+language plpgsql security definer set search_path = '' as $$
+declare uid uuid := (select auth.uid());
+begin
+  if uid is null or not private.is_owner(uid) then raise exception 'Only the owner can do this.' using errcode = '42501'; end if;
+  update private.reports set status = 'handled', handled_at = now(),
+    note = nullif(left(btrim(regexp_replace(coalesce(p_note, ''), '[[:cntrl:]<>]', ' ', 'g')), 1000), '') where id = p_id;
+  if not found then raise exception 'No such report.' using errcode = '22023'; end if;
+  return 'handled';
+end $$;
+
+-- The owner: take a bundled song off every screen (site and apps), or put it back. Uploaded songs use set_song_listed.
+create function public.set_bundled_hidden(p_song text, p_hidden boolean, p_reason text default null) returns text
+language plpgsql security definer set search_path = '' as $$
+declare uid uuid := (select auth.uid());
+begin
+  if uid is null or not private.is_owner(uid) then raise exception 'Only the owner can do this.' using errcode = '42501'; end if;
+  if not exists (select 1 from private.bundled_songs b where b.id = p_song) then raise exception 'Unknown song.' using errcode = '22023'; end if;
+  if coalesce(p_hidden, false) then
+    insert into private.hidden_songs (song_id, reason) values (p_song, nullif(left(btrim(regexp_replace(coalesce(p_reason, ''), '[[:cntrl:]<>]', ' ', 'g')), 500), ''))
+    on conflict (song_id) do update set reason = excluded.reason, hidden_at = now();
+    return 'hidden';
+  end if;
+  delete from private.hidden_songs where song_id = p_song;
+  return 'shown';
+end $$;
 
 -- Everyone: is the shop open, and what does it charge (in cents).
 create function public.shop_info() returns json
@@ -773,6 +936,13 @@ revoke all on function public.public_catalogue(), public.song_record(text), publ
   public.record_refund(jsonb), public.claim_purchase(text), public.link_my_purchases(), public.premium_license(text, text), public.premium_customer(uuid), public.song_title(text)
   from public, anon, authenticated;
 grant execute on function public.public_catalogue(), public.song_record(text), public.verify_license(text), public.shop_info(), public.claim_purchase(text) to anon, authenticated;
+revoke all on function public.set_my_news(boolean), public.pause_my_account(integer), public.resume_my_account(),
+  public.report_song(text, text, text, text), public.my_reports(), public.close_report(bigint, text),
+  public.set_bundled_hidden(text, boolean, text) from public, anon, authenticated;
+grant execute on function public.report_song(text, text, text, text) to anon, authenticated;
+grant execute on function public.set_my_news(boolean), public.pause_my_account(integer), public.resume_my_account(),
+  public.my_reports(), public.close_report(bigint, text), public.set_bundled_hidden(text, boolean, text) to authenticated;
+revoke all on table private.reports, private.hidden_songs, private.report_guard from public, anon, authenticated;
 grant execute on function public.set_my_name(text), public.delete_my_account(), public.link_my_purchases(), public.premium_license(text, text) to authenticated;
 grant execute on function public.my_profile(), public.my_licenses(), public.my_artists(), public.save_artist(jsonb), public.reserve_song(),
   public.publish_song(jsonb), public.my_songs(), public.my_records(text), public.set_song_listed(text, boolean) to authenticated;

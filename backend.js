@@ -23,7 +23,7 @@ window.VeloraBackend = (function () {
   const subs = [];
   // Is there a remembered sign-in on this device? Only then is the account library loaded when the site opens.
   const remembered = () => { if (!enabled || shared) return false; try { return !!localStorage.getItem("velora_auth"); } catch (e) { return false; } };
-  const B = { enabled, url, shared, user: null, role: "", name: "", premium: false, ready: !remembered() };
+  const B = { enabled, url, shared, user: null, role: "", name: "", premium: false, news: false, paused: false, ready: !remembered() };
   const notify = () => subs.forEach(f => { try { f(B); } catch (e) {} });
 
   function lib() {
@@ -46,7 +46,7 @@ window.VeloraBackend = (function () {
     if (/should be different from the old password/i.test(m)) return "Choose a password you have not used here before.";
     if (/token has expired or is invalid|otp.?expired|invalid.*otp/i.test(m)) return "That code is not right, or it is too old. Ask for a new email.";
     if (/only request this after/i.test(m)) return "Wait a minute before asking for another email.";
-    if (/email address.*(not authorized|is invalid)|error sending/i.test(m)) return "We can't send email to this address yet. Creating accounts opens to everyone soon.";
+    if (/email address.*(not authorized|is invalid)|error sending/i.test(m)) return "We could not send an email to this address. Check the address and try again, or write to us (Menu, Help and contact).";
     if (/signups? (not allowed|disabled)/i.test(m)) return "Creating accounts is switched off for now.";
     if (/rate limit|too many/i.test(m)) return "Too many tries. Wait a minute and try again.";
     if (/failed to fetch|networkerror|load failed/i.test(m)) return "Can't reach the server. Check your connection and try again.";
@@ -56,11 +56,11 @@ window.VeloraBackend = (function () {
   }
   async function refresh(session) {
     const u = session && session.user ? session.user : null;
-    B.user = u ? { id: u.id, email: u.email || "" } : null; B.role = ""; B.name = ""; B.premium = false;
+    B.user = u ? { id: u.id, email: u.email || "" } : null; B.role = ""; B.name = ""; B.premium = false; B.news = false; B.paused = false;
     if (u) {
       try {
         const r = await client.rpc("my_profile");
-        if (!r.error && r.data) { B.role = String(r.data.role || "listener"); B.name = String(r.data.display_name || ""); B.premium = !!r.data.premium; }
+        if (!r.error && r.data) { B.role = String(r.data.role || "listener"); B.name = String(r.data.display_name || ""); B.premium = !!r.data.premium; B.news = !!r.data.news; B.paused = !!r.data.paused; }
       } catch (e) {}
     }
     B.ready = true; notify();
@@ -98,10 +98,15 @@ window.VeloraBackend = (function () {
     return B.user;
   };
 
-  /* Create an account. Answers "in" (signed in at once), "confirm" (an email is on its way) or "exists". */
+  /* Create an account. Answers "in" (signed in at once), "confirm" (an email is on its way) or "exists".
+     o.terms: the date of the terms and privacy policy the person ticked (config.js termsVersion); the server writes
+     down that version and its own time. o.news: true only when the person ticked "send me news" themselves. */
   B.signUp = async function (o) {
     await B.init();
-    const r = await client.auth.signUp({ email: mail(o.email), password: String(o.password || ""), options: { data: { display_name: String(o.name || "").trim().slice(0, 80) }, emailRedirectTo: here() } });
+    const data = { display_name: String(o.name || "").trim().slice(0, 80) };
+    if (o.terms) data.terms_version = String(o.terms).slice(0, 20);
+    if (o.news === true) data.news = true;
+    const r = await client.auth.signUp({ email: mail(o.email), password: String(o.password || ""), options: { data, emailRedirectTo: here() } });
     if (r.error) throw fail(r.error);
     const u = r.data && r.data.user, s = r.data && r.data.session;
     if (s) { await refresh(s); return "in"; }
@@ -129,6 +134,11 @@ window.VeloraBackend = (function () {
   B.setPassword = async function (password) { await B.init(); const r = await client.auth.updateUser({ password: String(password || "") }); if (r.error) throw fail(r.error); };
   B.setName = async function (name) { const d = await B.rpc("set_my_name", { p_name: String(name || "").trim() }); B.name = String(d || name || ""); notify(); return B.name; };
   B.deleteAccount = async function () { await B.rpc("delete_my_account"); try { await client.auth.signOut({ scope: "local" }); } catch (e) {} await refresh(null); };
+  /* News by email: on or off (the person's own choice, changed in the account). */
+  B.setNews = async function (on) { B.news = !!(await B.rpc("set_my_news", { p_on: !!on })); notify(); return B.news; };
+  /* Take a break: no email goes to the account until it is over (days: 7, 30, or 0 = until I come back). Nothing is deleted. */
+  B.pause = async function (days) { const d = await B.rpc("pause_my_account", { p_days: Math.max(0, Math.round(+days || 0)) }); B.paused = true; notify(); return String(d || ""); };
+  B.resume = async function () { await B.rpc("resume_my_account"); B.paused = false; notify(); };
 
   /* Arriving from a link in an email (confirm the address, or reset the password): the address then carries the
      sign-in after "#", where the pages normally live. Take it over, clean the address, and say what the link was for. */
@@ -200,6 +210,25 @@ window.VeloraBackend = (function () {
     return B.mediaUrl(path);
   };
   B.licenses = async function () { try { const d = await B.rpc("my_licenses"); return Array.isArray(d) ? d : []; } catch (e) { return []; } };
+
+  /* Report a song. For every visitor: one small request, no sign-in needed (a signed-in person's report carries the
+     account). The server allows a few reports an hour from one place and answers "too many" (429) after that. */
+  B.report = async function (o) {
+    if (!enabled) throw fail("Reports can't be sent from here.", "off");
+    const headers = { apikey: key, "Content-Type": "application/json", Accept: "application/json" };
+    if (client) { try { const g = await client.auth.getSession(), t = g && g.data && g.data.session && g.data.session.access_token; if (t) headers.Authorization = "Bearer " + t; } catch (e) {} }
+    let r, j = {};
+    try { r = await fetch(url + "/rest/v1/rpc/report_song", { method: "POST", headers, body: JSON.stringify({ p_song: String(o.song || ""), p_reason: String(o.reason || ""), p_details: String(o.details || "").slice(0, 2000) || null, p_contact: String(o.contact || "").trim().slice(0, 254) || null }) }); }
+    catch (e) { throw new Error(plain(e)); }
+    try { j = (await r.json()) || {}; } catch (e) {}
+    if (r.status === 429) { const x = new Error("Too many reports from here. Try again in an hour, or write to us (Menu, Help and contact)."); x.code = "limit"; throw x; }
+    if (!r.ok) throw new Error(/^[\x20-\x7e]{1,200}$/.test(j.message || "") ? j.message : "The report could not be sent (" + r.status + ").");
+    return true;
+  };
+  /* The owner: the reports and the hidden bundled songs; mark a report as dealt with; hide or show a bundled song everywhere. */
+  B.reports = () => B.rpc("my_reports");
+  B.closeReport = (id, note) => B.rpc("close_report", { p_id: id, p_note: String(note || "") });
+  B.hideBundled = (song, hidden, reason) => B.rpc("set_bundled_hidden", { p_song: String(song || ""), p_hidden: !!hidden, p_reason: String(reason || "") });
 
   /* ---------- The shop (payments). Everything here stays quiet while the shop is closed on the server. ---------- */
   /* Is the shop open, and what does the server charge (in cents)? Asked once per visit; null when it can't be reached. */

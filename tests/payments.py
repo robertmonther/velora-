@@ -7,6 +7,8 @@ real payment provider is touched, and nothing is charged.
 import asyncio, json, os, re, sys, urllib.request
 from playwright.async_api import async_playwright
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from modes import full_config          # these checks walk through the full face of the site: shop and Upload on (tests/modes.py)
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import fake_backend
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -26,7 +28,7 @@ def state(): return get("/__state")
 async def main():
     os.makedirs(SHOTS, exist_ok=True)
     fake_backend.serve(ROOT, PORT)
-    cfg = open(os.path.join(ROOT, "config.js"), encoding="utf-8").read()
+    cfg = full_config()
     cfg = re.sub(r'supabase:\s*\{[^}]*\}', f'supabase: {{ url: "{API}", anonKey: "sb_publishable_stand_in_key_0000000000" }}', cfg)
     cfg_live = cfg.replace("demo: true", "demo: false"); assert cfg_live != cfg
     async with async_playwright() as p:
@@ -54,7 +56,7 @@ async def main():
         pg2 = await visitor(live=True)
         await pg2.goto(BASE + "#/song/" + SONG); await pg2.wait_for_selector("[data-lic]"); await pg2.click("[data-lic]"); await pg2.wait_for_selector("#mTitle")
         soon = await pg2.inner_text("#mBody")
-        check("shop closed, real site: licensing says it opens soon; no example certificate can be made", "opens soon" in soon and await pg2.evaluate("!document.querySelector('#lic')"), soon[:80])
+        check("shop closed, real site: licensing says it is closed, without a promise; no example certificate can be made", "Licensing is closed" in soon and "soon" not in soon.lower() and await pg2.evaluate("!document.querySelector('#lic')"), soon[:80])
         closed = await pg2.evaluate("""async (api) => { const r = await fetch(api + "/functions/v1/checkout", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({kind: "rent", song_id: "rm-0007", song_title: "x", consent: true, return_url: location.href})}); return r.json(); }""", API)
         check("shop closed: the server refuses to start a payment", closed == {"ok": False, "closed": True}, str(closed))
         await pg2.close()

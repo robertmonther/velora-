@@ -21,7 +21,9 @@ SETUP_CODE = "TEST-CODE-1234"
 LOCK = threading.Lock()
 DB = {"users": {}, "tokens": {}, "artists": {}, "songs": {}, "records": [], "files": {}, "setup_used": False, "next": 1001, "log": [], "mail": [],
       # the shop (payments): closed by default, like the real one
-      "shop": {"open": False, "currency": "eur", "rent": 900, "buy": 4900, "premium": 1400, "rent_days": 30}, "licenses": [], "premium": {}, "checkouts": {}, "hook_delay": 0.0}
+      "shop": {"open": False, "currency": "eur", "rent": 900, "buy": 4900, "premium": 1400, "rent_days": 30}, "licenses": [], "premium": {}, "checkouts": {}, "hook_delay": 0.0,
+      # reports about songs, and the bundled songs the owner took off every screen
+      "reports": [], "hidden": {}}
 def new_code(): return "%06d" % random.randrange(1000000)
 def send_mail(usr, kind, key):
     usr[key] = new_code(); DB["mail"].append({"to": usr["email"], "kind": kind, "code": usr[key]})
@@ -101,7 +103,17 @@ def rpc(fn, args, u):
     if fn == "public_catalogue":
         songs = [song_json(s) for s in sorted(DB["songs"].values(), key=lambda x: x.get("published_at") or "", reverse=True) if s["status"] == "published"]
         ids = {s["artist"] for s in songs}
-        return {"complete": True, "songs": songs, "artists": [{"id": a["id"], "name": a["name"], "tagline": a.get("tagline"), "bio": a.get("bio"), "color": a.get("color"), "image": a.get("image_path")} for a in DB["artists"].values() if a["id"] in ids]}
+        return {"complete": True, "songs": songs, "artists": [{"id": a["id"], "name": a["name"], "tagline": a.get("tagline"), "bio": a.get("bio"), "color": a.get("color"), "image": a.get("image_path")} for a in DB["artists"].values() if a["id"] in ids],
+                "hidden": sorted(DB["hidden"])}
+    if fn == "report_song":                                   # everyone; 5 an hour from one place, then "too many" (429)
+        sid = str(args.get("p_song") or "")[:80]; why = str(args.get("p_reason") or "").strip().lower(); mail = re.sub(r"[\s<>]", "", str(args.get("p_contact") or ""))[:254]
+        if why not in ("rights", "explicit", "hateful", "misleading", "other"): raise Err("Choose what is wrong.", 400, "22023")
+        if not song_title(sid) or sid in DB["hidden"]: raise Err("Unknown song.", 400, "22023")
+        if mail and not re.fullmatch(r"[^@]+@[^@]+\.[^@]+", mail): raise Err("That email address does not look right.", 400, "22023")
+        if sum(1 for r in DB["reports"] if r["at_s"] > time.time() - 3600) >= 5: raise Err("Too many reports from here. Try again in an hour, or write to us.", 429, "429")
+        DB["reports"].append({"id": len(DB["reports"]) + 1, "song_id": sid, "song_title": song_title(sid), "reason": why, "details": re.sub(r"[<>\x00-\x1f]", " ", str(args.get("p_details") or "")).strip()[:2000] or None,
+                              "contact": mail or None, "user": u["id"] if u else None, "at": iso(), "at_s": time.time(), "status": "open", "note": None})
+        return {"ok": True}
     if fn == "song_record":
         s = DB["songs"].get(args.get("p_song"))       # the public record never carries the name of the uploaded file
         return [dict(r, details={k: v for k, v in r["details"].items() if k != "original_name"}) for r in DB["records"] if s and s["status"] == "published" and r["song_id"] == s["id"]]
@@ -114,7 +126,26 @@ def rpc(fn, args, u):
         return lic_json(l, True) if l else None
     if fn in ("record_purchase", "record_premium", "record_refund", "premium_customer"): raise Err("permission denied for function " + fn, 401, "42501")
     if not u: raise Err("permission denied for function " + fn, 401, "42501")
-    if fn == "my_profile": return {"role": u["role"], "display_name": u["name"] or None, "premium": is_member(u["id"])}
+    if fn == "my_profile": return {"role": u["role"], "display_name": u["name"] or None, "premium": is_member(u["id"]), "news": bool(u.get("news")), "paused": u.get("paused_until", 0) > time.time()}
+    if fn == "set_my_news": u["news"] = bool(args.get("p_on")); return u["news"]
+    if fn == "pause_my_account":
+        d = int(args.get("p_days") or 0); u["paused_until"] = float("inf") if d <= 0 else time.time() + min(d, 366) * 86400
+        return "open" if d <= 0 else iso(u["paused_until"])[:10]
+    if fn == "resume_my_account": u["paused_until"] = 0; return "back"
+    if fn in ("my_reports", "close_report", "set_bundled_hidden"):
+        if u["role"] != "owner": raise Err("Only the owner can do this.", 400, "42501")
+        if fn == "my_reports":
+            rows = sorted(DB["reports"], key=lambda r: (r["status"] != "open", -r["at_s"]))
+            return {"reports": [{k: r[k] for k in ("id", "song_id", "song_title", "reason", "details", "contact", "at", "status", "note")} for r in rows],
+                    "hidden": [{"song_id": k, "title": song_title(k) or v.get("title"), "reason": v.get("reason"), "at": v["at"]} for k, v in DB["hidden"].items()]}
+        if fn == "close_report":
+            r = next((x for x in DB["reports"] if x["id"] == int(args.get("p_id") or 0)), None)
+            if not r: raise Err("No such report.", 400, "22023")
+            r["status"] = "handled"; r["note"] = str(args.get("p_note") or "")[:1000] or None; return "handled"
+        sid = str(args.get("p_song") or "")
+        if not re.fullmatch(r"rm-[0-9]{4,}", sid): raise Err("Unknown song.", 400, "22023")
+        if args.get("p_hidden"): DB["hidden"][sid] = {"reason": str(args.get("p_reason") or "")[:500] or None, "at": iso(), "title": song_title(sid)}; return "hidden"
+        DB["hidden"].pop(sid, None); return "shown"
     if fn == "my_licenses": return [lic_json(l) for l in reversed(DB["licenses"]) if l.get("user") == u["id"]]
     if fn == "link_my_purchases":
         mine = [l for l in DB["licenses"] if not l.get("user") and l.get("email") == u["email"] and u.get("confirmed", True)]
@@ -316,6 +347,8 @@ class Fake(H):
                 old = DB["users"].get(em)
                 if old and old.get("confirmed", True): return self._send(200, dict(user_json(old), identities=[]))       # like the real server: no hint, no email
                 usr = old or add_user(em, pw, "listener", re.sub(r"[<>\x00-\x1f]", "", ((b.get("data") or {}).get("display_name") or "")).strip()[:80])
+                meta = b.get("data") or {}                      # what the real server's trigger keeps: the agreed version with its own clock, and the news tick
+                usr["terms_version"] = re.sub(r"[^0-9A-Za-z.-]", "", str(meta.get("terms_version") or ""))[:20] or None; usr["agreed_at"] = iso() if usr["terms_version"] else None; usr["news"] = meta.get("news") is True
                 usr["password"] = pw; usr["confirmed"] = False; send_mail(usr, "signup", "code")
                 return self._send(200, dict(user_json(usr), email_confirmed_at=None, confirmation_sent_at="2026-11-11T10:00:00Z", identities=[{"id": usr["id"], "provider": "email"}]))
             if path == "/auth/v1/verify":                      # the code from an email
@@ -372,7 +405,8 @@ class Fake(H):
                 return self._send(200, data, ctype, {"Accept-Ranges": "bytes"})
             if path == "/__state":       # for the checks only
                 return self._send(200, {"songs": [{k: v for k, v in s.items() if k != "payload"} | {"payload": s.get("payload")} for s in DB["songs"].values()], "artists": list(DB["artists"].values()), "records": DB["records"],
-                                        "files": {k: [len(v[0]), v[1]] for k, v in DB["files"].items()}, "users": [{"email": x["email"], "role": x["role"], "name": x["name"], "id": x["id"]} for x in DB["users"].values()],
+                                        "files": {k: [len(v[0]), v[1]] for k, v in DB["files"].items()}, "users": [{"email": x["email"], "role": x["role"], "name": x["name"], "id": x["id"], "terms_version": x.get("terms_version"), "agreed_at": x.get("agreed_at"), "news": bool(x.get("news")), "paused": x.get("paused_until", 0) > time.time()} for x in DB["users"].values()],
+                                        "reports": [{k: r[k] for k in ("id", "song_id", "reason", "details", "contact", "status")} for r in DB["reports"]], "hidden": sorted(DB["hidden"]),
                                         "licenses": DB["licenses"], "checkouts": list(DB["checkouts"].values()), "premium": {k: v["until"] > time.time() for k, v in DB["premium"].items()}})
             if path == "/__file":
                 f = DB["files"].get((q.get("name") or [""])[0]); return self._send(200, f[0], f[1]) if f else self._send(404, {"message": "no"})

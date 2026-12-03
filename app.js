@@ -29,14 +29,19 @@ const safeColor = c => /^#[0-9a-f]{3,8}$/i.test(c||"") ? c : "#5b7a99";
 const safeLink = u => /^(https:\/\/|#\/)/.test(u||"") ? u : "";
 // Inside the phone app (the app/ folder, Capacitor) the pages run from the app itself, not from a web address.
 const NATIVE = !!(window.Capacitor && typeof window.Capacitor.isNativePlatform==="function" && window.Capacitor.isNativePlatform());
-// Media is served from the GitHub repo through the jsDelivr CDN when hosted, and from the local folder on localhost.
-// config.js mediaFrom:"site" = from the site's own folder (after the move to our own hosting); the app then uses siteUrl.
+// Where the songs, covers and videos come from:
+//  - the website on its own hosting (config.js mediaFrom:"site", set when the site is built): its own media folder;
+//  - a test address (mediaFrom:""): the GitHub repo through the jsDelivr CDN; on this computer: the local folder;
+//  - the phone app: the website (config.js siteUrl). If the website cannot be reached (not online yet, or down),
+//    the CDN copy. See "media for the app" below.
 const LOCAL = !NATIVE && /^(localhost|127\.0\.0\.1|)$/.test(location.hostname);
 const SITE = /^https:\/\/[^\s"'<>]+$/.test(CFG.siteUrl||"") ? String(CFG.siteUrl).replace(/\/+$/,"")+"/" : "";
 const CDN = `https://cdn.jsdelivr.net/gh/${CFG.mediaRepo}@${CFG.mediaRev}/`;
-const MEDIA_BASE = CFG.mediaFrom==="site" ? (NATIVE ? (SITE||CDN) : "") : (LOCAL ? "" : CDN);
-// Licensing and Premium live on the website. Inside the phone app they stay out (store rules) unless config.js app.sales is true.
-const SALES = !NATIVE || !!(CFG.app && CFG.app.sales===true);
+let MEDIA_BASE = NATIVE ? CDN : CFG.mediaFrom==="site" ? "" : (LOCAL ? "" : CDN);
+// The shop (licenses, Premium, the license register). config.js sales:false = launch mode: it is nowhere, on the
+// website and in the app. Inside the phone app it also stays out (store rules) unless config.js app.sales is true.
+const SALES = CFG.sales!==false && (!NATIVE || !!(CFG.app && CFG.app.sales===true));
+const BRAND = String(CFG.siteName||"Canzify"), SUPPORT = /^[^@\s<>"']+@[^@\s<>"']+\.[a-z]{2,}$/i.test(CFG.support||"") ? String(CFG.support) : "";
 if(NATIVE) document.documentElement.classList.add("native");
 if(!SALES) document.documentElement.classList.add("nosales");
 const url = p => /^https:\/\//.test(p) ? p : MEDIA_BASE + String(p).replace(/^\/+/,"");
@@ -48,6 +53,18 @@ const store = {
   set(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); }catch(e){} },
   wipe(){ try{ Object.keys(localStorage).filter(k=>k.startsWith("velora_")).forEach(k=>localStorage.removeItem(k)); }catch(e){} }
 };
+// Media for the app: one small picture is asked from the website. It answers: the website serves the media.
+// It does not (4 seconds at most): the CDN copy does. The answer is remembered, so the next start does not wait;
+// it is asked again in the background each start, and a changed answer counts from the next start on.
+let mediaReady = Promise.resolve();
+if(NATIVE && SITE){
+  const probe = () => new Promise(res=>{ const i=new Image(); let done=false; const end=v=>{ if(!done){ done=true; res(v); } };
+    i.onload=()=>end(i.naturalWidth>0); i.onerror=()=>end(false); setTimeout(()=>end(false),4000); i.src=SITE+"media/ok.png?t="+Date.now(); });
+  const learn = ok => { store.set("velora_media",{site:!!ok, at:Date.now()}); return !!ok; };
+  const known = store.get("velora_media",null);
+  if(known && typeof known.site==="boolean"){ MEDIA_BASE = known.site ? SITE : CDN; probe().then(learn); }
+  else mediaReady = probe().then(ok=>{ MEDIA_BASE = learn(ok) ? SITE : CDN; });
+}
 const CREATOR = "Robert Monther"; // rights holder (lyrics and song design); never shown as a singer
 const PAL = [["#5b7a99","#2a3646"],["#b0524a","#3b1f1d"],["#e0a9b0","#5a3a40"]];
 const PRICES = CFG.prices, RADIO = CFG.radio, DEMO = CFG.demo!==false;
@@ -155,7 +172,13 @@ const hideExplicit = () => !AGE_GATE && store.get("velora_explicit","")==="hide"
 const age = () => { if(!AGE_GATE) return "adult"; const v=store.get("velora_age",""); return v==="adult"||v==="minor" ? v : ""; };
 const adultOK = () => age()==="adult";
 const playable = s => adultOK() || !isAdult(s);
-function applyAge(){ S = AGE_GATE ? (age()==="minor" ? ALL.filter(s=>!isAdult(s)) : ALL) : (hideExplicit() ? ALL.filter(s=>!s.explicit) : ALL); ensureCats(); sortCats(); reindex(); }
+// Two more reasons a song is not shown: the visitor hid it on this device (Report > hide), or the owner took a bundled
+// song off every screen (the server's list, read with the catalogue; a song already playing finishes).
+let GONE = new Set();
+const hiddenHere = () => new Set(store.list("velora_hidden").filter(x=>typeof x==="string"));
+function applyAge(){
+  const h=hiddenHere(), base = (GONE.size||h.size) ? ALL.filter(s=>!GONE.has(s.id) && !h.has(s.id)) : ALL;
+  S = AGE_GATE ? (age()==="minor" ? base.filter(s=>!isAdult(s)) : base) : (hideExplicit() ? base.filter(s=>!s.explicit) : base); ensureCats(); sortCats(); reindex(); }
 function setAge(v){ if(v) store.set("velora_age",v); else { try{ localStorage.removeItem("velora_age"); }catch(e){} } applyAge(); }
 function askAge(then){
   if(adultOK()){ if(then) then(); return; }
@@ -363,6 +386,7 @@ const licCurrent=()=>{ if(current) openLicense(current); };
 $("#miniLicense").onclick=licCurrent; $("#miniLicIcon").onclick=licCurrent; $("#npLicense").onclick=licCurrent; $("#npLicTop").onclick=licCurrent;
 $("#npClose").onclick=()=>closeNP(false);
 $("#npShare").onclick=()=>{ if(current) openShare(current); };
+$("#npReport").onclick=()=>{ if(current) openReport(current); };
 $("#npShuffle").onclick=()=>{ shuffle=!shuffle; const b=$("#npShuffle"); b.setAttribute("aria-pressed",String(shuffle)); b.classList.toggle("on",shuffle); toast(shuffle?"Shuffle is on":"Shuffle is off"); };
 $("#npSections").addEventListener("click",e=>{ const b=e.target.closest(".sec"); if(b&&current){ seekTo(+b.dataset.t,true); markSection(true); } });
 
@@ -389,7 +413,7 @@ function lyricLines(s, tag="p", attrs=()=>""){
     return `<${tag} class="ll${gap?" gap":""}" data-t="${+t||0}" ${attrs(+t||0,i)}>${esc(l)}</${tag}>`; }).join("");
 }
 function lyricsCard(s){
-  if(!hasLyrics(s)) return `<div class="np-card lyrics"><div class="card-h"><span>Lyrics</span></div><p class="muted" style="margin:0">Lyrics coming soon.</p></div>`;
+  if(!hasLyrics(s)) return "";            // a song without written lyrics simply has no lyrics card
   return `<div class="np-card lyrics"><div class="card-h"><span>Lyrics</span><button type="button" class="lyr-more" id="lyrMore" aria-expanded="false">Show all</button></div>
     <div class="lyr-box" id="lyrBox">${lyricLines(s)}</div>
     <p class="lyr-note">${esc(s.lyricsNote||"")} Tap a line to play from there.</p></div>`;
@@ -629,7 +653,7 @@ function closeM(){
   modalFocus=null;
 }
 $("#mClose").onclick=closeM; $("#modal").addEventListener("click",e=>{ if(e.target.id==="modal") closeM(); });
-document.addEventListener("keydown",e=>{ if(e.key!=="Escape") return; if(!$("#modal").hidden) closeM(); else if(!$("#drawer").hidden) closeMenu(); else if(npOpen) closeNP(false); });
+document.addEventListener("keydown",e=>{ if(e.key!=="Escape") return; if(!$("#reader").hidden){ closeReader(); return; } if(!$("#modal").hidden) closeM(); else if(!$("#drawer").hidden) closeMenu(); else if(npOpen) closeNP(false); });
 // Keep the Tab key inside the open window (license window, menu).
 function trapTab(box){ box.addEventListener("keydown",e=>{
   if(e.key!=="Tab") return; const f=[...box.querySelectorAll("button,a[href],input,select,textarea,video[controls]")].filter(x=>!x.disabled && x.offsetParent!==null); if(!f.length) return;
@@ -640,21 +664,24 @@ trapTab($("#modal")); trapTab($("#drawer"));
 
 // ---------- Menu (the ☰ button): Upload, the account, Settings and the other pages ----------
 let menuFocus=null;
+// Who sees "Upload": an account that may upload (today the owner's). Nobody else gets a button that leads nowhere.
+const canUpload = () => (CFG.upload && CFG.upload.open===true) || (!!Backend.user && Backend.canUpload());
+function paintUpload(){ document.querySelectorAll("#uploadBtn,[data-upload-link]").forEach(b=>{ b.hidden=!canUpload(); }); }
 function menuHTML(){
   const u=Backend.user, up=!!u && Backend.canUpload();
   const who = u ? `<div class="dr-who"><span class="dr-ava">${icon("user")}</span><div><b>${esc(Backend.name||u.email||"Signed in")}</b><small>${Backend.role==="owner"?"Owner":up?"Creator":"Signed in"}</small></div></div>`
     : `<div class="dr-who"><span class="dr-ava">${icon("user")}</span><div><b>Welcome</b><small>Listening needs no account</small></div></div>`;
   const item=(href,ic,label,cls="")=>`<a class="dr-item${cls}" href="${href}">${icon(ic)}<span>${label}</span></a>`;
-  return `<div class="dr-head"><span class="brand"><span class="logo-dot"></span>Canzify</span><button type="button" class="icon-btn" id="menuClose" aria-label="Close the menu">${icon("close")}</button></div>
+  // Upload shows for an account that may upload (config.js upload.open:true shows it to everyone, once creators' accounts exist).
+  return `<div class="dr-head"><span class="brand"><span class="logo-dot"></span>${esc(BRAND)}</span><button type="button" class="icon-btn" id="menuClose" aria-label="Close the menu">${icon("close")}</button></div>
    ${who}
-   ${item("#/upload","upload","Upload a song"," main")}
+   ${canUpload()?item("#/upload","upload","Upload a song"," main"):""}
    ${up?item("#/studio","music","My songs"):""}
+   ${canUpload()||up?`<div class="dr-sep"></div>`:""}
+   ${item("#/","home","Home")}${item("#/search","search","Search")}${item("#/radio","radio","Radio")}${S.some(x=>x.video||x.clip)?item("#/videos","video","Videos"):""}
    <div class="dr-sep"></div>
-   ${item("#/","home","Home")}${item("#/search","search","Search")}${item("#/radio","radio","Radio")}${item("#/videos","video","Videos")}
-   <div class="dr-sep"></div>
-   ${item("#/pricing","premium","Pricing")}${item("#/verify","check","Verify a license")}
-   <div class="dr-sep"></div>
-   ${item("#/settings","settings","Settings")}${item("#/legal","lock","Terms and privacy")}
+   ${SALES?`${item("#/pricing","premium","Pricing")}${item("#/verify","check","Verify a license")}<div class="dr-sep"></div>`:""}
+   ${item("#/settings","settings","Settings")}${item("#/support","user","Help and contact")}${item("#/legal","lock","Terms and privacy")}
    ${u?`<button type="button" class="dr-item" id="menuOut">${icon("lock")}<span>Sign out</span></button>`:item("#/account","user",Backend.enabled?"Sign in":"Account")}`;
 }
 function openMenu(){
@@ -681,6 +708,11 @@ $("#drawer").addEventListener("click",e=>{
 // ---------- Share (a ready card, like Spotify: the song, or lyric lines you pick) ----------
 // A link to a page of the site. Inside the phone app that is the website's address (config.js siteUrl); "" while it has none.
 const pageLink = hashPath => NATIVE ? (SITE ? SITE+hashPath : "") : location.href.split("#")[0] + hashPath;
+// A bundled song has a small page of its own on the website (/song/<id>/, made when the site is built): a messenger
+// shows the song's cover and title for that address. It is used inside the app and on the website's own address;
+// test addresses and uploaded songs use the plain link.
+const ON_SITE = !!SITE && !NATIVE && (location.origin+"/"===SITE || location.origin.replace("://www.","://")+"/"===SITE);
+const songLink = s => SITE && (NATIVE||ON_SITE) && !s.uploaded ? SITE+"song/"+encodeURIComponent(s.id)+"/" : pageLink("#/song/"+encodeURIComponent(s.id));
 // The phone's own share sheet (the app carries a small share plugin; Android's web view has no share of its own).
 const nativeShare = (title, link) => window.Capacitor.nativePromise("Share","share", link ? {title, text:title, url:link, dialogTitle:"Share"} : {title, text:title, dialogTitle:"Share"});
 async function shareLink(title, link){
@@ -723,7 +755,7 @@ async function drawShare(){
 function openShare(s){
   const L=hasLyrics(s), start = L ? Math.max(0, current===s ? lastLyr : 0) : 0;
   share={s, tab:"song", bg:0, lines:new Set(L?[start]:[])};
-  const link0=pageLink("#/song/"+encodeURIComponent(s.id));
+  const link0=songLink(s);
   openModal(`<h2 id="mTitle">Share</h2>
    <canvas id="shareCv" class="share-cv" width="1080" height="1920" role="img" aria-label="Share card for ${esc(s.title)}"></canvas>
    <div class="seg" role="tablist" aria-label="What to share"><button type="button" role="tab" aria-selected="true" class="on" data-shtab="song">Song</button><button type="button" role="tab" aria-selected="false" data-shtab="lyrics"${L?"":" disabled"}>Lyrics</button></div>
@@ -753,6 +785,36 @@ function openShare(s){
   drawShare();
 }
 
+// ---------- Report a song, or hide it on this device ----------
+// Every song has a Report button (the player and the song page). The report goes to the server (backend.js report;
+// a few an hour from one place) and the owner reads it under "My songs". Hiding is the visitor's own choice and
+// stays on the device; Settings shows the hidden songs again.
+const REPORT_WHY = [["rights","It uses someone else's song, words or voice"],["explicit","It should be marked explicit, or its cover is not suitable"],["hateful","It is hateful, threatening or harassing"],["misleading","It misleads about who made it or how"],["other","Something else"]];
+function hideHere(s){ const h=store.list("velora_hidden").filter(x=>x!==s.id); h.push(s.id); store.set("velora_hidden",h.slice(-500)); applyAge();
+  if(current===s){ if(queue.filter(x=>S.includes(x)).length) { queue=queue.filter(x=>x===s||S.includes(x)); qi=queue.indexOf(s); next(); } else audio.pause(); } }
+function openReport(s){
+  if(!s) return;
+  const by=(artistOf(s)||{name:""}).name, can=Backend.enabled;
+  openModal(`<h2 id="mTitle">Report this song</h2><p class="small"><b>${esc(s.title)}</b>${by?" · "+esc(by):""}</p>
+   <form id="rpForm">${can?`<fieldset class="choices"><legend>What is wrong?</legend>${REPORT_WHY.map(([k,t],i)=>`<label class="tick"><input type="radio" name="rpWhy" value="${k}"${i===0?" required":""}><span>${t}</span></label>`).join("")}</fieldset>
+     <div class="field"><label for="rpText">Details <span class="muted">(optional)</span></label><textarea id="rpText" rows="3" maxlength="2000" placeholder="For your own work: where the original can be found."></textarea></div>
+     <div class="field"><label for="rpMail">Your email, if you want an answer <span class="muted">(optional)</span></label><input id="rpMail" type="email" maxlength="254" autocomplete="email" inputmode="email"></div>`
+     :`<p class="small">${SUPPORT?`Write to <a href="mailto:${esc(SUPPORT)}?subject=${encodeURIComponent("Report: "+s.title+" ("+s.id+")")}">${esc(SUPPORT)}</a> and say what is wrong with this song.`:"Reports can't be sent from this copy."}</p>`}
+     <label class="tick"><input type="checkbox" id="rpHide"><span>Hide this song on this device</span></label>
+     <div class="row">${can?`<button class="btn primary" type="submit">Send the report</button>`:""}<button type="button" class="btn${can?"":" primary"}" id="rpOnlyHide">Only hide it</button><button type="button" class="btn ghost" id="rpNo">Cancel</button></div>
+     <p id="rpMsg" class="formmsg" role="alert"></p>
+     ${can?`<p class="muted small" style="margin-bottom:0">We read every report and take a song off when the report is right. What you write is kept to deal with it: <a href="#/privacy" data-close-np>Privacy policy</a>.${SUPPORT?` You can also write to ${esc(SUPPORT)}.`:""}</p>`:""}</form>`);
+  $("#rpNo").onclick=closeM;
+  $("#rpOnlyHide").onclick=()=>{ closeM(); hideHere(s); toast("Hidden on this device. Settings shows it again."); route(true); };
+  $("#rpForm").onsubmit=async e=>{ e.preventDefault(); if(!can) return;
+    const why=(document.querySelector("input[name=rpWhy]:checked")||{}).value, btn=e.target.querySelector("button[type=submit]"), msg=$("#rpMsg");
+    if(!why){ msg.textContent="Choose what is wrong."; return; }
+    btn.disabled=true; msg.textContent="";
+    try{ await Backend.report({song:s.id, reason:why, details:$("#rpText").value, contact:$("#rpMail").value});
+      const hide=$("#rpHide").checked; closeM(); if(hide) hideHere(s); toast("Thank you. Your report is with us."); if(hide) route(true); }
+    catch(err){ if(msg.isConnected){ msg.textContent=err.message; btn.disabled=false; } } };
+}
+
 // ---------- License / checkout ----------
 // Three states. Shop open on the server: real payment at the provider, then the certificate (thanksView).
 // Shop closed and config demo:true: the demo below (nothing is charged, records stay in this browser).
@@ -778,7 +840,7 @@ function applyShop(d){
 function openLicense(song, preset="rent"){
   if(!song || !SALES) return; if(!PRICES[preset]) preset="rent";
   if(shopOpen()){ openPay(song, preset); return; }
-  if(!DEMO){ openModal(`<h2 id="mTitle">Licensing opens soon</h2><p>Paying for a license is not switched on yet. Every song already plays in full, for free.</p><button type="button" class="btn" id="mDone">Close</button>`); $("#mDone").onclick=closeM; return; }
+  if(!DEMO){ openModal(`<h2 id="mTitle">Licensing is closed</h2><p>Licenses are not sold here right now. Every song plays in full, for free.</p><button type="button" class="btn" id="mDone">Close</button>`); $("#mDone").onclick=closeM; return; }
   openModal(`
   <h2 id="mTitle">${preset==="sub"?"Start Premium":`License “${esc(song.title)}”`}</h2>
   <p class="muted small">${esc(song.genre)} · ${esc(song.mood)} · ${fmt(song.duration)} · ID ${esc(song.id)}</p>
@@ -1042,17 +1104,17 @@ async function openRecord(s){
    <p class="muted small">Each long code is a fingerprint (SHA-256): only that exact file produces it, so anyone holding the file can check it against this record. Every record also carries the fingerprint of the one before it, so none can be changed or removed later without it showing. This is evidence of what was uploaded and when; it is not a copyright registration.</p>`);
 }
 function song(id){
-  const s=byId(id); if(!s){ notFound("Song"); return; }
+  const s=byId(id); if(!s || GONE.has(s.id)){ notFound("Song"); return; }
   if(isAdult(s) && age()==="minor"){ main.innerHTML=`<h1 class="pagetitle">For adults only</h1><p class="muted">This song is hidden on this device. You can change that in Settings.</p><div class="row"><a class="btn primary" href="#/">Back to Home</a><a class="btn ghost" href="#/settings">Settings</a></div>`; return; }
   const d=s.duration, c=catByName(s.genre), secs=s.sections||[], more=S.filter(x=>x!==s && catsOf(s).some(k=>inCat(x,k)));
   main.innerHTML=`<div class="split"><div>${cover(s,"cover song-cover")}</div><div>
    <div class="muted small">${catsOf(s).map(k=>`<a href="${catLink(k)}">${esc(k.name)}</a>`).join(" · ")}${s.mood && !catsOf(s).some(k=>k.name===s.mood)?" · "+esc(s.mood):""}</div><h1>${esc(s.title)}</h1>${artistOf(s)?`<div class="song-artist"><a href="${artistLink(artistOf(s))}">${esc(artistOf(s).name)}</a></div>`:""}${s.explicit?`<div class="muted">${eb(s)}Explicit lyrics</div>`:""}
    <div class="facts"><div class="fact"><b>Length</b>${fmt(d)}</div>${s.bpm?`<div class="fact"><b>BPM</b>${esc(s.bpm)}</div>`:`<div class="fact"><b>Language</b>${esc(s.language||"–")}</div>`}${s.key?`<div class="fact"><b>Key</b>${esc(s.key)}</div>`:""}${s.subgenre?`<div class="fact"><b>Style</b>${esc(s.subgenre)}</div>`:""}<div class="fact"><b>${s.created?"Created":"Added"}</b>${esc(s.created||s.published||"–")}</div></div>
-   <div class="row"><button type="button" class="btn primary" data-play="${esc(s.id)}" data-np>${icon("play")}Play full song</button><button type="button" class="btn red" data-lic="${esc(s.id)}">Rent ${esc(PRICES.rent.price)}</button><button type="button" class="btn blue" data-lic="${esc(s.id)}" data-pre="buy">Buy rights ${esc(PRICES.buy.price)}</button>${s.video||s.clip?`<button type="button" class="btn ghost" data-video="${esc(s.id)}">Watch video</button>`:""}<button type="button" class="btn ghost" data-share="${esc(s.id)}">${icon("share")}Share</button></div>
-   <div class="panel"><h3>Lyrics</h3>${!playable(s)?`<p class="muted" style="margin-top:0">This song is for adults. The lyrics show once you confirm your age.</p><button type="button" class="btn sm" data-age>I'm 18 or older</button>`:hasLyrics(s)?`<p class="muted small" style="margin-top:0">${esc(s.lyricsNote||"")} Tap a line to play from there.</p><div class="plyr">${lyricLines(s,"button",t=>`type="button" data-play="${esc(s.id)}" data-at="${t}" data-np`)}</div>`:`<p class="muted">Lyrics coming soon.</p>`}</div>
+   <div class="row"><button type="button" class="btn primary" data-play="${esc(s.id)}" data-np>${icon("play")}Play full song</button><button type="button" class="btn red" data-lic="${esc(s.id)}">Rent ${esc(PRICES.rent.price)}</button><button type="button" class="btn blue" data-lic="${esc(s.id)}" data-pre="buy">Buy rights ${esc(PRICES.buy.price)}</button>${s.video||s.clip?`<button type="button" class="btn ghost" data-video="${esc(s.id)}">Watch video</button>`:""}<button type="button" class="btn ghost" data-share="${esc(s.id)}">${icon("share")}Share</button><button type="button" class="btn ghost" data-report="${esc(s.id)}">Report</button></div>
+   <div class="panel"><h3>Lyrics</h3>${!playable(s)?`<p class="muted" style="margin-top:0">This song is for adults. The lyrics show once you confirm your age.</p><button type="button" class="btn sm" data-age>I'm 18 or older</button>`:hasLyrics(s)?`<p class="muted small" style="margin-top:0">${esc(s.lyricsNote||"")} Tap a line to play from there.</p><div class="plyr">${lyricLines(s,"button",t=>`type="button" data-play="${esc(s.id)}" data-at="${t}" data-np`)}</div>`:`<p class="muted" style="margin:0">This song has no written lyrics.</p>`}</div>
    <div class="panel"><h3>Song map</h3><p class="muted small">Where each part starts and ends. Tap to jump there.</p>
     <div class="schedule">${secs.map((x,j)=>`<button type="button" class="slot tap" data-play="${esc(s.id)}" data-at="${+x.start||0}"><span>${esc(x.name)}${x.start===s.bestPart?" · best part":""}</span><span class="muted">${fmt(x.start)} – ${fmt((secs[j+1]||{start:d}).start)}</span></button>`).join("")}</div></div>
-   ${s.uploaded?recordPanel(s):`<div class="panel prov"><div class="seal" aria-hidden="true">✓</div><div><h3 style="margin-bottom:4px">Provenance record</h3><div class="small">${s.created?"Made with Suno · created":"Made with Suno · added"} <b>${longDate(s.created||s.published)}</b> · catalogue ID ${esc(s.id)}</div><div class="muted small">Lyrics and song design by ${esc(CREATOR)}. Each license gets a dated certificate you can check on the Verify page.</div></div></div>`}
+   ${s.uploaded?recordPanel(s):`<div class="panel prov"><div class="seal" aria-hidden="true">✓</div><div><h3 style="margin-bottom:4px">Provenance record</h3><div class="small">${s.created?"Made with Suno · created":"Made with Suno · added"} <b>${longDate(s.created||s.published)}</b> · catalogue ID ${esc(s.id)}</div><div class="muted small">Lyrics and song design by ${esc(CREATOR)}.${SALES?" Each license gets a dated certificate you can check on the Verify page.":""}</div></div></div>`}
   </div></div>
   ${more.length?`<section>${head("More like this",c?`<a href="${catLink(c)}">${esc(c.name)}</a>`:"")}${hrow(more,"More like "+s.title)}</section>`:""}`;
 }
@@ -1067,12 +1129,11 @@ function radioView(){
 }
 function videosView(){
   const wide=S.filter(s=>s.clip), shorts=S.filter(s=>s.video);
+  // Only what exists is shown: a kind of video without a single video has no section (and no promise).
   main.innerHTML=`<h1 class="pagetitle">Videos</h1>
-  <section>${head("Music videos","Full videos, wide like on YouTube")}
-   ${wide.length?`<div class="wgrid">${wide.map(s=>vidTile(s,true)).join("")}</div>`
-   :`<div class="wgrid">${[0,1,2].map(()=>`<div class="vid wide empty" aria-hidden="true">${icon("video")}</div>`).join("")}</div><p class="muted small">The first music videos are coming soon.</p>`}</section>
-  <section>${head("Shorts","Vertical videos of the songs")}
-   ${shorts.length?`<div class="videos">${shortTiles()}</div>`:`<p class="muted small">Shorts are coming soon.</p>`}</section>`;
+  ${wide.length?`<section>${head("Music videos","Full videos, wide like on YouTube")}<div class="wgrid">${wide.map(s=>vidTile(s,true)).join("")}</div></section>`:""}
+  ${shorts.length?`<section>${head("Shorts","Vertical videos of the songs")}<div class="videos">${shortTiles()}</div></section>`:""}
+  ${!wide.length&&!shorts.length?`<p class="muted">No song has a video right now.</p><a class="btn primary" href="#/">Back to Home</a>`:""}`;
 }
 // Why Premium, as the license terms say it (legal.js, section 2). Nothing here may promise more than the terms.
 const WHY = [["video","Every song, in the videos you publish"],["tag","A license certificate for every song you use"],["check","What you publish stays licensed, even after you stop"],["radio","Ad-free listening, always"],["spark","Every category and every new release"]];
@@ -1117,10 +1178,10 @@ function verify(params){
 const pwField = (id,label,auto,min=8) => `<div class="field"><label for="${id}">${label}</label><input id="${id}" type="password" required minlength="${min}" maxlength="200" autocomplete="${auto}"></div>`;
 // Sign in, create an account, confirm the email, forgotten password. opts.owner: also offer the one-time owner setup (the upload door).
 let linkNote = null;                       // set when the visitor arrives from a link in an email (see Backend.fromLink)
-const ACC = CFG.accounts || {}, MIN_PW = Math.max(8, ACC.minPassword || 10);
+const ACC = CFG.accounts || {}, MIN_PW = Math.max(8, ACC.minPassword || 10), MIN_AGE = Math.max(13, ACC.minAge || 16);
 function authPanel(box, done, opts){
   opts = opts || {};
-  if(!Backend.enabled){ box.innerHTML=`<div class="panel"><h3>Accounts open soon</h3><p class="muted small" style="margin:0">The account server is not connected yet. Listening works without an account.</p></div>`; return; }
+  if(!Backend.enabled){ box.innerHTML=`<div class="panel"><h3>No accounts here</h3><p class="muted small" style="margin:0">This copy of ${esc(BRAND)} runs without accounts. Listening needs no account.</p></div>`; return; }
   const canJoin = ACC.signup !== false;
   const sharedNote = Backend.shared ? `<p class="muted small" style="margin:10px 0 0">On this test address you sign in again after a reload.</p>` : "";
   const emailField = (id, v) => `<div class="field"><label for="${id}">Email</label><input id="${id}" type="email" required maxlength="254" autocomplete="username" inputmode="email" value="${esc(v||"")}"></div>`;
@@ -1141,16 +1202,21 @@ function authPanel(box, done, opts){
       if(done) done(); });
   };
   const join = () => {
-    box.innerHTML=`<div class="panel auth"><h3>Create your account</h3><p class="muted small" style="margin-top:-4px">Free. It keeps your licenses in one place. Listening needs no account.</p>
+    // Two tick boxes, and neither is ticked for the person: the agreement (needed), and news by email (their choice).
+    // The legal texts open on top of the form (data-legal), so nothing typed is lost; inside the phone app a link
+    // to a new window would leave the app.
+    box.innerHTML=`<div class="panel auth"><h3>Create your account</h3><p class="muted small" style="margin-top:-4px">Free, and optional: listening needs no account. With an account you can get news from ${esc(BRAND)} by email${SALES?", and it keeps your licenses in one place":""}.</p>
      <form id="ju"><div class="field"><label for="jnm">Your name</label><input id="jnm" type="text" required maxlength="80" autocomplete="name"></div>${emailField("jem")}
      ${pwField("jpw",`Password <span class="muted">(${MIN_PW} characters or more)</span>`,"new-password",MIN_PW)}
-     <label class="tick agree"><input type="checkbox" id="jok" required><span>I agree to the <a href="#/terms" target="_blank" rel="noopener">Terms of use</a> and have read the <a href="#/privacy" target="_blank" rel="noopener">Privacy policy</a>.</span></label>
+     <label class="tick agree"><input type="checkbox" id="jok" required><span>I am ${MIN_AGE} or older, I agree to the <a href="#/terms" data-legal="/terms">Terms of use</a> and I have read the <a href="#/privacy" data-legal="/privacy">Privacy policy</a>.</span></label>
+     <label class="tick agree"><input type="checkbox" id="jnews"><span>Send me news from ${esc(BRAND)} by email: new songs and new features. I can stop it at any time in my account. <span class="muted">(optional)</span></span></label>
      <button class="btn primary" type="submit">Create account</button><p id="juMsg" class="formmsg" role="alert"></p></form>
      ${links([["toSignIn","I already have an account: sign in"]])}${sharedNote}</div>`;
     $("#toSignIn").onclick=()=>signIn($("#jem").value);
     send($("#ju"), async msg => { const em=$("#jem").value.trim(), pw=$("#jpw").value;
       if(pw.length<MIN_PW){ msg.textContent=`Use ${MIN_PW} characters or more.`; return; }
-      const r=await Backend.signUp({name:$("#jnm").value, email:em, password:pw});
+      if(!$("#jok").checked){ msg.textContent="Tick the first box to agree to the terms."; return; }
+      const r=await Backend.signUp({name:$("#jnm").value, email:em, password:pw, terms:CFG.termsVersion||"", news:$("#jnews").checked});
       if(r==="in"){ toast("Welcome to Canzify."); if(done) done(); }
       else if(r==="exists") msg.textContent="This email already has an account. Sign in, or reset the password.";
       else confirmStep(em, pw); });
@@ -1201,17 +1267,20 @@ function authPanel(box, done, opts){
   };
   if(opts.start==="join" && canJoin) join(); else signIn();
 }
-const privacyPanel = () => `<div class="panel"><h3>Your privacy</h3><p class="small">Canzify uses no tracking and no advertising cookies. This browser only remembers the songs you played recently, ${AGE_GATE?"your answer to the age question":"your choice about explicit songs"}${payDemo()?" and the demo licenses you made":shopOpen()?" and the numbers of the licenses bought on it":""}, on this device.</p><button type="button" class="btn ghost sm" id="wipe">Clear what this browser remembers</button></div>`;
+const privacyPanel = () => `<div class="panel"><h3>Your privacy</h3><p class="small">${esc(BRAND)} uses no tracking and no advertising cookies. This ${NATIVE?"app":"browser"} only remembers the songs you played recently, the songs you hid, ${AGE_GATE?"your answer to the age question":"your choice about explicit songs"}${payDemo()?" and the demo licenses you made":shopOpen()?" and the numbers of the licenses bought on it":""}, on this device. <a href="#/privacy">Privacy policy</a></p><button type="button" class="btn ghost sm" id="wipe">Clear what this ${NATIVE?"app":"browser"} remembers</button></div>`;
 const wireWipe = () => { const w=$("#wipe"); if(w) w.onclick=()=>{ store.wipe(); applyAge(); toast("Cleared."); route(true); }; };
 function accountView(){
   if(!Backend.enabled){
     main.innerHTML=`<h1 class="pagetitle">Your account</h1>
-    <div class="panel"><h3>Accounts open soon</h3><p>With an account you will find here:</p><ul class="plain"><li>your licenses and certificates</li><li>Premium: your subscription and listening without ads</li><li>the songs you saved</li></ul><p class="muted small" style="margin-bottom:0">Listening already works without an account.</p></div>${privacyPanel()}`;
+    <div class="panel"><h3>No accounts here</h3><p class="muted small" style="margin:0">This copy of ${esc(BRAND)} runs without accounts. Listening needs no account.</p></div>${privacyPanel()}`;
     wireWipe(); return;
   }
   main.innerHTML=`<h1 class="pagetitle">Your account</h1><div id="acct" aria-live="polite"><p class="muted">One moment…</p></div>${privacyPanel()}`; wireWipe();
+  // Signing in or out draws this page again while an older drawing may still be waiting for the server. Each drawing
+  // keeps its own box and stops the moment that box is no longer on the page, so an old one never writes over a new one.
+  const box=$("#acct");
   Backend.init().then(async ()=>{
-    const box=$("#acct"); if(!box) return; const u=Backend.user, note=linkNote;
+    if(!box.isConnected) return; const u=Backend.user, note=linkNote;
     if(note && u && (note.error || note.type!=="recovery")) linkNote=null;       // a note stays while it still has something to say
     const again=()=>{ if(location.hash.startsWith("#/account")) accountView(); };
     if(!u){
@@ -1220,18 +1289,25 @@ function accountView(){
     }
     if(note && !note.error && note.type!=="recovery") toast("Your email is confirmed. You are signed in.");
     if(shopOpen()) await Backend.linkPurchases();      // bought before signing in, with this email: now in the account
-    const lic=await Backend.licenses(); if(!$("#acct")) return;
+    const lic=await Backend.licenses(); if(!box.isConnected) return;
     const isOwner=Backend.role==="owner";
     box.innerHTML=`${note&&note.type==="recovery"&&!note.error?`<div class="panel auth" id="newPw"><h3>Choose a new password</h3><p class="small">You came from the email. Set your new password now.</p>
       <form id="npForm">${pwField("np1",`New password <span class="muted">(${MIN_PW} characters or more)</span>`,"new-password",MIN_PW)}<button class="btn primary" type="submit">Save the new password</button><p class="formmsg" role="alert"></p></form></div>`:""}
     <div class="panel"><h3 id="acName">${esc(Backend.name||u.email||"Signed in")}</h3><p class="small">${esc(u.email)} · ${isOwner?"Owner":Backend.canUpload()?"Creator":"Listener"}${Backend.premium?" · Premium":""}</p>
       <div class="row">${Backend.canUpload()?`<a class="btn primary sm" href="#/upload">${icon("upload")}Upload a song</a><a class="btn sm" href="#/studio">My songs</a>`:""}<button type="button" class="btn ghost sm" id="so">Sign out</button></div></div>
     ${Backend.premium?`<div class="panel"><h3>Premium</h3><p class="small">Premium is active: every song is included. It renews every month until you cancel.</p><div class="row"><button type="button" class="btn sm" id="premManage">Manage or cancel Premium</button></div><p class="formmsg" id="premMsg" role="alert"></p></div>`:""}
-    <div class="panel"><h3>Your licenses</h3>${lic.length?`<div class="schedule">${lic.map((l,i)=>{ const sg=byId(l.song_id); return `<button type="button" class="slot tap" data-mylic="${i}"><span><b>${esc(sg?sg.title:(l.song_title||l.song_id))}</b> · ${esc(LIC_NAME[l.type]||l.type)}${l.status&&l.status!=="active"?` · <span class="certbad">${esc(l.status)}</span>`:""}</span><span class="muted">${esc(l.id)} · ${longDate(l.issued_at)}</span></button>`; }).join("")}</div>`:`<p class="muted small" style="margin:0">No licenses yet.</p>`}</div>
+    ${Backend.paused?`<div class="panel" id="pausedBox"><h3>You are on a break</h3><p class="small">We send no email to this account while it rests. Everything is as you left it.</p><button type="button" class="btn primary sm" id="resumeAcc">End the break</button></div>`:""}
+    <div class="panel"${SALES||lic.length?"":" hidden"}><h3>Your licenses</h3>${lic.length?`<div class="schedule">${lic.map((l,i)=>{ const sg=byId(l.song_id); return `<button type="button" class="slot tap" data-mylic="${i}"><span><b>${esc(sg?sg.title:(l.song_title||l.song_id))}</b> · ${esc(LIC_NAME[l.type]||l.type)}${l.status&&l.status!=="active"?` · <span class="certbad">${esc(l.status)}</span>`:""}</span><span class="muted">${esc(l.id)} · ${longDate(l.issued_at)}</span></button>`; }).join("")}</div>`:`<p class="muted small" style="margin:0">No licenses yet.</p>`}</div>
     <div class="panel auth"><h3>Account settings</h3>
       <form id="nmForm"><div class="field"><label for="acNm">Your name</label><input id="acNm" type="text" required maxlength="80" autocomplete="name" value="${esc(Backend.name)}"></div><button class="btn sm" type="submit">Save the name</button><p class="formmsg" role="alert"></p></form>
       <form id="pwForm" style="margin-top:18px">${pwField("acPw",`New password <span class="muted">(${MIN_PW} characters or more)</span>`,"new-password",MIN_PW)}<button class="btn sm" type="submit">Change the password</button><p class="formmsg" role="alert"></p></form>
-      ${isOwner?"":`<button type="button" class="linkbtn danger" id="delAcc">Delete my account</button>`}</div>`;
+      </div>
+    <div class="panel"><h3>News by email</h3><p class="small" id="newsText">${Backend.news?`You get news from ${esc(BRAND)} by email: new songs and new features.`:`You get no news by email.`}</p>
+      <button type="button" class="btn ghost sm" id="newsBtn" aria-pressed="${Backend.news}">${Backend.news?"Stop the news":"Send me news by email"}</button><p class="formmsg" id="newsMsg" role="alert"></p></div>
+    <div class="panel"><h3>Leaving, or a break</h3>
+      <p class="small">A break: we send you no email until you come back, and nothing is deleted. Deleting: your sign-in, your name and your email address are removed from our server for good, at once.</p>
+      <div class="row">${Backend.paused?"":`<button type="button" class="btn sm" id="pauseAcc">Take a break</button>`}${isOwner?"":`<button type="button" class="btn ghost sm danger" id="delAcc">Delete my account</button>`}</div>
+      ${isOwner?`<p class="muted small" style="margin-bottom:0">The owner's account holds the catalogue, so it cannot be deleted here.</p>`:""}</div>`;
     $("#so").onclick=()=>{ linkNote=null; Backend.signOut().then(()=>toast("Signed out.")); };
     box.querySelectorAll("[data-mylic]").forEach(b=>{ b.onclick=()=>{ const l=lic[+b.dataset.mylic]; if(l) certModal(l, false); }; });
     const pm=$("#premManage"); if(pm) pm.onclick=async()=>{ pm.disabled=true; $("#premMsg").textContent="";
@@ -1242,13 +1318,25 @@ function accountView(){
     form("#npForm", async(fm,msg)=>{ if(await newPw($("#np1"),msg)){ linkNote=null; toast("Password changed."); $("#newPw").remove(); } });
     form("#pwForm", async(fm,msg)=>{ if(await newPw($("#acPw"),msg)) toast("Password changed."); });
     form("#nmForm", async()=>{ const n=await Backend.setName($("#acNm").value); $("#acName").textContent=n; toast("Name saved."); });
+    const nb=$("#newsBtn"); if(nb) nb.onclick=async()=>{ nb.disabled=true; $("#newsMsg").textContent="";
+      try{ const on=await Backend.setNews(!Backend.news); toast(on?"You get news by email.":"No more news by email."); again(); }catch(err){ if(nb.isConnected){ nb.disabled=false; $("#newsMsg").textContent=err.message; } } };
+    const rs=$("#resumeAcc"); if(rs) rs.onclick=async()=>{ rs.disabled=true; try{ await Backend.resume(); toast("Welcome back."); again(); }catch(err){ rs.disabled=false; toast(err.message); } };
+    const pa=$("#pauseAcc"); if(pa) pa.onclick=()=>{
+      openModal(`<h2 id="mTitle">Take a break</h2><p>We send no email to your account during the break, and you are signed out on this device. Nothing is deleted. Sign in again whenever you like and end the break with one tap.</p>
+        <fieldset class="choices"><legend>For how long?</legend><label class="tick"><input type="radio" name="brk" value="7" checked><span>A week</span></label><label class="tick"><input type="radio" name="brk" value="30"><span>A month</span></label><label class="tick"><input type="radio" name="brk" value="0"><span>Until I come back</span></label></fieldset>
+        <div class="row"><button type="button" class="btn primary" id="brkYes">Start the break</button><button type="button" class="btn ghost" id="brkNo">Not now</button></div><p id="brkMsg" class="formmsg" role="alert"></p>`);
+      $("#brkNo").onclick=closeM;
+      $("#brkYes").onclick=async e=>{ const b=e.currentTarget; b.disabled=true;
+        try{ await Backend.pause(+(document.querySelector("input[name=brk]:checked")||{value:7}).value); closeM(); await Backend.signOut(); toast("Your break has started. See you when you are back."); again(); }
+        catch(err){ if(b.isConnected){ $("#brkMsg").textContent=err.message; b.disabled=false; } } };
+    };
     const del=$("#delAcc"); if(del) del.onclick=()=>{
-      openModal(`<h2 id="mTitle">Delete your account?</h2><p>Your sign-in and your profile are removed for good. Licenses you bought stay valid: keep their certificates.</p>
+      openModal(`<h2 id="mTitle">Delete your account?</h2><p>Your sign-in, your name and your email address are removed from our server for good, right away. This cannot be undone.${SALES||lic.length?" Licenses you bought stay valid: keep their certificates.":""}</p><p class="muted small">Only want quiet for a while? Close this and choose “Take a break”.</p>
         <div class="row"><button type="button" class="btn primary" id="delYes">Delete my account</button><button type="button" class="btn ghost" id="delNo">Keep it</button></div><p id="delMsg" class="formmsg" role="alert"></p>`);
       $("#delNo").onclick=closeM;
       $("#delYes").onclick=async e=>{ const yes=e.currentTarget; yes.disabled=true; try{ await Backend.deleteAccount(); closeM(); toast("Your account is deleted."); again(); }catch(err){ if(yes.isConnected){ $("#delMsg").textContent=err.message; yes.disabled=false; } } };
     };
-  }).catch(err=>{ const box=$("#acct"); if(box) box.innerHTML=`<p class="muted">${esc(err && err.message || "Accounts are not reachable right now. Please try again later.")}</p>`; });
+  }).catch(err=>{ if(box.isConnected) box.innerHTML=`<p class="muted">${esc(err && err.message || "Accounts are not reachable right now. Please try again later.")}</p>`; });
 }
 function settingsView(){
   const a=age(), u=Backend.user;
@@ -1259,12 +1347,14 @@ function settingsView(){
   :`<div class="panel"><h3>Explicit songs</h3>
     <p class="small">${hideExplicit()?"Songs with explicit lyrics are hidden on this device.":"Songs with explicit lyrics carry an E badge and play like every other song."}</p>
     <button type="button" class="btn ghost sm" id="exToggle" aria-pressed="${hideExplicit()}">${hideExplicit()?"Show explicit songs":"Hide explicit songs"}</button></div>`}
-  <div class="panel"><h3>Account</h3>${!Backend.enabled?`<p class="muted small" style="margin:0">Accounts open soon. Listening needs no account.</p>`
+  <div class="panel"><h3>Account</h3>${!Backend.enabled?`<p class="muted small" style="margin:0">This copy runs without accounts. Listening needs no account.</p>`
     :u?`<p class="small">Signed in as ${esc(u.email)}.</p><div class="row"><a class="btn sm" href="#/account">Open my account</a><button type="button" class="btn ghost sm" id="setOut">Sign out</button></div>`
     :`<p class="small">You are not signed in. Listening needs no account.</p><a class="btn sm" href="#/account">Sign in</a>`}</div>
   ${Voice ? Voice.settingsHTML() : ""}
+  ${hiddenHere().size?`<div class="panel"><h3>Hidden songs</h3><p class="small">${plural(hiddenHere().size,"song")} hidden on this device.</p><button type="button" class="btn ghost sm" id="unhide">Show them again</button></div>`:""}
   ${privacyPanel()}
-  <div class="panel"><h3>About</h3><p class="small" style="margin:0">Canzify${DEMO?", test version":""}. Lyrics, concepts and song design by ${esc(CREATOR)}; music made with Suno (AI-assisted).${VER?` Build ${esc(VER)}.`:""}</p>
+  <div class="panel"><h3>About</h3><p class="small" style="margin:0">${esc(BRAND)}${DEMO&&SALES?", test version":""}. Lyrics, concepts and song design by ${esc(CREATOR)}; music made with Suno (AI-assisted).${VER?` Build ${esc(VER)}.`:""}</p>
+   <p class="small" style="margin:8px 0 0"><a href="#/support">Help and contact</a> · <a href="#/legal">Terms and privacy</a></p>
    <p class="muted small" style="margin:8px 0 0">Open-source parts: MP3 files are made in your browser with lamejs 1.2.1, which uses the LAME encoder (<a href="https://lame.sourceforge.io" target="_blank" rel="noopener noreferrer">lame.sourceforge.io</a>), under the LGPL licence; accounts use supabase-js (MIT). Both are in the site's vendor folder, unchanged.</p></div>`;
   wireWipe(); if(Voice) Voice.wireSettings(()=>route(true));
   const h=$("#ageHide"); if(h) h.onclick=()=>{ setAge("minor"); if(current && isAdult(current)) audio.pause(); toast("Adult songs are hidden on this device."); route(true); };
@@ -1273,6 +1363,7 @@ function settingsView(){
     else { store.set("velora_explicit","hide"); if(current && current.explicit) audio.pause(); toast("Explicit songs are hidden on this device."); }
     applyAge(); route(true); };
   const o=$("#setOut"); if(o) o.onclick=()=>Backend.signOut().then(()=>toast("Signed out."));
+  const uh=$("#unhide"); if(uh) uh.onclick=()=>{ try{ localStorage.removeItem("velora_hidden"); }catch(e){} applyAge(); toast("The hidden songs are back."); route(true); };
 }
 
 // ---------- Uploaded songs: they arrive from the server and join the catalogue ----------
@@ -1306,6 +1397,7 @@ function mergeRemote(d, quiet){
     const i=ALL.findIndex(x=>x.id===c.id);
     if(i<0){ ALL.unshift(c); added.push(c); } else if(ALL[i].uploaded){ if(ALL[i]===current){ Object.assign(ALL[i], c); } else ALL[i]=c; }
   }
+  if(Array.isArray(d.hidden)) GONE = new Set(d.hidden.filter(x=>typeof x==="string").slice(0,2000));   // bundled songs taken off every screen
   const gone = Array.isArray(d.songs) ? new Set(d.songs.map(x=>x&&x.id)) : null;   // an unlisted song leaves the list
   if(gone && d.complete) for(let i=ALL.length-1;i>=0;i--) if(ALL[i].uploaded && !gone.has(ALL[i].id) && ALL[i]!==current) ALL.splice(i,1);
   applyAge();
@@ -1315,7 +1407,7 @@ function mergeRemote(d, quiet){
 ARTISTS.forEach(a=>{ a.bundled=true; });
 if(Backend.enabled){
   Backend.catalogue().then(d=>mergeRemote(d)).catch(()=>{});
-  Backend.onChange(()=>{ if(/^#\/(account|settings)/.test(location.hash)) route(true); });
+  Backend.onChange(()=>{ paintUpload(); if(/^#\/(account|settings)/.test(location.hash)) route(true); });
   if(Backend.remembered()) Backend.init().catch(()=>{});   // someone signed in on this device before: restore it
 }
 
@@ -1325,14 +1417,28 @@ const loadScript = src => new Promise((res,rej)=>{ const el=document.createEleme
 const studioCtx = { main, Backend, CFG, VER, esc, icon, fmt, toast, openModal, closeM, authPanel, safeColor, mediaOf:p=>url(p), longDateTime:v=>longDateTime(v), pageLink, shareLink,
   artists:()=>ARTISTS, songs:()=>ALL, addSongs:d=>mergeRemote(d,true), stopMusic:()=>{ try{ audio.pause(); }catch(e){} }, go:h=>{ location.hash=h; } };
 // The legal pages (terms, license terms, sale, privacy, content rules, who we are) load only when opened.
-const LEGAL = new Set(["/legal","/terms","/license","/sales","/privacy","/content","/imprint"]);
+// "/license" and "/sales" belong to the shop: legal.js leaves them out while config.js sales is false.
+const LEGAL = new Set(["/legal","/terms","/license","/sales","/privacy","/content","/imprint","/support","/delete-account"]);
 let legalP = null;
+const loadLegal = () => { if(!legalP) legalP = new Promise((res,rej)=>{ const s=document.createElement("script"); s.src="legal.js"+(VER?"?v="+VER:""); s.onload=res; s.onerror=()=>{ legalP=null; rej(); }; document.head.appendChild(s); }); return legalP; };
+const legalCtx = () => ({ main, esc, CFG, creator: CREATOR, sales: SALES, native: NATIVE });
 function legalView(path){
   main.innerHTML=`<p class="muted" role="status">One moment…</p>`;
-  if(!legalP) legalP = new Promise((res,rej)=>{ const s=document.createElement("script"); s.src="legal.js"+(VER?"?v="+VER:""); s.onload=res; s.onerror=()=>{ legalP=null; rej(); }; document.head.appendChild(s); });
-  legalP.then(()=>{ if(LEGAL.has((location.hash.slice(1).split("?")[0])||"")) window.VeloraLegal.open(path, { main, esc, CFG, creator: CREATOR }); })
+  loadLegal().then(()=>{ if(LEGAL.has((location.hash.slice(1).split("?")[0])||"")) window.VeloraLegal.open(path, legalCtx()); })
     .catch(()=>{ main.innerHTML=`<h1 class="pagetitle">Legal</h1><p class="muted">This page did not load. Check your connection and try again.</p>`; });
 }
+// A legal text opened from inside a form (the sign-up boxes): it opens on top of everything, so nothing typed is
+// lost, and it never needs a new window (inside the phone app a new window would leave the app).
+let readerFocus=null;
+function openReader(path){
+  const r=$("#reader"); readerFocus=document.activeElement; $("#rdBody").innerHTML=`<p class="muted" role="status">One moment…</p>`; r.hidden=false;
+  try{ $("#rdClose").focus({preventScroll:true}); }catch(e){}
+  loadLegal().then(()=>{ if(!r.hidden){ $("#rdBody").innerHTML=window.VeloraLegal.html(path, legalCtx()); r.querySelector(".reader").scrollTop=0; } })
+    .catch(()=>{ $("#rdBody").innerHTML=`<p class="muted">This page did not load. Check your connection and try again.</p>`; });
+}
+function closeReader(){ const r=$("#reader"); if(r.hidden) return; r.hidden=true; $("#rdBody").innerHTML=""; if(readerFocus && readerFocus.isConnected) try{ readerFocus.focus({preventScroll:true}); }catch(e){} readerFocus=null; }
+$("#rdClose").onclick=closeReader; $("#reader").addEventListener("click",e=>{ if(e.target.id==="reader") closeReader(); else if(e.target.closest("a[href^='#/']")) closeReader(); });
+trapTab($("#reader"));
 function studioView(path, params){
   main.innerHTML=`<p class="muted" style="margin-top:24px" role="status">One moment…</p>`;
   const q = VER ? "?v="+VER : "";
@@ -1368,6 +1474,8 @@ document.addEventListener("click",e=>{
   const v=e.target.closest("[data-video]"); if(v){ e.preventDefault(); const s=byId(v.dataset.video); if(s) openVideo(s, v.hasAttribute("data-wide")); return; }
   const st=e.target.closest("[data-station]"); if(st){ e.preventDefault(); startStation(catById(st.dataset.station)); return; }
   const sh=e.target.closest("[data-share]"); if(sh){ e.preventDefault(); const s=byId(sh.dataset.share); if(s) openShare(s); return; }
+  const lg=e.target.closest("[data-legal]"); if(lg){ e.preventDefault(); openReader(lg.dataset.legal); return; }
+  const rp=e.target.closest("[data-report]"); if(rp){ e.preventDefault(); const s=byId(rp.dataset.report); if(s) openReport(s); return; }
   const rc=e.target.closest("[data-record]"); if(rc){ e.preventDefault(); const s=byId(rc.dataset.record); if(s) openRecord(s); return; }
   const cr=e.target.closest("[data-credits]"); if(cr){ e.preventDefault(); const s=byId(cr.dataset.credits); if(s) openCredits(s); return; }
   const l=e.target.closest("[data-lic]"); if(l){ e.preventDefault(); openLicense(byId(l.dataset.lic), l.dataset.pre||"rent"); return; }
@@ -1402,9 +1510,10 @@ function route(keep){
   const navPath = path.startsWith("/song") || path.startsWith("/genre") || path.startsWith("/artist") || path==="/library" ? "/search" : path;
   document.querySelectorAll(".topnav a").forEach(a=>{ const on=a.getAttribute("href")==="#"+navPath; a.classList.toggle("active",on); if(on) a.setAttribute("aria-current","page"); else a.removeAttribute("aria-current"); });
   document.querySelectorAll(".tabbar [data-tab]").forEach(a=>{ const on=a.dataset.tab===navPath; a.classList.toggle("active",on); if(on) a.setAttribute("aria-current","page"); else a.removeAttribute("aria-current"); });
-  const names={"/":"","/search":"Search","/radio":"Radio","/videos":"Videos","/pricing":"Pricing","/verify":"Verify a license","/account":"Account","/settings":"Settings","/upload":"Upload a song","/studio":"My songs","/thanks":"Thank you"};
+  const names={"/":"","/search":"Search","/radio":"Radio","/videos":"Videos","/pricing":"Pricing","/verify":"Verify a license","/account":"Account","/settings":"Settings","/upload":"Upload a song","/studio":"My songs","/thanks":"Thank you","/support":"Help and contact","/delete-account":"Delete your account","/legal":"Terms and privacy","/terms":"Terms of use","/privacy":"Privacy policy","/content":"Content rules","/imprint":"Who we are"};
   let title=names[navPath]||"";
-  if(!SALES && (path==="/pricing"||path==="/thanks")){ location.replace("#/"); return; }      // the phone app has no shop
+  if(!SALES && (path==="/pricing"||path==="/thanks"||path==="/verify"||path==="/license"||path==="/sales")){ location.replace("#/"); return; }      // no shop (launch mode, or the phone app): its pages, the two drafts of its terms included, lead home
+  closeReader();
   if(path==="/") home(); else if(path==="/search"||path==="/library") searchView(params);
   else if(path.startsWith("/song/")){ const id=decode(path.split("/")[2]); song(id); const s=byId(id); if(s) title=s.title; }
   else if(path.startsWith("/genre/")){ const id=decode(path.split("/")[2]); genreView(id); const c=catById(id); if(c) title=c.name; }
@@ -1414,7 +1523,7 @@ function route(keep){
   else if(LEGAL.has(path)) legalView(path);
   else if(path==="/upload"||path==="/studio") studioView(path, params);
   else if(path==="/stream"){ home(); startStream(); } else home();
-  document.title=(title?title+" · ":"")+"Canzify";
+  document.title=(title?title+" · ":"")+BRAND;
   document.querySelectorAll("#uploadBtn").forEach(b=>b.classList.toggle("on", path==="/upload"));
   if(keep!==true) window.scrollTo(0,0);
 }
@@ -1425,9 +1534,13 @@ window.addEventListener("hashchange",()=>route());
   const kind=/^(rent|buy|premium)$/.test(q.get("kind")||"") ? q.get("kind") : "";
   const to="#/thanks?ref="+encodeURIComponent(ref.slice(0,200))+(kind?"&kind="+kind:"");
   try{ history.replaceState(null,"",location.pathname+to); }catch(e){ location.hash=to; } })();
-if(Backend.enabled && Backend.shop) Backend.shop().then(applyShop).catch(()=>{});
-if(Backend.linkInAddress && Backend.linkInAddress()){          // back from a link in an email: take the sign-in over first
-  main.innerHTML=`<p class="muted" role="status">One moment…</p>`;
-  Backend.fromLink().then(n=>{ linkNote=n; route(); }).catch(()=>route());
-} else route();
+if(Backend.enabled && Backend.shop && SALES) Backend.shop().then(applyShop).catch(()=>{});
+paintUpload();
+const skeleton = () => `<div class="skel" role="status" aria-label="Loading"><div class="sk sk-feat"></div><div class="sk sk-line"></div><div class="sk-row">${"<div class=\"sk sk-tile\"></div>".repeat(4)}</div><div class="sk sk-line"></div><div class="sk-row">${"<div class=\"sk sk-tile\"></div>".repeat(4)}</div></div>`;
+if(!main.firstChild) main.innerHTML=skeleton();
+mediaReady.then(()=>{
+  if(Backend.linkInAddress && Backend.linkInAddress()){          // back from a link in an email: take the sign-in over first
+    Backend.fromLink().then(n=>{ linkNote=n; route(); }).catch(()=>route());
+  } else route();
+});
 })();

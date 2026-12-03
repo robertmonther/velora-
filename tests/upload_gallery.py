@@ -6,6 +6,8 @@ Writes JPEGs and steps.json to tests/shots/gallery/ . Uses the stand-in server; 
 The two other layouts are pictures only: the real fields of each step, arranged differently. They are not built."""
 import asyncio, io, json, os, re, shutil, subprocess, sys
 from playwright.async_api import async_playwright
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from modes import full_config          # these checks walk through the full face of the site: shop and Upload on (tests/modes.py)
 from PIL import Image
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import fake_backend
@@ -58,7 +60,7 @@ ALT = """
 async def main():
     song, wav, cover, lyrics, times = material()
     fake_backend.serve(ROOT, PORT)
-    cfg = open(os.path.join(ROOT, "config.js"), encoding="utf-8").read()
+    cfg = full_config()
     cfg = re.sub(r'supabase:\s*\{[^}]*\}', f'supabase: {{ url: "{API}", anonKey: "sb_publishable_stand_in_key_0000000000" }}', cfg)
     async with async_playwright() as p:
         b = await p.chromium.launch(executable_path=CHROME, args=["--autoplay-policy=no-user-gesture-required"])

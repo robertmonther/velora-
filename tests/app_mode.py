@@ -17,6 +17,7 @@ CFG = open(os.path.join(ROOT, "config.js"), encoding="utf-8").read()
 SUPA = (re.search(r'supabase:\s*\{\s*url:\s*"([^"]*)"', CFG) or [None, ""])[1]
 REPO = re.search(r'mediaRepo:\s*"([^"]+)"', CFG)[1]; REV = re.search(r'mediaRev:\s*"([^"]+)"', CFG)[1]
 CDN = f"https://cdn.jsdelivr.net/gh/{REPO}@{REV}/"
+SITE = re.search(r'siteUrl:\s*"(https://[^"]+)"', CFG)[1].rstrip("/") + "/"      # the website the app loads its media from
 CORS = {"access-control-allow-origin": "*", "access-control-allow-headers": "*"}
 # The app's bridge, as far as the pages use it: "am I inside the app?", the share sheet, and Android's playback
 # service (the MediaSession plugin): what the page tells it lands in __media, the buttons it registers in __buttons.
@@ -40,11 +41,18 @@ async def cdn(route):          # the songs and covers come from the web; here th
     if not os.path.isfile(path): return await route.fulfill(status=404, headers=CORS, body="")
     await route.fulfill(status=200, headers={**CORS, "content-type": mimetypes.guess_type(path)[0] or "application/octet-stream", "accept-ranges": "bytes"}, body=open(path, "rb").read())
 
-async def app_page(browser, width=390, height=844, scale=2, site=""):
+async def website(route):      # the website (config.js siteUrl): here it is the repo folder
+    path = os.path.join(ROOT, route.request.url[len(SITE):].split("?")[0])
+    if not os.path.isfile(path): return await route.fulfill(status=404, headers=CORS, body="")
+    await route.fulfill(status=200, headers={**CORS, "content-type": mimetypes.guess_type(path)[0] or "application/octet-stream", "accept-ranges": "bytes"}, body=open(path, "rb").read())
+
+async def app_page(browser, width=390, height=844, scale=2, site="up", config=None):
+    """site: "up" = the website answers; "down" = it cannot be reached (the app must use the CDN copy)."""
     ctx = await browser.new_context(viewport={"width": width, "height": height}, is_mobile=True, has_touch=True, device_scale_factor=scale)
     await ctx.add_init_script(BRIDGE)
-    if site: await ctx.route("**/config.js*", lambda r: r.fulfill(body=CFG.replace('siteUrl: ""', f'siteUrl: "{site}"'), content_type="application/javascript"))
+    if config: await ctx.route("**/config.js*", lambda r: r.fulfill(body=config, content_type="application/javascript"))
     if SUPA: await ctx.route(SUPA + "/**", backend)
+    await ctx.route(SITE + "**", website if site == "up" else (lambda r: r.abort()))
     await ctx.route(CDN + "**", cdn)
     pg = await ctx.new_page(); pg.problems = []
     pg.on("pageerror", lambda e: pg.problems.append("error: " + str(e)))
@@ -68,11 +76,11 @@ async def main():
             cover: getComputedStyle(document.querySelector('.feat-cover')).backgroundImage }}; }}""")
         check("inside the app the pages know it: no preview banner, four tabs, no Premium tab", "native" in home["cls"] and "nosales" in home["cls"] and not home["banner"] and home["tabs"] == ["Home", "Search", "Stream", "Radio"], str(home))
         check("no shop inside the app: no prices, no License buttons, no pricing link on the home page", not home["tiers"] and not home["intro"] and home["lic"] == 0, str(home))
-        check("songs and covers come from the web, not from inside the app", CDN in home["cover"], home["cover"][:120])
+        check("songs and covers come from the website, not from inside the app", SITE + "media/" in home["cover"], home["cover"][:120])
         await pg.click(".feat-cover"); await pg.wait_for_selector("#np:not([hidden])"); await pg.wait_for_timeout(600)
         np = await pg.evaluate(f"""() => {{ const seen = {seen}; return {{ lic: [...document.querySelectorAll('#np [data-lic], #npLicense, #npLicTop, #miniLicense, #miniLicIcon')].filter(seen).length,
             src: document.querySelector('audio') ? document.querySelector('audio').src : '', text: document.querySelector('#np').innerText.includes('Use this song in your videos') }}; }}""")
-        check("the player has no License button or license card, and plays the song from the web", np["lic"] == 0 and not np["text"] and np["src"].startswith(CDN), str(np))
+        check("the player has no License button or license card, and plays the song from the website", np["lic"] == 0 and not np["text"] and np["src"].startswith(SITE + "media/"), str(np))
         # Android: the playback service hears about the song, and its buttons work the player
         await pg.wait_for_function("window.__media.some(m => m.method === 'setPlaybackState' && m.options.playbackState === 'playing')", timeout=8000)
         ms = await pg.evaluate("""async () => { const title = document.querySelector('#npTitle').textContent, a = document.querySelector('audio');
@@ -92,19 +100,29 @@ async def main():
         check("the pricing page does not exist inside the app: it leads home", pg.url.endswith("#/") and await pg.evaluate("!document.querySelector('.tiers')"), pg.url)
         await pg.click("#menuBtn"); await pg.wait_for_selector(".drawer")
         menu = await pg.evaluate(f"""() => {{ const seen = {seen}; return [...document.querySelectorAll('.drawer a, .drawer button')].filter(seen).map(x => x.textContent.trim()); }}""")
-        check("the menu has no Pricing; Upload, Verify, Settings and the legal pages stay", "Pricing" not in menu and "Upload a song" in menu and "Verify a license" in menu and "Settings" in menu and "Terms and privacy" in menu, str(menu))
+        check("the menu has no shop and no Upload for a visitor; Settings, Help and the legal pages are there", "Pricing" not in menu and "Verify a license" not in menu and "Upload a song" not in menu and "Settings" in menu and "Help and contact" in menu and "Terms and privacy" in menu, str(menu))
         # sharing: the phone's own share sheet
         song = await pg.evaluate("document.querySelector('.feat-cover').dataset.song")
         await pg.goto(BASE + "#/song/" + song); await pg.wait_for_selector("[data-share]"); await pg.click("[data-share]"); await pg.wait_for_selector("#shGo")
         copy = await pg.evaluate("!!document.querySelector('#shCopy')"); await pg.click("#shGo"); await pg.wait_for_timeout(300)
         sh = await pg.evaluate("window.__shared")
-        check("Share opens the phone's share sheet; while the site has no address yet, no link is sent and Copy link is not offered",
-              len(sh) == 1 and sh[0]["plugin"] == "Share" and sh[0]["method"] == "share" and "url" not in sh[0]["options"] and sh[0]["options"]["title"] and not copy, str(sh))
+        check("Share opens the phone's share sheet with the song's own page on the website, and Copy link is offered",
+              len(sh) == 1 and sh[0]["plugin"] == "Share" and sh[0]["method"] == "share" and sh[0]["options"].get("url") == f"{SITE}song/{song}/" and sh[0]["options"]["title"] and copy, str(sh))
         check("no script errors inside the app", not pg.problems, str(pg.problems[:3]))
-        pg2 = await app_page(b, site="https://music.example")
-        await pg2.goto(BASE + "#/song/" + song); await pg2.wait_for_selector("[data-share]"); await pg2.click("[data-share]"); await pg2.wait_for_selector("#shGo")
-        await pg2.click("#shGo"); await pg2.wait_for_timeout(300); sh = await pg2.evaluate("window.__shared")
-        check("once the site has an address, shared links point to the website", len(sh) == 1 and sh[0]["options"].get("url") == f"https://music.example/#/song/{song}" and await pg2.evaluate("!!document.querySelector('#shCopy')"), str(sh))
+        # the website cannot be reached (not online yet, or down): the app plays from the CDN copy and remembers it
+        pg2 = await app_page(b, site="down")
+        await pg2.goto(BASE); await pg2.wait_for_selector(".feat", timeout=15000)
+        down = await pg2.evaluate("({ cover: getComputedStyle(document.querySelector('.feat-cover')).backgroundImage, known: JSON.parse(localStorage.getItem('velora_media') || 'null') })")
+        await pg2.click(".feat-cover"); await pg2.wait_for_selector("#np:not([hidden])"); await pg2.wait_for_timeout(900)
+        src = await pg2.evaluate("document.querySelector('audio').src")
+        check("when the website cannot be reached, the app loads covers and songs from the CDN copy instead", CDN in down["cover"] and src.startswith(CDN) and down["known"] and down["known"]["site"] is False, str(down)[:200] + src[:80])
+        up = await pg.evaluate("JSON.parse(localStorage.getItem('velora_media') || 'null')")
+        check("the app remembers that the website answered, so the next start does not wait", bool(up) and up["site"] is True, str(up))
+        # a copy of the app without a website address: the share sheet gets the song's name only
+        pg3 = await app_page(b, config=CFG.replace('siteUrl: "' + SITE.rstrip("/") + '"', 'siteUrl: ""'))
+        await pg3.goto(BASE + "#/song/" + song); await pg3.wait_for_selector("[data-share]"); await pg3.click("[data-share]"); await pg3.wait_for_selector("#shGo")
+        nocopy = not await pg3.evaluate("!!document.querySelector('#shCopy')"); await pg3.click("#shGo"); await pg3.wait_for_timeout(300); sh = await pg3.evaluate("window.__shared")
+        check("without a website address in config.js, no link is sent and Copy link is not offered", len(sh) == 1 and "url" not in sh[0]["options"] and nocopy, str(sh))
         # The Android shell around the pages (found on Robert's phone, 15 Nov 2026: a stray title bar with the launch picture stretched in it)
         java = open(os.path.join(ROOT, "app", "android", "app", "src", "main", "java", "com", "canzify", "app", "MainActivity.java"), encoding="utf-8").read()
         code = "\n".join(l for l in java.split("\n") if not l.strip().startswith("//"))

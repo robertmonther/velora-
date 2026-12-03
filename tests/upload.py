@@ -8,6 +8,8 @@ file storage) was checked against it directly on 11 Nov 2026: see docs/UPLOAD-ST
 import asyncio, json, os, re, subprocess, sys, urllib.request
 from playwright.async_api import async_playwright
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from modes import full_config          # these checks walk through the full face of the site: shop and Upload on (tests/modes.py)
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import fake_backend
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -59,7 +61,7 @@ def fixtures():
 async def main():
     wav, mp3, cover_small, cover_wide, photo = fixtures()
     fake_backend.serve(ROOT, PORT)
-    cfg = open(os.path.join(ROOT, "config.js"), encoding="utf-8").read()
+    cfg = full_config()
     cfg = re.sub(r'supabase:\s*\{[^}]*\}', f'supabase: {{ url: "{API}", anonKey: "sb_publishable_stand_in_key_0000000000" }}', cfg)
     async with async_playwright() as p:
         b = await p.chromium.launch(executable_path=CHROME, args=["--autoplay-policy=no-user-gesture-required"])
@@ -283,7 +285,7 @@ async def main():
         await other.fill("#em", "listener@example.test"); await other.fill("#pw", "wrong-password"); await other.click("#si button[type=submit]"); await until(other, "document.querySelector('#siMsg').textContent.length > 0")
         wrong = await other.inner_text("#siMsg")
         await other.fill("#pw", "listener-pass-123"); await other.click("#si button[type=submit]"); await other.wait_for_selector("#gOut")
-        check("a wrong password is refused; a listener account can't upload", "Wrong email or password" in wrong and "can't upload yet" in await other.inner_text("main"))
+        check("a wrong password is refused; a listener account can't upload", "Wrong email or password" in wrong and "This account can't upload" in await other.inner_text("main"))
         allp = pg.problems + fresh.problems + gate.problems + f2.problems + other.problems
         allp = [x for x in allp if "400 (Bad Request)" not in x and "403 (Forbidden)" not in x]         # the refused sign-ins above are expected
         check("no errors in the browser during the whole walk", not allp, str(allp[:4]))

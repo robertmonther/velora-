@@ -641,25 +641,29 @@ window.VeloraStudio = (function () {
   // ============================================================
   function gate(then) {
     const B = ctx.Backend, m = ctx.main;
-    if (!B.enabled) { m.innerHTML = `<h1 class="pagetitle">Upload a song</h1><div class="panel"><h3>Uploads open soon</h3><p class="muted small" style="margin:0">The upload server is not connected yet.</p></div>`; return; }
+    if (!B.enabled) { m.innerHTML = `<h1 class="pagetitle">Upload a song</h1><div class="panel"><h3>No uploading here</h3><p class="muted small" style="margin:0">This copy runs without the upload server.</p></div>`; return; }
     m.innerHTML = `<p class="muted" style="margin-top:24px" role="status">One moment…</p>`;
     B.init().then(async () => {
       if (!/^#\/(upload|studio)/.test(location.hash)) return;
       if (!B.user) {
-        m.innerHTML = `<div class="st-intro"><h1 class="pagetitle">Upload your song</h1><p class="lead">Add a song to Canzify in a few minutes: the file, the details, the lyrics that move with the music, the cover. It is live the moment you publish, with a dated record that it is yours.</p>
-          <ul class="st-points"><li>${icon("check")}Synced lyrics, made here</li><li>${icon("check")}Mastering included</li><li>${icon("check")}Listed for good, with an ownership record</li></ul></div><div id="stAuth"></div>
-          <p class="muted small" style="max-width:460px">Uploading is open to the owner's account for now. Accounts for other creators come later.</p>`;
+        // While uploading is not open to creators (config.js upload.open), this door only says whose it is.
+        const open = !!(ctx.CFG.upload && ctx.CFG.upload.open === true);
+        m.innerHTML = (open ? `<div class="st-intro"><h1 class="pagetitle">Upload your song</h1><p class="lead">Add a song to Canzify in a few minutes: the file, the details, the lyrics that move with the music, the cover. It is live the moment you publish, with a dated record that it is yours.</p>
+          <ul class="st-points"><li>${icon("check")}Synced lyrics, made here</li><li>${icon("check")}Mastering included</li><li>${icon("check")}Listed for good, with an ownership record</li></ul></div>`
+          : `<div class="st-intro"><h1 class="pagetitle">Upload a song</h1><p class="lead">Uploading is for the catalogue's own account. Sign in with it to add songs.</p></div>`) + `<div id="stAuth"></div>
+          ${open ? `<p class="muted small" style="max-width:460px">Uploading is for the catalogue's own account.</p>` : ""}`;
         ctx.authPanel(document.getElementById("stAuth"), () => { if (/^#\/(upload|studio)/.test(location.hash)) gate(then); }, { owner: true });
         return;
       }
-      if (!B.canUpload()) { m.innerHTML = `<h1 class="pagetitle">Upload a song</h1><div class="panel"><h3>This account can't upload yet</h3><p class="muted small">Signed in as ${esc(B.user.email)}. Uploading is open to the owner's account for now; accounts for other creators come later.</p><button type="button" class="btn ghost sm" id="gOut">Sign out</button></div>`; document.getElementById("gOut").onclick = () => B.signOut().then(() => gate(then)); return; }
+      if (!B.canUpload()) { m.innerHTML = `<h1 class="pagetitle">Upload a song</h1><div class="panel"><h3>This account can't upload</h3><p class="muted small">Signed in as ${esc(B.user.email)}. Uploading is for the catalogue's own account.</p><button type="button" class="btn ghost sm" id="gOut">Sign out</button></div>`; document.getElementById("gOut").onclick = () => B.signOut().then(() => gate(then)); return; }
       if (myArtists === null || myArtistsFor !== B.user.id) { try { myArtists = await B.rpc("my_artists"); } catch (e) { myArtists = []; } myArtistsFor = B.user.id; }
       then();
     }).catch(e => { m.innerHTML = `<h1 class="pagetitle">Upload a song</h1><p class="muted">${esc(e && e.message || "The server can't be reached right now.")}</p><button type="button" class="btn primary" id="gRetry">Try again</button>`; document.getElementById("gRetry").onclick = () => gate(then); });
   }
   async function mySongs() {
     const B = ctx.Backend, m = ctx.main;
-    m.innerHTML = `<div class="row-head"><h1 class="pagetitle" style="margin:0">My songs</h1><a class="btn primary sm" href="#/upload">${icon("upload")}Upload a song</a></div><div id="msList"><p class="muted" role="status">One moment…</p></div>`;
+    m.innerHTML = `<div class="row-head"><h1 class="pagetitle" style="margin:0">My songs</h1><a class="btn primary sm" href="#/upload">${icon("upload")}Upload a song</a></div><div id="msReports"></div><div id="msList"><p class="muted" role="status">One moment…</p></div>`;
+    if (B.role === "owner") reports();
     let list; try { list = await B.rpc("my_songs"); } catch (e) { document.getElementById("msList").innerHTML = `<p class="muted">${esc(e.message)}</p>`; return; }
     const box = document.getElementById("msList"); if (!box) return;
     if (!list || !list.length) { box.innerHTML = `<div class="panel"><h3>No songs yet</h3><p class="muted small">The songs you upload show here, with their ownership records.</p><a class="btn primary" href="#/upload">${icon("upload")}Upload your first song</a></div>`; return; }
@@ -670,6 +674,35 @@ window.VeloraStudio = (function () {
       const l = e.target.closest("[data-list]"), r = e.target.closest("[data-rec]");
       if (l) { l.disabled = true; try { await B.rpc("set_song_listed", { p_song: l.dataset.list, p_listed: l.dataset.on === "1" }); const d = await B.catalogue(); if (d) ctx.addSongs(d); ctx.toast(l.dataset.on === "1" ? "The song is back on the list." : "The song is off the list. Its record stays."); mySongs(); } catch (err) { ctx.toast(err.message); l.disabled = false; } }
       if (r) { try { const rows = await B.rpc("my_records", { p_song: r.dataset.rec }); ctx.openModal(`<h2 id="mTitle">Ownership record</h2>${(rows || []).map(x => `<div class="st-card soft rec"><b>No. ${esc(x.id)} · ${esc(x.kind)}</b><dl class="recdl"><dt>Song</dt><dd>${esc(x.title)}</dd><dt>Artist</dt><dd>${esc(x.artist || "–")}</dd><dt>Rights holder</dt><dd>${esc(x.holder || "–")}</dd><dt>Recorded</dt><dd>${esc(ctx.longDateTime(x.at))}</dd>${x.details && x.details.original_sha256 ? `<dt>Original file</dt><dd class="mono">${esc(x.details.original_sha256)}</dd>` : ""}${x.details && x.details.audio_sha256 ? `<dt>Streamed file</dt><dd class="mono">${esc(x.details.audio_sha256)}</dd>` : ""}<dt>Record fingerprint</dt><dd class="mono">${esc(x.hash)}</dd></dl></div>`).join("") || `<p class="muted">No record found.</p>`}`); } catch (err) { ctx.toast(err.message); } }
+    };
+  }
+
+  // The owner's desk: what people reported (the Report button on every song), and the switch that takes a song off
+  // every screen at once, on the website and in the apps, without a new app version. A song that came with the
+  // site (a "bundled" song) is hidden by the server's list; an uploaded song is taken off the list like above.
+  const WHY = { rights: "Someone else's song, words or voice", explicit: "Not marked explicit, or the cover", hateful: "Hateful, threatening or harassing", misleading: "Misleading about who made it", other: "Something else" };
+  async function reports() {
+    const B = ctx.Backend, box = document.getElementById("msReports"); if (!box) return;
+    let d; try { d = await B.reports(); } catch (e) { box.innerHTML = `<div class="panel"><h3>Reports</h3><p class="muted small" style="margin:0">${esc(e.message)}</p></div>`; return; }
+    if (!document.getElementById("msReports")) return;
+    const all = (d && d.reports) || [], open = all.filter(r => r.status === "open"), hidden = (d && d.hidden) || [], hid = new Set(hidden.map(h => h.song_id));
+    const row = r => `<div class="msrow plain" data-rid="${esc(r.id)}"><div class="msbody"><b>${esc(r.song_title || r.song_id)}</b><small>${esc(WHY[r.reason] || r.reason)} · ${esc(ctx.longDateTime(r.at))}${r.contact ? " · " + esc(r.contact) : ""}</small>${r.details ? `<small style="white-space:pre-wrap;color:var(--text)">${esc(r.details)}</small>` : ""}</div>
+       <div class="msact"><a class="btn ghost sm" href="#/song/${encodeURIComponent(r.song_id)}">Open</a>${hid.has(r.song_id) ? "" : `<button type="button" class="btn ghost sm" data-off="${esc(r.song_id)}" data-why="Report ${esc(r.id)}">Take the song off everywhere</button>`}<button type="button" class="btn sm" data-done="${esc(r.id)}">Done</button></div></div>`;
+    box.innerHTML = `<div class="panel"><h3>Reports${open.length ? ` (${open.length} open)` : ""}</h3>
+      ${open.length ? `<div class="mslist">${open.map(row).join("")}</div>` : `<p class="muted small" style="margin:0">No open reports.${all.length ? ` ${all.length} dealt with.` : ""}</p>`}
+      ${hidden.length ? `<h3 style="margin-top:18px">Songs taken off everywhere</h3><div class="mslist">${hidden.map(h => `<div class="msrow plain"><div class="msbody"><b>${esc(h.title || h.song_id)}</b><small>${esc(h.reason || "")} · ${esc(ctx.longDateTime(h.at))}</small></div><div class="msact"><button type="button" class="btn ghost sm" data-back="${esc(h.song_id)}">Put back</button></div></div>`).join("")}</div>` : ""}</div>`;
+    box.onclick = async e => {
+      const off = e.target.closest("[data-off]"), back = e.target.closest("[data-back]"), done = e.target.closest("[data-done]"), b = off || back || done; if (!b) return;
+      b.disabled = true;
+      try {
+        if (off || back) {
+          const id = (off || back).dataset.off || (off || back).dataset.back, bundled = ctx.songs().some(x => x.id === id && !x.uploaded) || hid.has(id);
+          if (bundled) await B.hideBundled(id, !!off, off ? off.dataset.why : ""); else await B.rpc("set_song_listed", { p_song: id, p_listed: !off });
+          const cat = await B.catalogue(); if (cat) ctx.addSongs(cat);
+          ctx.toast(off ? "The song is off every screen." : "The song is back.");
+        } else { await B.closeReport(+done.dataset.done, ""); ctx.toast("Marked as dealt with."); }
+        reports();
+      } catch (err) { ctx.toast(err.message); b.disabled = false; }
     };
   }
 

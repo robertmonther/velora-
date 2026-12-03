@@ -6,7 +6,7 @@
 Checked: the package name (it can never change once the app is on Google Play), the version and build number,
 the Android level it targets, the permissions it asks for (nothing beyond the list below), and that it carries no
 native libraries (so Google's 16 KB page-size rule cannot be broken: that rule is about native libraries only)."""
-import re, subprocess, sys, zipfile
+import base64, re, subprocess, sys, zipfile
 
 AAB, TOOL = sys.argv[1], sys.argv[2]
 WANT_VERSION = sys.argv[3] if len(sys.argv) > 3 else ""
@@ -40,7 +40,12 @@ with zipfile.ZipFile(AAB) as z:
     for n in web:
         if n.endswith((".js", ".json", ".html")):
             t = z.read(n).decode("utf-8", "replace")
-            if re.search(r"sk_(live|test)_[0-9A-Za-z]{16,}|service_role|whsec_[0-9A-Za-z]{16,}|-----BEGIN [A-Z ]*PRIVATE KEY-----|sb_secret_[0-9A-Za-z_]{16,}", t): secrets.append(n)
+            # the shapes real secrets have (the words "service_role" in a comment are not one)
+            if re.search(r"sk_(live|test)_[0-9A-Za-z]{16,}|rk_(live|test)_[0-9A-Za-z]{16,}|whsec_[0-9A-Za-z]{16,}|-----BEGIN [A-Z ]*PRIVATE KEY-----|sb_secret_[0-9A-Za-z_-]{16,}", t): secrets.append(n)
+            for tok in re.findall(r"eyJ[0-9A-Za-z_-]{10,}\.(eyJ[0-9A-Za-z_-]{10,})\.[0-9A-Za-z_-]{10,}", t):      # a signed token: is it the server's own key?
+                try:
+                    if b"service_role" in base64.urlsafe_b64decode(tok + "=" * (-len(tok) % 4)): secrets.append(n)
+                except Exception: pass
 
 import os
 print(f"file: {os.path.basename(AAB)}  ({os.path.getsize(AAB) / 1e6:.2f} MB; {size / 1e6:.2f} MB unpacked)")

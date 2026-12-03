@@ -6,6 +6,8 @@ the real server is never touched.
 import asyncio, json, os, re, sys, urllib.request
 from playwright.async_api import async_playwright
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from modes import full_config          # these checks walk through the full face of the site: shop and Upload on (tests/modes.py)
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import fake_backend
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -24,7 +26,7 @@ def users(): return {u["email"]: u for u in get("/__state")["users"]}
 async def main():
     os.makedirs(SHOTS, exist_ok=True)
     fake_backend.serve(ROOT, PORT)
-    cfg = open(os.path.join(ROOT, "config.js"), encoding="utf-8").read()
+    cfg = full_config()
     cfg = re.sub(r'supabase:\s*\{[^}]*\}', f'supabase: {{ url: "{API}", anonKey: "sb_publishable_stand_in_key_0000000000" }}', cfg)
     cfg_closed = cfg.replace("signup: true", "signup: false"); assert cfg_closed != cfg
     async with async_playwright() as p:
@@ -75,7 +77,7 @@ async def main():
         await pg.fill("#pw", "second-password-1"); await pg.click("#si button[type=submit]"); await pg.wait_for_selector("#so")
         check("after a password change only the new password works", "Wrong email or password" in old)
         await pg.goto(BASE + "#/upload"); await pg.wait_for_selector("#gOut")
-        check("a listener account can't upload", "can't upload yet" in await pg.inner_text("main"))
+        check("a listener account can't upload", "This account can't upload" in await pg.inner_text("main"))
         await pg.click("#gOut"); await pg.wait_for_selector("#si")
         check("the upload door also offers the one-time owner setup", await pg.evaluate("!!document.querySelector('#toSetup') && !!document.querySelector('#toJoin')"))
 
