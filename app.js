@@ -47,7 +47,9 @@ let MEDIA_BASE = NATIVE ? CDN : CFG.mediaFrom==="site" ? "" : (LOCAL ? "" : CDN)
 const SALES = CFG.sales!==false && (!NATIVE || !!(CFG.app && CFG.app.sales===true));
 const BRAND = String(CFG.siteName||"Canzify"), SUPPORT = /^[^@\s<>"']+@[^@\s<>"']+\.[a-z]{2,}$/i.test(CFG.support||"") ? String(CFG.support) : "";
 if(NATIVE) document.documentElement.classList.add("native");
-if(!SALES) document.documentElement.classList.add("nosales");
+// The shop's own links and buttons are hidden in the page itself (index.html: data-shop hidden), so a reader without
+// scripts never sees a price tag while nothing is sold. With the shop on they are shown here.
+if(SALES) document.querySelectorAll("[data-shop]").forEach(e=>{ e.hidden=false; }); else document.documentElement.classList.add("nosales");
 const url = p => /^https:\/\//.test(p) ? p : MEDIA_BASE + String(p).replace(/^\/+/,"");
 const cssUrl = p => `url('${encodeURI(url(p)).replace(/['()]/g,c=>"%"+c.charCodeAt(0).toString(16))}')`;
 // Browser storage can be missing, blocked or edited by hand: never let it break the page.
