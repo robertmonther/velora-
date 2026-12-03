@@ -1,11 +1,11 @@
 {
   "name": "Canzify",
   "short_name": "Canzify",
-  "description": "Full songs to listen to and to license for your videos, plus a non-stop radio.",
+  "description": "Original songs, played whole and free: lyrics that move with the music, and one radio that never stops.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
-  "orientation": "portrait",
+  "orientation": "any",
   "background_color": "#121214",
   "theme_color": "#121214",
   "categories": ["music", "entertainment"],

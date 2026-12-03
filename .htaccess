@@ -2,6 +2,9 @@
 # scripts/build_site.py copies it into the built site.
 
 Options -Indexes
+DirectoryIndex index.html
+# An address that does not exist gets a small page that leads home (scripts/site_pages.mjs writes it)
+ErrorDocument 404 /404.html
 
 # Always https
 <IfModule mod_rewrite.c>
@@ -36,6 +39,12 @@ RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
   # Songs, covers, videos, fonts: kept for a month
   <FilesMatch "\.(mp3|mp4|jpg|jpeg|png|webp|svg|woff2)$">
     Header set Cache-Control "public, max-age=2592000"
+  </FilesMatch>
+  # The phone app loads the songs and covers from here, from its own address (https://localhost on Android,
+  # capacitor://localhost on iPhone), and draws the share picture from a cover: that needs this permission.
+  # These files are public anyway.
+  <FilesMatch "\.(mp3|mp4|jpg|jpeg|png|webp)$">
+    Header set Access-Control-Allow-Origin "*"
   </FilesMatch>
 </IfModule>
 

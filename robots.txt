@@ -1,4 +1,4 @@
-# While this is a test address, search engines stay out. At the real launch, replace this file
-# (see docs/GO-LIVE.md, "The launch day").
+# Canzify. Everything here is public and may be read by search engines.
 User-agent: *
-Disallow: /
+Allow: /
+Sitemap: https://canzify.com/sitemap.xml
