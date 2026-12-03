@@ -1,39 +1,59 @@
 """Builds the folder that goes on the web host: only the site's own files, nothing else from this repo.
 
-    python3 scripts/build_site.py                 -> dist/site, songs and covers loaded from GitHub (as today)
-    python3 scripts/build_site.py --media         -> dist/site with the media folder inside; the site serves it itself
-    python3 scripts/build_site.py --media --zip   -> also dist/velora-site.zip, to upload by hand
-    python3 scripts/build_site.py --out /some/folder
+    python3 scripts/build_site.py --media         -> dist/site, ready for canzify.com: songs and covers inside
+    python3 scripts/build_site.py --media --zip   -> also dist/canzify-site.zip, to upload by hand
+    python3 scripts/build_site.py                 -> without the media folder: songs and covers come from the CDN copy
+    python3 scripts/build_site.py --preview       -> a test copy: search engines stay out
+    python3 scripts/build_site.py --out /some/folder --base https://another.address
+
+What it does, in order:
+  1. copies the site's files (the page, its styles and scripts, data, fonts, icons) and the server settings
+     (hosting/.htaccess) and hosting/plain.js;
+  2. with --media, copies the media folder and tells the page to use it (config.js: mediaFrom "site");
+  3. runs scripts/site_pages.mjs (needs Node): the plain pages /song/<id>/, /privacy/, /terms/, /support/,
+     /delete-account/, /content/, /imprint/, /legal/, plus sitemap.xml, robots.txt and 404.html; it also takes the
+     "keep search engines out" line out of the pages (not with --preview);
+  4. checks that every file the home page names is in the folder.
 
 Left out on purpose: tests, docs, the database files, the phone app, scripts, notes.
-The GitHub workflow .github/workflows/site.yml runs this with --media and keeps the result on the branch "site"."""
-import argparse, os, re, shutil, sys, zipfile
+The GitHub workflow .github/workflows/site.yml runs this with --media and keeps the result on the branch "site";
+the web host (Hostinger) takes that branch."""
+import argparse, os, re, shutil, subprocess, sys, zipfile
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FILES = ["index.html", "styles.css", "studio.css", "config.js", "app.js", "backend.js", "voice.js", "studio.js", "studio-audio.js", "encoder-worker.js", "legal.js", "manifest.json"]
 FOLDERS = ["data", "vendor", "assets"]
+HOSTING = [".htaccess", "plain.js"]
 
 def main():
-    ap = argparse.ArgumentParser(); ap.add_argument("--media", action="store_true"); ap.add_argument("--zip", action="store_true"); ap.add_argument("--out", default=os.path.join(ROOT, "dist", "site"))
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--media", action="store_true"); ap.add_argument("--zip", action="store_true"); ap.add_argument("--preview", action="store_true")
+    ap.add_argument("--base", default=""); ap.add_argument("--out", default=os.path.join(ROOT, "dist", "site"))
     a = ap.parse_args(); out = os.path.abspath(a.out)
     if os.path.exists(out): shutil.rmtree(out)
     os.makedirs(out)
     for f in FILES: shutil.copy2(os.path.join(ROOT, f), os.path.join(out, f))
     for d in FOLDERS: shutil.copytree(os.path.join(ROOT, d), os.path.join(out, d))
-    for f in (".htaccess", "robots.txt"): shutil.copy2(os.path.join(ROOT, "hosting", f), os.path.join(out, f))
+    for f in HOSTING: shutil.copy2(os.path.join(ROOT, "hosting", f), os.path.join(out, f))
     if a.media:
         shutil.copytree(os.path.join(ROOT, "media"), os.path.join(out, "media"))
         p = os.path.join(out, "config.js"); s = open(p, encoding="utf-8").read()
         s2, n = re.subn(r'mediaFrom:\s*""', 'mediaFrom: "site"', s)
         if n != 1: sys.exit("config.js: could not switch mediaFrom to the site's own folder")
         open(p, "w", encoding="utf-8").write(s2)
-    # every script and style the page names must be in the folder
+    # the plain pages, the sitemap, robots.txt, 404.html
+    cmd = ["node", os.path.join(ROOT, "scripts", "site_pages.mjs"), out] + ([a.base] if a.base else []) + (["--preview"] if a.preview else [])
+    try: r = subprocess.run(cmd, capture_output=True, text=True)
+    except FileNotFoundError: sys.exit("Node is needed for the plain pages (scripts/site_pages.mjs) and was not found")
+    sys.stdout.write(r.stdout); sys.stderr.write(r.stderr)
+    if r.returncode != 0: sys.exit("the plain pages could not be written")
+    # every script and style the home page names must be in the folder
     html = open(os.path.join(out, "index.html"), encoding="utf-8").read()
-    missing = [m for m in re.findall(r'(?:src|href)="([^"#?:]+)(?:\?[^"]*)?"', html) if not m.startswith(("http", "data:", "mailto:")) and not os.path.exists(os.path.join(out, m))]
+    missing = [m for m in re.findall(r'(?:src|href)="([^"#?:]+)(?:\?[^"]*)?"', html) if not m.startswith(("http", "data:", "mailto:", "/")) and not os.path.exists(os.path.join(out, m))]
     if missing: sys.exit("the page names files that are not in the build: " + ", ".join(missing))
-    size = sum(os.path.getsize(os.path.join(dp, f)) for dp, _, fs in os.walk(out) for f in fs)
-    print(f"site built in {out}: {size / 1e6:.1f} MB" + (" (with media)" if a.media else " (media from GitHub)"))
+    n = sum(len(fs) for _, _, fs in os.walk(out)); size = sum(os.path.getsize(os.path.join(dp, f)) for dp, _, fs in os.walk(out) for f in fs)
+    print(f"site built in {out}: {n} files, {size / 1e6:.1f} MB" + (" (with media)" if a.media else " (media from the CDN copy)") + (" (test copy)" if a.preview else ""))
     if a.zip:
-        z = os.path.join(os.path.dirname(out), "velora-site.zip")
+        z = os.path.join(os.path.dirname(out), "canzify-site.zip")
         with zipfile.ZipFile(z, "w", zipfile.ZIP_DEFLATED) as zf:
             for dp, _, fs in os.walk(out):
                 for f in fs: full = os.path.join(dp, f); zf.write(full, os.path.relpath(full, out))

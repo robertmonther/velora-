@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://canzify.com https://cdn.jsdelivr.net https://*.supabase.co; media-src 'self' blob: https://canzify.com https://cdn.jsdelivr.net https://*.supabase.co; font-src 'self'; connect-src 'self' https://canzify.com https://*.supabase.co; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta name="robots" content="noindex"><!-- test copies stay out of search engines; the build for canzify.com takes this line out (scripts/build-site.mjs) -->
+<meta name="robots" content="noindex"><!-- test copies stay out of search engines; the build for canzify.com takes this line out (scripts/build_site.py) -->
 <meta name="theme-color" content="#121214">
 <meta name="color-scheme" content="dark">
 <title>Canzify: full songs, moving lyrics, one non-stop radio</title>
@@ -62,7 +62,7 @@
 </svg>
 
 <a class="skip" href="#main">Skip to content</a>
-<div class="demo-banner" role="note">Prototype preview. Prices and channel links are examples. Checkout is a demo and charges nothing.</div>
+<div class="demo-banner" role="note" hidden>Prototype preview. Prices and channel links are examples. Checkout is a demo and charges nothing.</div>
 <header class="topbar">
   <button class="icon-btn menu-btn" id="menuBtn" type="button" aria-label="Menu" aria-haspopup="dialog" aria-expanded="false"><svg><use href="#i-menu"/></svg></button>
   <a class="brand" href="#/" aria-label="Canzify home"><span class="logo-dot"></span>Canzify</a>

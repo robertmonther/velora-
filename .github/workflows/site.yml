@@ -1,5 +1,5 @@
-# Keeps a ready-to-host copy of the site on the branch "site": only the site's own files, with the media folder
-# and the server settings (hosting/.htaccess). The web host (Hostinger: Advanced > Git) is pointed at that branch.
+# Keeps a ready-to-host copy of the site on the branch "site": only the site's own files, with the media folder,
+# the server settings (hosting/.htaccess) and the plain pages (/song/<id>/, /privacy/, /support/ ...). The web host (Hostinger: Advanced > Git) is pointed at that branch.
 # Nothing goes online by this workflow alone: the host decides when it takes the branch.
 name: Site build
 on:
@@ -17,7 +17,9 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
-      - name: Build the site folder
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Build the site folder (the files, the songs, and the plain pages for sharing, the stores and search engines)
         run: python3 scripts/build_site.py --media --out "$RUNNER_TEMP/site"
       - name: Put it on the branch "site"
         env:

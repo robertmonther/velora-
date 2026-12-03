@@ -36,6 +36,10 @@ const NATIVE = !!(window.Capacitor && typeof window.Capacitor.isNativePlatform==
 //    the CDN copy. See "media for the app" below.
 const LOCAL = !NATIVE && /^(localhost|127\.0\.0\.1|)$/.test(location.hostname);
 const SITE = /^https:\/\/[^\s"'<>]+$/.test(CFG.siteUrl||"") ? String(CFG.siteUrl).replace(/\/+$/,"")+"/" : "";
+// The website also has plain addresses, written out when the site is built (scripts/build_site.py): /song/<id>/ for
+// every bundled song (so a shared link shows the song's cover and name) and /privacy/, /terms/, /support/ and so on
+// (the app stores ask for real web addresses). Each is this same page; hosting/plain.js, loaded first on those
+// pages, turns the plain address into the app's own (/#/song/<id>) before anything else runs.
 const CDN = `https://cdn.jsdelivr.net/gh/${CFG.mediaRepo}@${CFG.mediaRev}/`;
 let MEDIA_BASE = NATIVE ? CDN : CFG.mediaFrom==="site" ? "" : (LOCAL ? "" : CDN);
 // The shop (licenses, Premium, the license register). config.js sales:false = launch mode: it is nowhere, on the
@@ -1109,8 +1113,8 @@ function song(id){
   const d=s.duration, c=catByName(s.genre), secs=s.sections||[], more=S.filter(x=>x!==s && catsOf(s).some(k=>inCat(x,k)));
   main.innerHTML=`<div class="split"><div>${cover(s,"cover song-cover")}</div><div>
    <div class="muted small">${catsOf(s).map(k=>`<a href="${catLink(k)}">${esc(k.name)}</a>`).join(" · ")}${s.mood && !catsOf(s).some(k=>k.name===s.mood)?" · "+esc(s.mood):""}</div><h1>${esc(s.title)}</h1>${artistOf(s)?`<div class="song-artist"><a href="${artistLink(artistOf(s))}">${esc(artistOf(s).name)}</a></div>`:""}${s.explicit?`<div class="muted">${eb(s)}Explicit lyrics</div>`:""}
-   <div class="facts"><div class="fact"><b>Length</b>${fmt(d)}</div>${s.bpm?`<div class="fact"><b>BPM</b>${esc(s.bpm)}</div>`:`<div class="fact"><b>Language</b>${esc(s.language||"–")}</div>`}${s.key?`<div class="fact"><b>Key</b>${esc(s.key)}</div>`:""}${s.subgenre?`<div class="fact"><b>Style</b>${esc(s.subgenre)}</div>`:""}<div class="fact"><b>${s.created?"Created":"Added"}</b>${esc(s.created||s.published||"–")}</div></div>
    <div class="row"><button type="button" class="btn primary" data-play="${esc(s.id)}" data-np>${icon("play")}Play full song</button><button type="button" class="btn red" data-lic="${esc(s.id)}">Rent ${esc(PRICES.rent.price)}</button><button type="button" class="btn blue" data-lic="${esc(s.id)}" data-pre="buy">Buy rights ${esc(PRICES.buy.price)}</button>${s.video||s.clip?`<button type="button" class="btn ghost" data-video="${esc(s.id)}">Watch video</button>`:""}<button type="button" class="btn ghost" data-share="${esc(s.id)}">${icon("share")}Share</button><button type="button" class="btn ghost" data-report="${esc(s.id)}">Report</button></div>
+   <div class="facts"><div class="fact"><b>Length</b>${fmt(d)}</div>${s.bpm?`<div class="fact"><b>BPM</b>${esc(s.bpm)}</div>`:`<div class="fact"><b>Language</b>${esc(s.language||"–")}</div>`}${s.key?`<div class="fact"><b>Key</b>${esc(s.key)}</div>`:""}${s.subgenre?`<div class="fact"><b>Style</b>${esc(s.subgenre)}</div>`:""}<div class="fact"><b>${s.created?"Created":"Added"}</b>${esc(s.created||s.published||"–")}</div></div>
    <div class="panel"><h3>Lyrics</h3>${!playable(s)?`<p class="muted" style="margin-top:0">This song is for adults. The lyrics show once you confirm your age.</p><button type="button" class="btn sm" data-age>I'm 18 or older</button>`:hasLyrics(s)?`<p class="muted small" style="margin-top:0">${esc(s.lyricsNote||"")} Tap a line to play from there.</p><div class="plyr">${lyricLines(s,"button",t=>`type="button" data-play="${esc(s.id)}" data-at="${t}" data-np`)}</div>`:`<p class="muted" style="margin:0">This song has no written lyrics.</p>`}</div>
    <div class="panel"><h3>Song map</h3><p class="muted small">Where each part starts and ends. Tap to jump there.</p>
     <div class="schedule">${secs.map((x,j)=>`<button type="button" class="slot tap" data-play="${esc(s.id)}" data-at="${+x.start||0}"><span>${esc(x.name)}${x.start===s.bestPart?" · best part":""}</span><span class="muted">${fmt(x.start)} – ${fmt((secs[j+1]||{start:d}).start)}</span></button>`).join("")}</div></div>
@@ -1464,7 +1468,7 @@ if(Voice) Voice.init({ CFG, NATIVE, store, esc, icon, toast, openModal, closeM, 
 (function(){ const list=(CFG.channels||[]).filter(c=>c && /^https:\/\//.test(c.url||"")), box=$("#channels"); if(!box) return;
   box.innerHTML = list.length ? list.map(c=>`<a href="${esc(c.url)}" target="_blank" rel="noopener noreferrer">${esc(c.name)}</a>`).join("") : "";
   box.hidden=!list.length; })();
-if(!DEMO){ const b=$(".demo-banner"); if(b) b.remove(); }
+{ const b=$(".demo-banner"); if(b){ if(DEMO) b.hidden=false; else b.remove(); } }      // the banner is hidden in the page itself: only a demo copy shows it
 
 // ---------- Global clicks ----------
 document.addEventListener("click",e=>{

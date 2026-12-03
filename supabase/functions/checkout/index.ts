@@ -7,8 +7,8 @@
 //
 // Needs, as secrets of the Supabase project (entered in the dashboard, never in this repo):
 //   STRIPE_SECRET_KEY   the provider's secret key
-//   SITE_ORIGINS        the site's addresses, comma-separated, e.g. "https://velora.example,https://www.velora.example"
-//   SITE_NAME           optional: the name shown at the provider ("<name> Premium"); "Canzify" until the real name is chosen
+//   SITE_ORIGINS        the site's addresses, comma-separated, e.g. "https://canzify.com,https://www.canzify.com"
+//   SITE_NAME           optional: the name shown at the provider ("<name> Premium"); "Canzify" when it is not set
 //
 // Who the seller is, and tax (all optional; see docs/PAYMENTS.md, "The seller and VAT"):
 //   STRIPE_MANAGED_PAYMENTS   "off" (the default): our own business is the seller, as the legal pages say.

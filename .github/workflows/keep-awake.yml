@@ -1,0 +1,29 @@
+# A free Supabase project is paused after about a week without a single request, and then accounts, reports and
+# uploaded songs stop working until someone presses "Restore" in the Supabase dashboard (it happened once: found
+# paused on 3 Dec 2026). This asks the database one small public question every day, so it never looks unused.
+# It uses only the publishable key that is already in config.js. If the answer is not "200", the run fails and
+# GitHub sends an email: then open the Supabase dashboard and restore the project.
+# Note: GitHub switches off schedules in a repo that had no commit for 60 days; it says so by email, and one
+# press on "Enable workflow" (Actions, this workflow) switches it on again.
+name: Keep the database awake
+on:
+  schedule:
+    - cron: "17 5 * * *"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  ask:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Ask the database for the public catalogue
+        run: |
+          url="$(grep -oE 'url: *"https://[a-z0-9]+\.supabase\.co"' config.js | grep -oE 'https://[^"]+')"
+          key="$(grep -oE 'anonKey: *"[^"]+"' config.js | sed -E 's/.*"([^"]+)"/\1/')"
+          test -n "$url" && test -n "$key"
+          code="$(curl -s -o "$RUNNER_TEMP/answer.json" -w "%{http_code}" --max-time 60 -X POST "$url/rest/v1/rpc/public_catalogue" -H "apikey: $key" -H "Content-Type: application/json" -d '{}')"
+          echo "the database answered: $code"
+          head -c 160 "$RUNNER_TEMP/answer.json"; echo
+          test "$code" = "200"

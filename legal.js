@@ -1,6 +1,6 @@
 /* Canzify: the pages of rules and help (terms of use, privacy, content rules, help and contact, deleting an
    account, who we are; and, with the shop, license terms and terms of sale). Loaded only when one is opened.
-   The same texts are written out as plain web pages when the site is built (scripts/build-site.mjs:
+   The same texts are written out as plain web pages when the site is built (scripts/build_site.py:
    /privacy/, /terms/, /support/, /delete-account/, ...), because the app stores ask for real web addresses.
 
    IMPORTANT: written by Claude, who is not a lawyer (first on 11 Nov 2026; for the free launch on 3 Dec 2026).

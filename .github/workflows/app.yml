@@ -110,12 +110,14 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          # "emu" is extra emulator options. The Android 16 emulator died on 3 Dec 2026 when a song started while the
-          # screen was filmed; its drawing goes through Vulkan on a software GPU, so the phone run turns Vulkan off
-          # and the tablet run leaves it on: the two notes together say which one it was.
-          - { name: a34-test,   api: 34, profile: pixel_6,      file: canzify-android-test.apk, app: com.canzify.app.test, tablet: "",  emu: "" }
-          - { name: a36-store,  api: 36, profile: pixel_6,      file: canzify-store-check.apk,  app: com.canzify.app,      tablet: "",  emu: "-feature -Vulkan" }
-          - { name: a36-tablet, api: 36, profile: pixel_tablet, file: canzify-store-check.apk,  app: com.canzify.app,      tablet: "1", emu: "" }
+          # "emu" is extra emulator options; "sound: pulse" gives the machine a silent sound card first.
+          # The Android 16 emulator froze on 3 Dec 2026 the moment a song started (three runs: screen filmed or not,
+          # Vulkan on or off), always with the emulator's sound switched off (-noaudio). The Android 14 emulator plays
+          # the same builds. So: the store build is also played on Android 14, and one Android 16 run gets a sound card.
+          - { name: a34-test,   api: 34, profile: pixel_6,      file: canzify-android-test.apk, app: com.canzify.app.test, tablet: "",  emu: "-noaudio", sound: "" }
+          - { name: a34-store,  api: 34, profile: pixel_6,      file: canzify-store-check.apk,  app: com.canzify.app,      tablet: "",  emu: "-noaudio", sound: "" }
+          - { name: a36-store,  api: 36, profile: pixel_6,      file: canzify-store-check.apk,  app: com.canzify.app,      tablet: "",  emu: "",         sound: "pulse" }
+          - { name: a36-tablet, api: 36, profile: pixel_tablet, file: canzify-store-check.apk,  app: com.canzify.app,      tablet: "1", emu: "-noaudio", sound: "" }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -128,6 +130,15 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
+      - name: A silent sound card for the emulator
+        if: matrix.sound == 'pulse'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq pulseaudio pulseaudio-utils
+          pulseaudio --start --exit-idle-time=-1
+          pactl load-module module-null-sink sink_name=silent
+          pactl set-default-sink silent
+          pactl info | grep -E "Server Name|Default Sink"
       - uses: reactivecircus/android-emulator-runner@v2
         env:
           APP_ID: ${{ matrix.app }}
@@ -140,7 +151,7 @@ jobs:
           cores: 3
           ram-size: 4096M
           disable-animations: true
-          emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim ${{ matrix.emu }}
+          emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -no-boot-anim ${{ matrix.emu }}
           script: python3 app/ci/look.py look apk/${{ matrix.file }} look-${{ matrix.name }}- previous/${{ matrix.file }}
       - uses: actions/upload-artifact@v4
         if: always()

@@ -15,9 +15,10 @@ to the pre-release "android-test". The notes end with one line per check:
     FAILED    checked, and wrong
     NOT RUN   could not be checked, because the emulator itself stopped answering before or during that step
 
-An emulator on a shared machine sometimes dies (the Android 16 one did, on 3 Dec 2026, the moment a song started
-while the screen was being filmed). So every question to it has a time limit, the notes are saved after every
-step, and the two things most likely to kill it come last: playing music, and filming the screen."""
+An emulator on a shared machine sometimes dies. The Android 16 one froze on 3 Dec 2026 the moment a song started,
+three times, with and without the screen being filmed and with either way of drawing; the Android 14 one plays the
+same build without trouble. So every question to the emulator has a time limit, the notes are saved after every
+step, and the two things that come last are playing music and filming the screen."""
 import os, re, subprocess, sys, time
 
 OUT = sys.argv[1] if len(sys.argv) > 1 else "look"
@@ -156,6 +157,7 @@ C_HOME = "the app opens on its home page, without a stray title bar"
 C_NAME = "the page carries the name Canzify and not the old one"
 C_NOSHOP = "no shop inside the app (no price, no License or Premium button)"
 C_MIC = "the microphone button opens the phone's own permission question"
+C_BACKKEY = "Android's Back button goes one page back inside the app"
 C_DARK = "the home page also opens on a phone in dark mode"
 C_SIDE = "the tablet turns sideways and the page follows"
 C_PLAY = "a song plays and Android sees a media session with its title"
@@ -234,21 +236,39 @@ def microphone():
     verdict(C_MIC, bool(mic) and asked)
     sh("input keyevent 4"); time.sleep(1)
 
+def back_key():
+    # Android's own Back button: from a page inside the app it goes one page back, the way people expect.
+    start(); time.sleep(13); settle()
+    go, xml = find_wait(r"^(Search|Search songs)$")
+    if go: tap(go); time.sleep(3)
+    on_search = bool(find_wait(r"^Search by voice$", tries=3)[0])
+    sh("input keyevent 4"); time.sleep(3)
+    p, xml = find_wait(r"^(Today.s pick|Recommended for today)$", tries=3)
+    note(f"Back from the Search page (it was open: {on_search}): the phone then sees: " + " / ".join(texts(xml))[:300])
+    verdict(C_BACKKEY, on_search and bool(p))
+    sh("input keyevent 4"); time.sleep(3)                # and Back on the home page: written down, not judged
+    top = sh("dumpsys activity activities | grep -E 'topResumedActivity|mResumedActivity' | head -n 2")
+    note(f"Back on the home page: in front now: {' '.join(top.split())[:200]!r}; the app's process is {'still there' if sh('pidof ' + APP) else 'gone'}")
+
 def dark():
     # The same home screen on a phone in dark mode
-    sh("cmd uimode night yes"); start(); time.sleep(13); xml = settle(); shot("5-home-dark")
-    verdict(C_DARK, bool(find(xml, r"^(Search|Search songs|Home)$")) and "Canzify" in xml)
+    sh("cmd uimode night yes"); start(); time.sleep(13); settle(); shot("5-home-dark")
+    p, xml = find_wait(r"^(Search|Search songs|Home)$")   # the screen's own description can lag behind the picture
+    if not p: note("In dark mode the phone sees: " + " / ".join(texts(xml))[:300])
+    verdict(C_DARK, bool(p) and "Canzify" in xml)
     sh("cmd uimode night no")
 
 def sideways():
     # Tablets: turned sideways, the page takes the wide layout
+    # (a tablet's own "upright" can be the wide way round, so the check is that the screen's shape swapped)
     start(); time.sleep(13); settle()
+    shape = lambda: (lambda m: (int(m.group(1)), int(m.group(2))) if m else None)(re.search(r"cur=(\d+)x(\d+)", sh("dumpsys window displays")))
+    before = shape()
     sh("settings put system accelerometer_rotation 0"); sh("settings put system user_rotation 1"); time.sleep(5); settle(); shot("9-sideways")
-    xml = screen(); cur = re.search(r"cur=(\d+)x(\d+)", sh("dumpsys window displays"))
-    wide = bool(cur and int(cur.group(1)) > int(cur.group(2)))
-    note("Sideways the screen is " + (cur.group(0) if cur else "?") + "; the phone sees: " + " / ".join(texts(xml))[:400])
-    verdict(C_SIDE, wide and "Canzify" in xml)
-    sh("settings put system user_rotation 0"); time.sleep(4); shot("9b-upright-again")
+    after = shape(); p, xml = find_wait(r"^(Search|Search songs|Home|Browse)$")
+    note(f"Turned: the screen was {before}, now {after}; the phone sees: " + " / ".join(texts(xml))[:400])
+    verdict(C_SIDE, bool(before and after and after == (before[1], before[0])) and "Canzify" in xml)
+    sh("settings put system user_rotation 0"); time.sleep(4); shot("9b-turned-back")
 
 def media():
     """What Android's media-session list says about this app: (state number, position in ms, the lines)."""
@@ -340,11 +360,12 @@ step("reading what the emulator is", about)
 step("installing the app", installing, [C_INSTALL])
 step("opening the app on its home page", home, [C_HOME, C_NAME, C_NOSHOP])
 step("the microphone in the search field", microphone, [C_MIC])
+step("Android's Back button", back_key, [C_BACKKEY])
 step("the home page in dark mode", dark, [C_DARK])
 if TABLET: step("turning the tablet sideways", sideways, [C_SIDE])
 step("playing a song", playback, [C_PLAY, C_SERVICE, C_BACK, C_KEYS])
 step("reading the phone's log", log, [C_LOG])
-step("filming the screen (tried last: on 3 Dec 2026 the Android 16 emulator died while it was filmed)", film_last)
+step("filming the screen (tried last on the newer Android)", film_last)
 
 bad = [v for v in verdicts if not v.startswith("OK")]
 print(f"\n{len(verdicts) - len(bad)} of {len(verdicts)} checks OK" + (f"; the emulator stopped answering during: {GONE}" if GONE else ""), flush=True)
