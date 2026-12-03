@@ -67,7 +67,7 @@
   <button class="icon-btn menu-btn" id="menuBtn" type="button" aria-label="Menu" aria-haspopup="dialog" aria-expanded="false"><svg><use href="#i-menu"/></svg></button>
   <a class="brand" href="#/" aria-label="Canzify home"><span class="logo-dot"></span>Canzify</a>
   <nav class="topnav" aria-label="Main">
-    <a href="#/">Home</a><a href="#/search">Browse</a><button type="button" class="navlink" data-stream>Stream</button><a href="#/radio">Radio</a><a href="#/videos">Videos</a><a href="#/pricing">Pricing</a><a href="#/verify">Verify a license</a>
+    <a href="#/">Home</a><a href="#/search">Browse</a><button type="button" class="navlink" data-stream>Stream</button><a href="#/radio">Radio</a><a href="#/videos">Videos</a><a href="#/pricing" data-shop hidden>Pricing</a><a href="#/verify" data-shop hidden>Verify a license</a>
   </nav>
   <div class="search"><label for="q" class="sr">Search songs</label><input id="q" type="search" autocomplete="off" placeholder="Search songs, artists, genres"><button type="button" class="search-mic" data-voice aria-label="Search by voice"><svg><use href="#i-mic"/></svg></button></div>
   <div class="top-actions">
@@ -81,7 +81,7 @@
   <div>
     <strong>Canzify</strong>. Lyrics, concepts and song design by Robert Monther. Music made with Suno (AI-assisted).
   </div>
-  <nav class="footlinks" aria-label="More pages"><a href="#/upload" data-upload-link hidden>Upload a song</a><a href="#/videos">Videos</a><a href="#/pricing">Pricing</a><a href="#/verify">Verify a license</a><a href="#/settings">Settings</a><a href="#/account">Account</a><a href="#/support">Help and contact</a><a href="#/privacy">Privacy</a><a href="#/legal">Terms</a></nav>
+  <nav class="footlinks" aria-label="More pages"><a href="#/upload" data-upload-link hidden>Upload a song</a><a href="#/videos">Videos</a><a href="#/pricing" data-shop hidden>Pricing</a><a href="#/verify" data-shop hidden>Verify a license</a><a href="#/settings">Settings</a><a href="#/account">Account</a><a href="#/support">Help and contact</a><a href="#/privacy">Privacy</a><a href="#/legal">Terms</a></nav>
   <nav class="channels" id="channels" aria-label="Channels" hidden></nav>
 </footer>
 
@@ -106,8 +106,8 @@
   </div>
   <div class="mini-right">
     <button class="chip" id="miniBest" type="button">Jump to best part</button>
-    <button class="btn primary sm" id="miniLicense" type="button">License this song</button>
-    <button class="icon-btn mini-licicon" id="miniLicIcon" type="button" aria-label="License this song"><svg><use href="#i-tag"/></svg></button>
+    <button class="btn primary sm" id="miniLicense" type="button" data-shop hidden>License this song</button>
+    <button class="icon-btn mini-licicon" id="miniLicIcon" type="button" aria-label="License this song" data-shop hidden><svg><use href="#i-tag"/></svg></button>
   </div>
   <div class="mini-progress" aria-hidden="true"><i id="miniProg"></i></div>
 </div>
@@ -121,7 +121,7 @@
   <a href="#/search" data-tab="/search"><svg><use href="#i-search"/></svg><span>Search</span></a>
   <button type="button" data-stream data-tab="stream"><svg><use href="#i-stream"/></svg><span>Stream</span></button>
   <a href="#/radio" data-tab="/radio"><svg><use href="#i-radio"/></svg><span>Radio</span></a>
-  <a href="#/pricing" data-tab="/pricing"><svg><use href="#i-premium"/></svg><span>Premium</span></a>
+  <a href="#/pricing" data-tab="/pricing" data-shop hidden><svg><use href="#i-premium"/></svg><span>Premium</span></a>
 </nav>
 
 <!-- Now Playing: full screen, coloured from the song's cover -->
@@ -130,13 +130,13 @@
     <header class="np-head">
       <button class="icon-btn" id="npClose" type="button" aria-label="Close the player"><svg><use href="#i-down"/></svg></button>
       <div class="np-from"><span>Playing from</span><b id="npFrom"></b></div>
-      <button class="icon-btn" id="npLicTop" type="button" aria-label="License this song"><svg><use href="#i-tag"/></svg></button>
+      <button class="icon-btn" id="npLicTop" type="button" aria-label="License this song" data-shop hidden><svg><use href="#i-tag"/></svg></button>
     </header>
     <div class="np-ad" id="npAd" role="status"></div>
     <div class="np-art" id="npArt" role="img" aria-label=""></div>
     <div class="np-titlerow">
       <div class="np-titles"><h2 id="npTitle"></h2><div class="np-artist" id="npArtist"></div></div>
-      <button class="btn light sm" id="npLicense" type="button"><svg><use href="#i-tag"/></svg>License</button>
+      <button class="btn light sm" id="npLicense" type="button" data-shop hidden><svg><use href="#i-tag"/></svg>License</button>
     </div>
     <div class="bar np-bar" id="npBar" role="slider" tabindex="0" aria-label="Song position" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="bar-fill"></div><div class="bar-ticks"></div><div class="bar-knob"></div></div>
     <div class="np-times"><span id="npCur">0:00</span><span id="npDur">0:00</span></div>

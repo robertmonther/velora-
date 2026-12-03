@@ -127,6 +127,8 @@ async def main():
         dead = [l for l in links if not l.startswith("/#") and not os.path.exists(os.path.join(OUT, l.strip("/"), "index.html") if l != "/" else os.path.join(OUT, "index.html"))]
         check("every link on a plain page leads somewhere", bool(links) and not dead, str(dead))
         await np.goto(f"{HOME}/"); hm = await np.inner_text("main")
+        whole = await np.evaluate("document.body.innerText")
+        check("without scripts no shop word shows either (the shop's links are hidden in the page itself)", not re.search(r"Pricing|Premium|License this song|Verify a license|Prototype|€", whole), str(re.findall(r"Pricing|Premium|License this song|Verify a license|Prototype|€", whole)[:5]))
         check("without scripts the home page lists every song with a link to its page", all(s["title"] in hm for s in songs) and "Help and rules" in hm, hm[:160].replace("\n", " / "))
         await b.close()
     srv.shutdown()
