@@ -561,6 +561,23 @@ const DROID = NATIVE && typeof window.Capacitor.getPlatform==="function" && wind
   && typeof window.Capacitor.isPluginAvailable==="function" && window.Capacitor.isPluginAvailable("MediaSession");
 const droid = (method, o) => { if(!DROID) return; try{ const r=window.Capacitor.nativePromise("MediaSession", method, o); if(r && r.catch) r.catch(()=>{}); }catch(e){} };
 const droidState = () => droid("setPlaybackState", {playbackState: !current ? "none" : audio.paused ? "paused" : "playing"});
+// Android's own Back button (and the back swipe). The app's shell does nothing with it by itself, so the phone would
+// leave the app at every Back. With the App plugin it does what people expect: it closes what is open (a policy text,
+// a sheet, the menu, the player), else goes one page back, and only on the first page leaves the app. Leaving puts the
+// app in the background and does not close it, so the music goes on.
+function androidBack(d){
+  if(!$("#reader").hidden){ closeReader(); return; }
+  if(!$("#modal").hidden){ closeM(); return; }
+  if(!$("#drawer").hidden){ closeMenu(); return; }
+  if(npOpen){ closeNP(false); return; }
+  if(d && d.canGoBack){ history.back(); return; }
+  if((location.hash||"#/")!=="#/"){ location.hash="#/"; return; }
+  try{ const r=window.Capacitor.nativePromise("App","minimizeApp"); if(r && r.catch) r.catch(()=>{}); }catch(e){}
+}
+if(NATIVE && typeof window.Capacitor.getPlatform==="function" && window.Capacitor.getPlatform()==="android"
+  && typeof window.Capacitor.isPluginAvailable==="function" && window.Capacitor.isPluginAvailable("App")){
+  try{ window.Capacitor.nativeCallback("App","addListener",{eventName:"backButton"},androidBack); }catch(e){}
+}
 function setMediaSession(s){
   const meta={ title:s.title, artist:(artistOf(s)||{name:"Canzify · "+s.genre}).name, album:mode==="radio"?"Canzify Radio":"Canzify", artwork: s.art ? [{src:url(s.art), sizes:"600x600", type:"image/jpeg"}] : [] };
   droid("setMetadata", meta);
