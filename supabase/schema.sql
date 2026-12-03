@@ -1,5 +1,5 @@
 -- ============================================================
--- Velora database (Supabase / Postgres). Applied to the project "velora" on 11 Nov 2026.
+-- Canzify database (Supabase / Postgres). Applied to the project "velora" on 11 Nov 2026.
 -- ============================================================
 -- Built for many creators from day one: every artist and every song belongs to an account,
 -- so other creators' accounts can be opened later without a rebuild (see docs/UPLOAD-STUDIO.md).

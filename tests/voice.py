@@ -1,4 +1,4 @@
-"""Velora voice checks: the microphone in the page, from the tap to the music.
+"""Canzify voice checks: the microphone in the page, from the tap to the music.
 
     python3 tests/voice.py        (needs: pip install playwright, Chrome)
 
@@ -178,7 +178,7 @@ async def main():
         await pg.evaluate("window.__fail('no-speech')"); await pg.wait_for_timeout(300); s2 = await state(pg)
         check("a blocked microphone and silence are explained in plain words, and the mic can be tapped again", "blocked" in s["st"] and s["mic"] == "idle" and n1 == n0 + 1 and "didn't hear" in s2["st"], str(s) + str(s2))
         await pg.fill("#vxText", "the radio"); await pg.keyboard.press("Enter"); await pg.wait_for_timeout(900); s = await state(pg)
-        check("typing works as well as speaking: \"the radio\" starts Velora Radio", not s["sheet"] and s["radio"] and not s["paused"] and s["toast"] == "Velora Radio", str(s))
+        check("typing works as well as speaking: \"the radio\" starts Canzify Radio", not s["sheet"] and s["radio"] and not s["paused"] and s["toast"] == "Canzify Radio", str(s))
         await pg.click("#npVoice"); await pg.wait_for_selector('#vxMic[data-state="listening"]'); await say(pg, "next"); s = await state(pg)
         check("live radio cannot skip: \"next\" says so and the radio goes on", s["radio"] and not s["paused"] and "live radio" in s["toast"], str(s))
         check("no errors on the phone pages", not pg.problems, str(pg.problems[:4]))

@@ -1,4 +1,4 @@
-/* Velora voice: tap a microphone and say a song, a mood or a command, in English or Arabic.
+/* Canzify voice: tap a microphone and say a song, a mood or a command, in English or Arabic.
 
    Two halves in this file:
    1. Understanding: what was heard -> what to do. Plain text in, a small object out; it needs no page,
@@ -8,7 +8,7 @@
 
    The words it knows live in data/voice-words.js (English and Arabic). What the sheet SAYS is English only,
    like the rest of the site. Speech is turned into text by the browser or the phone;
-   this file only ever sees the text. Velora records nothing, stores nothing and sends nothing. */
+   this file only ever sees the text. Canzify records nothing, stores nothing and sends nothing. */
 (function (root) {
 "use strict";
 
@@ -519,7 +519,7 @@ function answer(alts, spoken){
 function settingsHTML(){
   if(!on) return ""; const e = X.esc, P = [["fab", "Round button"], ["pill", "Wide button"], ["top", "Top bar"], ["off", "Hidden"]];
   return `<div class="panel" id="voicePanel"><h3>Voice</h3>
-   <p class="small">Tap a microphone and say a song, a mood, or a command such as “next”, in English or Arabic. Your browser or phone turns your voice into text; Velora only gets the text and keeps nothing.</p>
+   <p class="small">Tap a microphone and say a song, a mood, or a command such as “next”, in English or Arabic. Your browser or phone turns your voice into text; Canzify only gets the text and keeps nothing.</p>
    <div class="vset"><span class="small muted">The language you speak</span><div class="chips">${LANGS.map(l => `<button type="button" class="chip${l === lang ? " on" : ""}" data-vsetlang="${l}" aria-pressed="${l === lang}">${e(langName(l))}</button>`).join("")}</div></div>
    <div class="vset"><span class="small muted">The floating microphone button</span><div class="chips">${P.map(p => `<button type="button" class="chip${p[0] === place ? " on" : ""}" data-vsetplace="${p[0]}" aria-pressed="${p[0] === place}">${p[1]}</button>`).join("")}</div></div>
    <p class="muted small" style="margin:10px 0 0">The search field and the player always keep their own microphone.</p></div>`;

@@ -36,7 +36,7 @@ def feature_graphic():
     """Google Play's feature graphic, 1024 x 500: the mark, the working name and one line."""
     W, H = 1024, 500; img = Image.new("RGBA", (W, H), I.INK + (255,))
     img.alpha_composite(I.disc(380, 0.47, 0.095), (70, 60))
-    d = ImageDraw.Draw(img); d.text((500, 150), "Velora", font=I.serif(120), fill=I.CREAM + (255,))
+    d = ImageDraw.Draw(img); d.text((500, 150), "Canzify", font=I.serif(120), fill=I.CREAM + (255,))
     d.text((504, 300), "Every song, whole.", font=I.serif(44), fill=(224, 169, 176, 255))
     img.convert("RGB").save(os.path.join(OUT, "play-feature-graphic-1024x500.png"))
     I.icon_a(512).convert("RGB").save(os.path.join(OUT, "play-icon-512.png"))

@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_name">Velora</string>
-    <string name="title_activity_main">Velora</string>
-    <string name="package_name">app.velora.test</string>
-    <string name="custom_url_scheme">app.velora.test</string>
+    <string name="app_name">Canzify</string>
+    <string name="title_activity_main">Canzify</string>
+    <string name="package_name">com.canzify.app</string>
+    <string name="custom_url_scheme">com.canzify.app</string>
 </resources>

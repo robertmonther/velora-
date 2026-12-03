@@ -1,4 +1,4 @@
-"""Velora checks. Starts a local server and walks through the site like a visitor on a phone.
+"""Canzify checks. Starts a local server and walks through the site like a visitor on a phone.
 
     python3 tests/run.py            (needs: pip install playwright, and Chrome)
 

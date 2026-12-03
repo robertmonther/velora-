@@ -1,4 +1,4 @@
-/* Velora upload pages (Upload a song, My songs). Loaded only with those pages.
+/* Canzify upload pages (Upload a song, My songs). Loaded only with those pages.
    Same look as the rest of the site: dark panels, pink for the main action, rounded pills. */
 body.in-studio .tabbar{display:none}
 body.in-studio{--tab-h:0px}

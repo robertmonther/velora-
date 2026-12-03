@@ -1,18 +1,29 @@
 apply plugin: 'com.android.application'
 
-// The number of this test build: the number in app/BUILD. It becomes the app's version on the phone, so the phone
-// can tell a newer build from an older one, and "App info" shows which build is installed (test-5, test-6, ...).
-def veloraBuild = file('../../BUILD').exists() ? (file('../../BUILD').text.trim() ?: '1') : '1'
+// Versions.
+//   app/VERSION  the version people see (1.0.0).
+//   app/BUILD    the build number. Google Play only takes a file whose number is higher than every file
+//                uploaded before, so raise it for every new file.
+def appBuild = (file('../../BUILD').exists() ? file('../../BUILD').text.trim() : '') ?: '1'
+def appVersion = (file('../../VERSION').exists() ? file('../../VERSION').text.trim() : '') ?: '1.0.0'
+
+// The upload key for Google Play is NEVER in this repo and never on GitHub.
+// On a computer that has the key, give its four values as environment variables (or gradle properties) and the
+// release build comes out signed. Without them the release bundle comes out unsigned and is signed afterwards
+// with scripts/sign-aab.sh (app/README.md, "Signing").
+def uploadValue = { String name -> System.getenv(name) ?: (project.findProperty(name) ?: '') }
+def uploadStore = uploadValue('CANZIFY_UPLOAD_STORE')
 
 android {
-    namespace = "app.velora.test"
+    namespace = "com.canzify.app"
     compileSdk = rootProject.ext.compileSdkVersion
     defaultConfig {
-        applicationId "app.velora.test"
+        applicationId "com.canzify.app"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode veloraBuild.toInteger()
-        versionName "test-" + veloraBuild
+        versionCode appBuild.toInteger()
+        versionName appVersion
+        manifestPlaceholders = [appLabel: "Canzify"]
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -30,11 +41,32 @@ android {
             keyAlias 'velora-test'
             keyPassword 'android'
         }
+        if (uploadStore) {
+            upload {
+                storeFile file(uploadStore)
+                storeType 'pkcs12'
+                storePassword uploadValue('CANZIFY_UPLOAD_STORE_PASSWORD')
+                keyAlias uploadValue('CANZIFY_UPLOAD_KEY_ALIAS')
+                keyPassword uploadValue('CANZIFY_UPLOAD_KEY_PASSWORD') ?: uploadValue('CANZIFY_UPLOAD_STORE_PASSWORD')
+            }
+        }
     }
     buildTypes {
+        // The test app: its own id (com.canzify.app.test) and its own name, so it sits beside the store app
+        // on a phone instead of fighting with it.
+        debug {
+            applicationIdSuffix ".test"
+            versionNameSuffix "-test" + appBuild
+            manifestPlaceholders = [appLabel: "Canzify test"]
+        }
+        // The store app (com.canzify.app). Not shrunk or renamed: the app's own code is a few lines, and the
+        // web page inside it is not touched by this step.
         release {
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+            if (uploadStore) {
+                signingConfig signingConfigs.upload
+            }
         }
     }
 }

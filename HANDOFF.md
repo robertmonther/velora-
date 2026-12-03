@@ -3,7 +3,7 @@
 This file is the memory of the publish-readiness work. A new session that knows nothing reads this first and
 continues from the first stage that is not "done". Do not redo a finished stage.
 
-- **The job:** the message "رسالة الجاهزية للنشر" (Notion page "ثغرات لازم نتفاداها · Launch Pitfalls", section 10).
+- **The job:** Robert's "publish readiness" message (Notion page "Launch Pitfalls", whose title starts in Arabic; section 10 holds the full instructions).
   The app leaves this work 100% ready: a signed Android file (AAB) for Google Play, the iPhone version ready in code,
   the website ready for its domain on Hostinger. When Robert has the money he opens the accounts and uploads, nothing else.
 - **Robert's answers** (Notion page "Velora: song library site", section "Publish readiness: Robert's answers (3 Dec 2026)"):
@@ -21,7 +21,7 @@ continues from the first stage that is not "done". Do not redo a finished stage.
 | --- | --- |
 | Code | github.com/robertmonther/velora- , branch `main` (the repo keeps its old name; renaming it would break old links) |
 | Project page | Notion "Velora: song library site" (child of "Music World") |
-| Pitfalls page | Notion "ثغرات لازم نتفاداها · Launch Pitfalls" |
+| Pitfalls page | Notion "Launch Pitfalls" (the title starts in Arabic): https://app.notion.com/p/425b248bc67f818da4a0e40809bd970d |
 | Drive | folder "Velora" (id 1AIikZCO1OX5y8YV2HC1ZV5MoqSD2-99Y) |
 | Server | Supabase project "velora" (jbnburfenipnpruhqyst, Frankfurt, free plan) |
 | Preview | Vercel project "velora-preview" (team robertmonther) |
@@ -70,7 +70,7 @@ continues from the first stage that is not "done". Do not redo a finished stage.
    support, and a page to ask for account deletion. Built as static pages from the same text.
 5. No support page, no working contact address on the pages (`business.email` empty).
 6. No Report button on songs (AI-made content; and both stores ask for it once others upload).
-7. No "take a break" next to "delete my account" (Robert's rule 4ج).
+7. No "take a break" next to "delete my account" (Robert's rule, section 4c of the pitfalls page).
 8. Sign-up records no time and version of the agreement (legal list item 19).
 9. Privacy page does not name every helper (the media CDN) or the retention of reports; no word on AI training.
 10. Android: music can stop when the screen is off (no playback service). A music app needs one.

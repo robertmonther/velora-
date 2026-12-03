@@ -1,4 +1,4 @@
-"""Velora account checks: create an account, confirm the email (code or link), sign in and out, change name and
+"""Canzify account checks: create an account, confirm the email (code or link), sign in and out, change name and
 password, forgotten password, delete the account. Runs against the stand-in server (tests/fake_backend.py);
 the real server is never touched.
 

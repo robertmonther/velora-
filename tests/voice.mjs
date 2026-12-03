@@ -21,11 +21,11 @@ check("English is evened out: capitals, accents, R&B, hip-hop", V.norm("Bon App�
 check("a title sounds the same in Latin and in Arabic letters", V.soundSim(V.sound(V.canon(V.norm("The Skeleton Key"))), V.sound(V.canon(V.norm("سكيلتون كي")))) > .9 && V.soundSim(V.sound("fashionably late"), V.sound(V.norm("فاشنبلي ليت"))) > .85);
 
 // ---------- Commands ----------
-check("English: pause", ...all(["pause", "stop", "Stop.", "stop the music", "pause the song", "stop it please", "hey velora stop", "be quiet", "that's enough"], "pause"));
+check("English: pause", ...all(["pause", "stop", "Stop.", "stop the music", "pause the song", "stop it please", "hey canzify stop", "be quiet", "that's enough"], "pause"));
 check("English: carry on", ...all(["resume", "continue", "keep playing", "play", "Play.", "play it"], "play"));
 check("English: next song", ...all(["next", "next song", "skip", "skip this one", "skip this song", "another one", "something else", "change the song", "play the next one", "next track please"], "next"));
 check("English: previous song and from the start", ...all(["previous", "go back", "previous song", "the one before", "last song"], "prev").map((x, i) => i ? x : x && all(["again", "play it again", "start over", "from the beginning", "replay", "one more time"], "restart")[0]));
-check("English: the radio", ...all(["radio", "the radio", "play the radio", "turn on the radio", "put on the radio", "velora radio", "live radio"], "radio"));
+check("English: the radio", ...all(["radio", "the radio", "play the radio", "turn on the radio", "put on the radio", "canzify radio", "live radio"], "radio"));
 check("English: anything, shuffled", ...all(["anything", "surprise me", "shuffle", "play something", "play anything", "play music", "play some music", "play something good", "you choose", "something new"], "stream"));
 check("English: what is playing, volume, best part, lyrics, more like this",
   all(["what is this", "what's this song", "what song is this", "who sings this", "what's playing"], "what")[0] && all(["louder", "volume up", "turn it up"], "louder")[0] && all(["quieter", "turn it down", "volume down", "too loud"], "quieter")[0]
@@ -34,7 +34,7 @@ check("Arabic: pause", ...all(["وقّف", "وقف", "وقّفها", "وقّف �
 check("Arabic: carry on (the Lebanese word for \"continue\" is not read as \"enough\")", ...all(["كمّل", "كملها", "كفّي", "كفي", "تابع", "رجّع شغّلها", "شغّل", "حط", "حطلي", "شغّلها"], "play"));
 check("Arabic: next song", ...all(["التالي", "اللي بعدها", "يلي بعدها", "غيّرها", "غيّر الغنية", "حط غيرها", "وحدة تانية", "غنية تانية", "شي تاني", "نكست", "حطلي اللي بعدها"], "next"));
 check("Arabic: previous song and from the start", all(["السابق", "اللي قبلها", "رجّعلي اللي قبلها", "ارجع", "الغنية السابقة"], "prev")[0] && all(["عيدها", "عيد", "من الأول", "من البداية", "كمان مرة", "مرة تانية"], "restart")[0]);
-check("Arabic: the radio", ...all(["الراديو", "شغّل الراديو", "حطلي الراديو", "بدي اسمع الراديو", "راديو فيلورا", "البث المباشر"], "radio"));
+check("Arabic: the radio", ...all(["الراديو", "شغّل الراديو", "حطلي الراديو", "بدي اسمع الراديو", "راديو كانزيفاي", "البث المباشر"], "radio"));
 check("Arabic: anything, shuffled", ...all(["أي شي", "حطلي أي شي", "شي حلو", "حط شي حلو", "على ذوقك", "فاجئني", "اختارلي", "شي جديد"], "stream"));
 check("Arabic: what is playing, volume, best part, lyrics, more like this",
   all(["شو هالغنية", "شو اسم الغنية", "مين عم يغني", "شو عم يشتغل"], "what")[0] && all(["علّي الصوت", "عليها", "ارفع الصوت"], "louder")[0] && all(["وطّي الصوت", "وطيها", "اخفض الصوت"], "quieter")[0]
@@ -42,7 +42,7 @@ check("Arabic: what is playing, volume, best part, lyrics, more like this",
 check("small words only (\"a song\", Arabic \"play me music\") mean: carry on, or start the music", u("a song").type === "play" && u("حطلي موسيقى").type === "play" && u("شغللي أغاني").type === "play");
 
 // ---------- Song titles ----------
-check("a title, said plainly or inside a sentence", ...all(["The Skeleton Key", "skeleton key", "play the skeleton key", "Play Skeleton Key please", "hey velora can you play the skeleton key", "i want to hear the skeleton key", "put on skeleton key", "the song skeleton key"], "song", "The Skeleton Key"));
+check("a title, said plainly or inside a sentence", ...all(["The Skeleton Key", "skeleton key", "play the skeleton key", "Play Skeleton Key please", "hey canzify can you play the skeleton key", "i want to hear the skeleton key", "put on skeleton key", "the song skeleton key"], "song", "The Skeleton Key"));
 check("every title in the catalogue is found by saying it", ...(() => { const bad = D.songs.filter(s => { const r = u("play " + s.title); return r.type !== "song" || r.song.id !== s.id; }); return [bad.length === 0, bad.map(s => s.title).join(" ; ")]; })());
 check("a \"(Slowed)\" song is found with and without the word", u("just friends").song?.title === "Just Friends (Slowed)" && u("play just friends slowed").song?.title === "Just Friends (Slowed)" && u("sweet agony").song?.title === "SWEET AGONY (Slowed)");
 check("the words in brackets work as a title too", u("let me watch").song?.title === "Tip (Let Me Watch)" && u("tip").song?.title === "Tip (Let Me Watch)");

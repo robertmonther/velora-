@@ -1,11 +1,20 @@
 {
-  "appId": "app.velora.test",
-  "appName": "Velora",
+  "appId": "com.canzify.app",
+  "appName": "Canzify",
   "webDir": "www",
   "backgroundColor": "#121214",
-  "android": { "backgroundColor": "#121214" },
-  "ios": { "backgroundColor": "#121214", "contentInset": "never" },
+  "android": {
+    "backgroundColor": "#121214"
+  },
+  "ios": {
+    "backgroundColor": "#121214",
+    "contentInset": "never"
+  },
   "plugins": {
-    "SystemBars": { "insetsHandling": "native", "style": "DARK", "initialViewportFitValueHint": "cover" }
+    "SystemBars": {
+      "insetsHandling": "native",
+      "style": "DARK",
+      "initialViewportFitValueHint": "cover"
+    }
   }
 }

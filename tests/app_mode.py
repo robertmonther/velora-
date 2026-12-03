@@ -1,4 +1,4 @@
-"""Velora inside the phone app (the app/ folder): the same pages, told that they run inside the app.
+"""Canzify inside the phone app (the app/ folder): the same pages, told that they run inside the app.
 The checks open the site in a phone-size browser with the app's bridge played by a small stand-in, and look at
 what must be different there: no shop, songs loaded from the web, the phone's share sheet.
 
@@ -18,8 +18,12 @@ SUPA = (re.search(r'supabase:\s*\{\s*url:\s*"([^"]*)"', CFG) or [None, ""])[1]
 REPO = re.search(r'mediaRepo:\s*"([^"]+)"', CFG)[1]; REV = re.search(r'mediaRev:\s*"([^"]+)"', CFG)[1]
 CDN = f"https://cdn.jsdelivr.net/gh/{REPO}@{REV}/"
 CORS = {"access-control-allow-origin": "*", "access-control-allow-headers": "*"}
-# The app's bridge, as far as the pages use it: "am I inside the app?" and the share sheet.
-BRIDGE = "window.__shared = []; window.Capacitor = { isNativePlatform: () => true, nativePromise: (plugin, method, options) => { window.__shared.push({plugin, method, options}); return Promise.resolve({}); } };"
+# The app's bridge, as far as the pages use it: "am I inside the app?", the share sheet, and Android's playback
+# service (the MediaSession plugin): what the page tells it lands in __media, the buttons it registers in __buttons.
+BRIDGE = """window.__shared = []; window.__media = []; window.__buttons = {};
+window.Capacitor = { isNativePlatform: () => true, getPlatform: () => "android", isPluginAvailable: n => n === "MediaSession" || n === "Share",
+  nativePromise: (plugin, method, options) => { (plugin === "MediaSession" ? window.__media : window.__shared).push({plugin, method, options}); return Promise.resolve({}); },
+  nativeCallback: (plugin, method, options, cb) => { if (plugin === "MediaSession" && method === "setActionHandler") window.__buttons[options.action] = cb; } };"""
 results = []
 
 def check(name, ok, detail=""):
@@ -69,6 +73,20 @@ async def main():
         np = await pg.evaluate(f"""() => {{ const seen = {seen}; return {{ lic: [...document.querySelectorAll('#np [data-lic], #npLicense, #npLicTop, #miniLicense, #miniLicIcon')].filter(seen).length,
             src: document.querySelector('audio') ? document.querySelector('audio').src : '', text: document.querySelector('#np').innerText.includes('Use this song in your videos') }}; }}""")
         check("the player has no License button or license card, and plays the song from the web", np["lic"] == 0 and not np["text"] and np["src"].startswith(CDN), str(np))
+        # Android: the playback service hears about the song, and its buttons work the player
+        await pg.wait_for_function("window.__media.some(m => m.method === 'setPlaybackState' && m.options.playbackState === 'playing')", timeout=8000)
+        ms = await pg.evaluate("""async () => { const title = document.querySelector('#npTitle').textContent, a = document.querySelector('audio');
+            const meta = window.__media.filter(m => m.method === 'setMetadata').pop();
+            window.__buttons.pause({action: 'pause'}); await new Promise(r => setTimeout(r, 250)); const paused = a.paused, said = window.__media.filter(m => m.method === 'setPlaybackState').pop().options.playbackState;
+            window.__buttons.play({action: 'play'}); await new Promise(r => setTimeout(r, 400)); const again = !a.paused;
+            window.__buttons.nexttrack({action: 'nexttrack'}); await new Promise(r => setTimeout(r, 400));
+            return { title, meta: meta && meta.options, buttons: Object.keys(window.__buttons).sort(), paused, said, again, nextTitle: document.querySelector('#npTitle').textContent,
+                     pos: window.__media.some(m => m.method === 'setPositionState' && m.options.duration > 0) }; }""")
+        check("Android: the playback service gets the song's title, artist and cover, and is told when it plays and pauses",
+              ms["meta"] and ms["meta"]["title"] == ms["title"] and ms["meta"]["artist"] and ms["meta"]["album"] == "Canzify" and ms["meta"]["artwork"] and ms["meta"]["artwork"][0]["src"].startswith("https://") and ms["paused"] and ms["said"] == "paused" and ms["again"], str(ms)[:400])
+        check("Android: the phone's play, pause, next and previous buttons work the player, and the position is passed on",
+              all(k in ms["buttons"] for k in ["nexttrack", "pause", "play", "previoustrack", "seekto"]) and ms["nextTitle"] != ms["title"] and ms["pos"], str(ms)[:400])
+        await pg.evaluate("document.querySelector('audio').pause()")
         await pg.evaluate("document.querySelector('#npClose').click()"); await pg.wait_for_timeout(300)
         await pg.goto(BASE + "#/pricing"); await pg.wait_for_selector(".feat")
         check("the pricing page does not exist inside the app: it leads home", pg.url.endswith("#/") and await pg.evaluate("!document.querySelector('.tiers')"), pg.url)
@@ -88,7 +106,7 @@ async def main():
         await pg2.click("#shGo"); await pg2.wait_for_timeout(300); sh = await pg2.evaluate("window.__shared")
         check("once the site has an address, shared links point to the website", len(sh) == 1 and sh[0]["options"].get("url") == f"https://music.example/#/song/{song}" and await pg2.evaluate("!!document.querySelector('#shCopy')"), str(sh))
         # The Android shell around the pages (found on Robert's phone, 15 Nov 2026: a stray title bar with the launch picture stretched in it)
-        java = open(os.path.join(ROOT, "app", "android", "app", "src", "main", "java", "app", "velora", "test", "MainActivity.java"), encoding="utf-8").read()
+        java = open(os.path.join(ROOT, "app", "android", "app", "src", "main", "java", "com", "canzify", "app", "MainActivity.java"), encoding="utf-8").read()
         code = "\n".join(l for l in java.split("\n") if not l.strip().startswith("//"))
         styles = open(os.path.join(ROOT, "app", "android", "app", "src", "main", "res", "values", "styles.xml"), encoding="utf-8").read()
         launch = re.search(r'<style name="AppTheme.NoActionBarLaunch".*?</style>', styles, re.S)[0]; own = re.search(r'<style name="AppTheme.NoActionBar" .*?</style>', styles, re.S)[0]
@@ -107,7 +125,21 @@ async def main():
         build = open(os.path.join(ROOT, "app", "BUILD"), encoding="utf-8").read().strip()
         check("Android: every test build is signed with the same test key and carries its build number, so a new build installs over the one before",
               os.path.isfile(key) and "storeFile file('../test-signing/velora-test.keystore')" in gradle and got == want and re.fullmatch(r"[0-9a-f]{64}", want) is not None
-              and "versionCode veloraBuild.toInteger()" in gradle and build.isdigit() and int(build) >= 5, f"build {build}, key {got[:16]} / {want[:16]}")
+              and "versionCode appBuild.toInteger()" in gradle and build.isdigit() and int(build) >= 5, f"build {build}, key {got[:16]} / {want[:16]}")
+        # The store app: its permanent name, and no way for the upload key or the test key to end up in the wrong place
+        manifest = open(os.path.join(ROOT, "app", "android", "app", "src", "main", "AndroidManifest.xml"), encoding="utf-8").read()
+        cap = json.load(open(os.path.join(ROOT, "app", "capacitor.config.json"), encoding="utf-8"))
+        release = re.search(r"\n        release \{.*?\n        \}", gradle, re.S)[0]
+        check("Android: the store app is com.canzify.app with its version from app/VERSION; the test app carries .test and its own name",
+              'applicationId "com.canzify.app"' in gradle and 'namespace = "com.canzify.app"' in gradle and cap["appId"] == "com.canzify.app" and cap["appName"] == "Canzify"
+              and 'applicationIdSuffix ".test"' in gradle and "versionName appVersion" in gradle and re.fullmatch(r"\d+\.\d+\.\d+", open(os.path.join(ROOT, "app", "VERSION"), encoding="utf-8").read().strip()) is not None)
+        tracked = os.popen(f"git -C {ROOT} ls-files").read().split("\n")
+        keys = [f for f in tracked if re.search(r"\.(jks|keystore|p12|pfx|pem|key)$", f)]
+        check("Android: the release build is never signed with the test key, and the only key file in the repo is the public test key",
+              "signingConfigs.debug" not in release and "signingConfig signingConfigs.upload" in release and "if (uploadStore)" in release and keys == ["app/android/test-signing/velora-test.keystore"], str(keys))
+        perms = sorted(re.findall(r'<uses-permission android:name="([^"]+)"', manifest))
+        check("Android: the app asks only for the internet and the microphone itself, and no backup of its storage",
+              perms == ["android.permission.INTERNET", "android.permission.RECORD_AUDIO"] and 'android:allowBackup="false"' in manifest and "screenOrientation" not in manifest, str(perms))
         await b.close()
     print(f"\n{sum(results)} of {len(results)} app checks passed")
     sys.exit(0 if all(results) else 1)

@@ -1,4 +1,4 @@
-"""Velora payment checks: the license window, paying at the (stand-in) provider, the thanks page with the
+"""Canzify payment checks: the license window, paying at the (stand-in) provider, the thanks page with the
 certificate, the public Verify page, licenses in the account, Premium, cancelling, a refund.
 Runs against the stand-in server and its stand-in payment page (tests/fake_backend.py); no real server and no
 real payment provider is touched, and nothing is charged.
@@ -123,7 +123,7 @@ async def main():
         await pg.wait_for_selector("[data-mylic]"); rows = await pg.inner_text("#acct")
         check("signing in with the email used for paying lists those licenses in the account (the refunded one is marked)", lic["id"] in rows and lic2["id"] in rows and "refunded" in rows and all(l.get("user") for l in state()["licenses"]), rows[:300])
         await pg.click("[data-mylic]"); await pg.wait_for_selector("#mBody .cert")
-        check("a license in the account opens its certificate", "Velora License Certificate" in await pg.inner_text("#mBody"))
+        check("a license in the account opens its certificate", "Canzify License Certificate" in await pg.inner_text("#mBody"))
         await pg.screenshot(path=f"{SHOTS}/04-account-licenses.png", full_page=True)
         await pg.click("#mClose"); await pg.click("#so"); await pg.wait_for_selector("#si")
 

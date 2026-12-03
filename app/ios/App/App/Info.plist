@@ -7,7 +7,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>en</string>
 	<key>CFBundleDisplayName</key>
-        <string>Velora</string>
+        <string>Canzify</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -62,9 +62,9 @@
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>Velora uses the microphone only while the voice window is open, so you can ask for a song or a mood by voice.</string>
+	<string>Canzify uses the microphone only while the voice window is open, so you can ask for a song or a mood by voice.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>
-	<string>Your voice request is turned into text to find the song or mood you asked for. Velora does not keep it.</string>
+	<string>Your voice request is turned into text to find the song or mood you asked for. Canzify does not keep it.</string>
 	<key>UIStatusBarStyle</key>
 	<string>UIStatusBarStyleLightContent</string>
 	<key>UISupportedInterfaceOrientations~ipad</key>

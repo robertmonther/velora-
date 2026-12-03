@@ -1,4 +1,4 @@
-// Velora: start a payment.
+// Canzify: start a payment.
 // The site sends what the visitor wants (rent or buy one song, or Premium); this function creates a checkout page at
 // the payment provider (Stripe Checkout) and answers with its address. Prices come from the database (private.shop),
 // never from the browser. It answers { ok:false, closed:true } while payments are switched off (the default).
@@ -8,7 +8,7 @@
 // Needs, as secrets of the Supabase project (entered in the dashboard, never in this repo):
 //   STRIPE_SECRET_KEY   the provider's secret key
 //   SITE_ORIGINS        the site's addresses, comma-separated, e.g. "https://velora.example,https://www.velora.example"
-//   SITE_NAME           optional: the name shown at the provider ("<name> Premium"); "Velora" until the real name is chosen
+//   SITE_NAME           optional: the name shown at the provider ("<name> Premium"); "Canzify" until the real name is chosen
 //
 // Who the seller is, and tax (all optional; see docs/PAYMENTS.md, "The seller and VAT"):
 //   STRIPE_MANAGED_PAYMENTS   "off" (the default): our own business is the seller, as the legal pages say.
@@ -100,7 +100,7 @@ export async function handle(req: Request, env: Env, f: typeof fetch): Promise<R
     return json({ ok: true, url: s.url });
   }
 
-  const brand = clean(env.SITE_NAME, 40) || "Velora";
+  const brand = clean(env.SITE_NAME, 40) || "Canzify";
   const cur = String(shop.currency ?? "eur"), cents = Number(kind === "rent" ? shop.rent : kind === "buy" ? shop.buy : shop.premium);
   if (!Number.isInteger(cents) || cents < 50) return json({ ok: false, error: "The price is not set." }, 500);
   // Who sells, and tax. A tax code is the provider's own identifier: taken as given, never made up here.

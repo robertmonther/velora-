@@ -1,4 +1,4 @@
-"""Velora upload checks: walks the whole upload like the owner on a phone, against a stand-in server
+"""Canzify upload checks: walks the whole upload like the owner on a phone, against a stand-in server
 (tests/fake_backend.py), and keeps a screenshot of every step in tests/shots/upload/.
 
     python3 tests/upload.py        (needs: pip install playwright pillow, Chrome and ffmpeg)

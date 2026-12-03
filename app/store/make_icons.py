@@ -1,4 +1,4 @@
-"""Draws the app icon, the adaptive-icon layers and the splash screens from the Velora mark (the gradient record
+"""Draws the app icon, the adaptive-icon layers and the splash screens from the Canzify mark (the gradient record
 that the website already uses), plus two more icon ideas to choose from later.
 
     python3 store/make_icons.py          (run inside the app folder; needs: pip install pillow numpy fonttools brotli)

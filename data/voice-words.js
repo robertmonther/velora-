@@ -1,4 +1,4 @@
-/* Velora voice: the words the microphone understands, in English and in Arabic (Lebanese first).
+/* Canzify voice: the words the microphone understands, in English and in Arabic (Lebanese first).
 
    This is the one file of the site that holds Arabic text. The site itself stays in English (Robert's rule);
    these are the words people SAY to the microphone, and a few example sentences to say.
@@ -11,9 +11,9 @@
 
     /* 1. Said to be polite or to get attention. Taken out wherever they stand. */
     polite: {
-      en: ["hey velora", "ok velora", "okay velora", "hi velora", "velora", "please", "pls", "can you", "could you", "would you", "will you",
+      en: ["hey canzify", "ok canzify", "okay canzify", "hi canzify", "canzify", "hey cansify", "cansify", "hey kanzify", "kanzify", "can zify", "please", "pls", "can you", "could you", "would you", "will you",
         "i want you to", "i need you to", "for me", "for us", "right now", "now", "thank you", "thanks", "okay", "ok", "hey", "alright", "um", "uh"],
-      ar: ["يا فيلورا", "فيلورا", "لو سمحت", "لو سمحتي", "إذا بتريد", "إذا بتريدي", "إذا سمحت", "بليز", "من فضلك", "عمول معروف", "الله يخليك",
+      ar: ["يا كانزيفاي", "كانزيفاي", "يا كنزيفاي", "كنزيفاي", "كانزفاي", "لو سمحت", "لو سمحتي", "إذا بتريد", "إذا بتريدي", "إذا سمحت", "بليز", "من فضلك", "عمول معروف", "الله يخليك",
         "بدي ياك", "بدي منك", "ممكن", "فيك", "فيكي", "بتقدر", "هلق", "هلأ", "هلا", "الآن", "هسا", "دلوقتي", "طيب", "اوكي", "اوك", "يلا", "يا",
         "لي", "لنا", "إلي", "إلنا", "ياها", "ياه", "بس"]
     },
@@ -102,8 +102,8 @@
           "مرة ثانية", "ريبيت", "كرر", "كررها"]
       },
       radio: {
-        en: ["radio", "the radio", "velora radio", "live radio", "the live radio", "live", "go live", "on air", "the station"],
-        ar: ["الراديو", "راديو", "الإذاعة", "إذاعة", "البث", "البث المباشر", "المباشر", "لايف", "راديو فيلورا", "على الهوا"]
+        en: ["radio", "the radio", "canzify radio", "cansify radio", "kanzify radio", "live radio", "the live radio", "live", "go live", "on air", "the station"],
+        ar: ["الراديو", "راديو", "الإذاعة", "إذاعة", "البث", "البث المباشر", "المباشر", "لايف", "راديو كانزيفاي", "راديو كنزيفاي", "على الهوا"]
       },
       stream: {
         en: ["anything", "something", "whatever", "surprise me", "shuffle", "shuffle all", "shuffle everything", "shuffle songs", "random",
@@ -257,15 +257,15 @@
       starting: "One moment…", listening: "Listening in {x}…", thinking: "One moment…", tryLabel: "Try saying",
       typeLabel: "Type instead of speaking", type: "Or type it: a song, a mood, “next”…", go: "Go",
       blocked: "The microphone is blocked for this site. Allow it in your browser's site settings, then tap the mic again.",
-      blockedApp: "The microphone is off for Velora. Allow it in the phone's settings (Apps, Velora, Permissions), then tap the mic again.",
+      blockedApp: "The microphone is off for Canzify. Allow it in the phone's settings (Apps, Canzify, Permissions), then tap the mic again.",
       silent: "I didn't hear anything. Tap the mic and try again.",
       offline: "Voice needs an internet connection.",
-      unsupported: "This browser can't listen. Type what you would say below, or open Velora in Chrome, Edge or Safari.",
+      unsupported: "This browser can't listen. Type what you would say below, or open Canzify in Chrome, Edge or Safari.",
       unavailable: "This phone has no speech service switched on. Type what you would say below.",
       failed: "That didn't work. Tap the mic and try again.",
       none: "I didn't find “{x}”.", other: "Say it in {x}", pickMood: "Pick a mood, or tap the mic and try again:", choices: "Did you mean…", closestTitle: "Closest songs:",
       empty: "There are no {x} songs in the library yet.",
-      paused: "Paused", playing: "Playing", next: "Next song", prev: "Previous song", restart: "From the start", radio: "Velora Radio",
+      paused: "Paused", playing: "Playing", next: "Next song", prev: "Previous song", restart: "From the start", radio: "Canzify Radio",
       shuffle: "Shuffling all songs", volume: "Volume {x}%", volumePhone: "Use the phone's volume buttons.",
       live: "This is live radio: it can't skip or go back. Say a song or a mood instead.",
       ad: "The music continues right after this message.", nothing: "Nothing is playing yet.", nowPlaying: "“{x}” · {y}",

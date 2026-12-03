@@ -1,4 +1,4 @@
-/* Velora settings. Everything a non-programmer may want to change lives here.
+/* Canzify settings. Everything a non-programmer may want to change lives here.
    After changing this file, raise the ?v= number on its line in index.html. */
 window.VELORA_CONFIG = {
   /* Media (songs, covers, videos) is served from this GitHub repo through the jsDelivr CDN.
@@ -31,7 +31,7 @@ window.VELORA_CONFIG = {
     sub:  { label: "Premium", price: "€14", per: "per month, whole library" }
   },
 
-  /* Velora Radio: one station, the same for every listener. It follows the clock of stationTimeZone.
+  /* Canzify Radio: one station, the same for every listener. It follows the clock of stationTimeZone.
      Each slot plays songs from the listed categories (a genre, a mood or a collection from data/catalogue.json).
      adult: false leaves out adult (sensual) songs in that slot; explicit: false leaves out explicit lyrics.
      Hours run 2 to 26 (26 = 2 at night). */
@@ -67,7 +67,7 @@ window.VELORA_CONFIG = {
             button, bottom centre; "top" = a small icon in the top bar. A visitor can change it for their own device in Settings.
             The search field and the player always keep their own microphone.
      langs: what the browser or phone is asked to listen for (Arabic: "ar-LB" is Lebanese; "ar-SA", "ar-EG" also exist).
-            A browser listens in one language at a time. The first time, Velora picks English or Arabic from the phone's
+            A browser listens in one language at a time. The first time, Canzify picks English or Arabic from the phone's
             own list of languages; after a miss it offers the other one in one tap; the language that worked is remembered.
      words: your own words. say = what people say, separated by commas; play = the categories it plays;
             clean: true leaves out explicit lyrics; name = what the player shows. Example:
@@ -103,7 +103,7 @@ window.VELORA_CONFIG = {
 
   /* Upload page (Menu → Upload a song). The numbers below are what the form checks.
      Cover: the same rule as LANDR (square, JPG or PNG, 1500 to 6000 px). coverMinOwn is the smallest cover
-     the site itself accepts when the uploader chooses "use it on Velora anyway". */
+     the site itself accepts when the uploader chooses "use it on Canzify anyway". */
   upload: {
     maxFileMB: 250,            /* biggest song file the browser will open */
     minSeconds: 30, maxSeconds: 1200,

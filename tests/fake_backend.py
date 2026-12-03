@@ -1,4 +1,4 @@
-"""A stand-in for the Velora server (Supabase) and for the payment provider, for the checks only.
+"""A stand-in for the Canzify server (Supabase) and for the payment provider, for the checks only.
 
 It serves the site's files and answers the same addresses the real server has, under /__supa/:
 sign-in, the owner setup, the server functions, file storage, and the shop (starting a payment, a stand-in

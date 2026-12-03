@@ -1,4 +1,4 @@
-// Velora: the payment provider tells us that a payment went through.
+// Canzify: the payment provider tells us that a payment went through.
 // Stripe calls this address after a checkout. The message is accepted only when its signature fits our webhook
 // secret; then the license (rent or buy) or the Premium time is written by the database, once per payment.
 // Messages to switch on at the provider for this address: checkout.session.completed,

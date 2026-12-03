@@ -1,4 +1,4 @@
-# Velora on our own hosting (Hostinger's LiteSpeed server reads this Apache-style file).
+# Canzify on our own hosting (Hostinger's LiteSpeed server reads this Apache-style file).
 # scripts/build_site.py copies it into the built site.
 
 Options -Indexes
@@ -20,7 +20,7 @@ RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
 
 <IfModule mod_headers.c>
   # Safety headers. The page's own content rules are in index.html; "frame-ancestors" can only be sent from here:
-  # no other site may show Velora inside a frame (protects the Pay and Publish buttons from click tricks).
+  # no other site may show Canzify inside a frame (protects the Pay and Publish buttons from click tricks).
   Header always set Content-Security-Policy "frame-ancestors 'none'"
   Header always set X-Frame-Options "DENY"
   Header always set X-Content-Type-Options "nosniff"

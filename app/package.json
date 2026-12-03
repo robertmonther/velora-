@@ -1,8 +1,8 @@
 {
-  "name": "velora-app",
+  "name": "canzify-app",
   "private": true,
-  "version": "0.1.0",
-  "description": "The Velora site wrapped as an Android and iPhone app (Capacitor). See README.md.",
+  "version": "1.0.0",
+  "description": "The Canzify site wrapped as an Android and iPhone app (Capacitor). See README.md.",
   "scripts": {
     "www": "node build-www.mjs",
     "sync": "node build-www.mjs && cap sync",
@@ -13,6 +13,7 @@
     "@capacitor/core": "^8.6.0",
     "@capacitor/ios": "^8.6.0",
     "@capacitor/share": "^8.0.3",
+    "@capgo/capacitor-media-session": "8.1.12",
     "@capgo/capacitor-speech-recognition": "8.5.1"
   },
   "devDependencies": {

@@ -1,4 +1,4 @@
-// Velora: one-time owner setup.
+// Canzify: one-time owner setup.
 // Creates the owner's account (email + password, no confirmation email needed) when the caller knows the setup code.
 // The code's fingerprint lives in the database (private.owner_setup); it works once and locks after 10 wrong tries.
 // This function does its own check (the setup code), so it runs without a signed-in user (verify_jwt = false).

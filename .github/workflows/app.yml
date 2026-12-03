@@ -1,17 +1,23 @@
 # Builds the phone app from the app/ folder, for free, on GitHub's own machines.
-#  - Android: a test file (APK) that installs on any Android phone. It is attached to the pre-release "android-test".
-#  - Android, a look: the test file is opened on an Android emulator and pictures are taken (job "android-look").
-#  - iPhone: only checks that the Xcode project builds (for the simulator). A file that installs on a real iPhone
-#    needs Apple's paid developer account and its signing keys, which this repo does not have.
+#  - Android, the store bundle: the release bundle (AAB) of com.canzify.app, UNSIGNED. The upload key for Google Play
+#    is never on GitHub (Robert's rule): the bundle is signed afterwards with scripts/sign-aab.sh on a machine that
+#    has the key. The job reads the bundle back and stops if its facts are wrong (package, version, target level,
+#    permissions, native libraries).
+#  - Android, the same bundle as an installable file, signed with the public TEST key, so the emulator can open
+#    exactly what the store will get.
+#  - Android, the test app (com.canzify.app.test): installs on any phone by hand, beside the store app.
+#  - Android, a look: the files are opened on Android emulators (a phone on Android 14 and 16, a tablet on 16);
+#    the script taps through the app, plays a song, puts the app in the background and takes pictures (app/ci/look.py).
+#  - iPhone: checks that the Xcode project builds for the simulator, unsigned, with the current Xcode.
+# Everything is attached to the pre-release "android-test".
 # Runs when something in app/ changes (or this file). To get a fresh build after site changes: raise the number in
-# app/BUILD (it is also the build number the phone shows: test-5, test-6, ...).
-# Every Android test build is signed with the same test key (app/android/test-signing), so a new build installs
-# over the one before it. The job checks that, twice: the fingerprint, and a real install on top of the build before.
-name: App test builds
+# app/BUILD (it is the build number Google Play counts with).
+name: App builds
 on:
   push:
     branches: [main]
     paths: ["app/**", ".github/workflows/app.yml"]
+  workflow_dispatch:
 permissions:
   contents: write
 concurrency:
@@ -31,83 +37,116 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - run: node build-www.mjs
       - run: npx cap sync android
-      - name: Build the test APK
+      - name: Build the test app and the store bundle
         working-directory: app/android
-        run: chmod +x gradlew && ./gradlew --no-daemon assembleDebug
-      - name: Name the file
-        run: cp android/app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/velora-android-test.apk" && ls -la "$RUNNER_TEMP/velora-android-test.apk"
-      - name: Check that it is signed with the repo's test key (the same key every time)
+        run: chmod +x gradlew && ./gradlew --no-daemon assembleDebug bundleRelease
+      - name: Name the files
+        run: |
+          v="$(tr -d ' \n' < VERSION)"; b="$(tr -d ' \n' < BUILD)"
+          echo "APP_VERSION=$v" >> "$GITHUB_ENV"; echo "APP_BUILD=$b" >> "$GITHUB_ENV"
+          mkdir -p "$RUNNER_TEMP/out"
+          cp android/app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/out/canzify-android-test.apk"
+          cp android/app/build/outputs/bundle/release/app-release.aab "$RUNNER_TEMP/out/canzify-$v-build$b-unsigned.aab"
+          ls -la "$RUNNER_TEMP/out"
+      - name: The test app is signed with the repo's test key (the same key every time)
         run: |
           signer="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)/apksigner"
-          echo "tool: $signer"
-          "$signer" verify --print-certs "$RUNNER_TEMP/velora-android-test.apk" > "$RUNNER_TEMP/signature.txt" 2>&1 || true
-          cat "$RUNNER_TEMP/signature.txt"
+          "$signer" verify --print-certs "$RUNNER_TEMP/out/canzify-android-test.apk" > "$RUNNER_TEMP/signature.txt" 2>&1 || true
           got="$(grep -i -m 1 'SHA-256 digest' "$RUNNER_TEMP/signature.txt" | sed 's/.*: *//' | tr -d ' \r\n')"
           want="$(tr -d ' \n' < android/test-signing/SHA256)"
           echo "signed with: $got"; echo "expected:    $want"
           test -n "$got" && test "$got" = "$want"
+      - name: The store bundle is not signed here (the upload key is never on GitHub)
+        run: |
+          aab="$RUNNER_TEMP/out/canzify-$APP_VERSION-build$APP_BUILD-unsigned.aab"
+          if unzip -l "$aab" | grep -E 'META-INF/.*\.(RSA|DSA|EC)$'; then echo "the bundle carries a signature: it must not"; exit 1; fi
+          echo "no signature inside: right"
+      - name: Read the store bundle back (stop if a fact is wrong)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          aab="$RUNNER_TEMP/out/canzify-$APP_VERSION-build$APP_BUILD-unsigned.aab"
+          gh release download --repo google/bundletool --pattern 'bundletool-all-*.jar' --output "$RUNNER_TEMP/bundletool.jar"
+          python3 ci/bundle_facts.py "$aab" "$RUNNER_TEMP/bundletool.jar" "$APP_VERSION" "$APP_BUILD" | tee "$RUNNER_TEMP/out/store-bundle-facts.txt"
+      - name: The store bundle as an installable file, signed with the TEST key (for the emulators only)
+        run: |
+          aab="$RUNNER_TEMP/out/canzify-$APP_VERSION-build$APP_BUILD-unsigned.aab"
+          java -jar "$RUNNER_TEMP/bundletool.jar" build-apks --bundle="$aab" --output="$RUNNER_TEMP/check.apks" --mode=universal \
+            --ks=android/test-signing/velora-test.keystore --ks-pass=pass:android --ks-key-alias=velora-test --key-pass=pass:android
+          unzip -o -q "$RUNNER_TEMP/check.apks" universal.apk -d "$RUNNER_TEMP"
+          mv "$RUNNER_TEMP/universal.apk" "$RUNNER_TEMP/out/canzify-store-check.apk"
+          ls -la "$RUNNER_TEMP/out"
       - uses: actions/upload-artifact@v4
-        with: { name: velora-android-test, path: "${{ runner.temp }}/velora-android-test.apk", retention-days: 30 }
-      - name: Keep the build before this one (the emulator job installs the new one on top of it)
+        with: { name: canzify-android, path: "${{ runner.temp }}/out", retention-days: 30 }
+      - name: Keep the test app before this one (the emulator job installs the new one on top of it)
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           mkdir -p "$RUNNER_TEMP/previous"
-          gh release download android-test --pattern velora-android-test.apk --dir "$RUNNER_TEMP/previous" --repo "$GITHUB_REPOSITORY" || echo "no build before this one"
+          gh release download android-test --pattern canzify-android-test.apk --dir "$RUNNER_TEMP/previous" --repo "$GITHUB_REPOSITORY" || echo "no test app before this one"
           ls -la "$RUNNER_TEMP/previous"
       - uses: actions/upload-artifact@v4
-        with: { name: velora-android-previous, path: "${{ runner.temp }}/previous", retention-days: 7, if-no-files-found: ignore }
-      - name: Put it where a phone can download it
+        with: { name: canzify-android-previous, path: "${{ runner.temp }}/previous", retention-days: 7, if-no-files-found: ignore }
+      - name: Put the files where they can be downloaded
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          build="$(tr -d ' \n' < BUILD)"
           gh release delete android-test --yes --cleanup-tag || true
-          gh release create android-test "$RUNNER_TEMP/velora-android-test.apk" --prerelease --target "$GITHUB_SHA" \
-            --title "Android test build $build (for testing, not for the public)" \
-            --notes "Test build $build of the app, from commit $GITHUB_SHA. It is signed with the test key, not for the Play Store. On an Android phone: download the .apk file, open it, and allow the install. From build 5 on, a new build installs over the one before it; a build older than 5 has to be removed from the phone first."
-  # A look at the test file on a real Android (an emulator on GitHub's machine): it opens the app, taps the
-  # microphone, answers the phone's own question, and takes pictures. The pictures are attached to the pre-release
-  # "android-test" (look-a34-..., look-a36-...). Script: app/ci/look.py. Nobody here has an Android phone to hand.
+          gh release create android-test "$RUNNER_TEMP"/out/* --prerelease --target "$GITHUB_SHA" \
+            --title "Canzify $APP_VERSION, build $APP_BUILD: files for testing (not for the public)" \
+            --notes "From commit $GITHUB_SHA.
+
+          - canzify-android-test.apk: the test app (com.canzify.app.test). On an Android phone: download it, open it, allow the install. It sits beside the store app.
+          - canzify-$APP_VERSION-build$APP_BUILD-unsigned.aab: the store bundle, NOT signed. It is signed with the upload key off GitHub (scripts/sign-aab.sh) before it goes to Google Play. Do not upload this file as it is.
+          - canzify-store-check.apk: the same bundle as an installable file, signed with the public test key, only so the emulators can open it.
+          - store-bundle-facts.txt: what is inside the bundle. look-...: what the emulators saw."
+  # A look at the files on a real Android (an emulator on GitHub's machine). Script: app/ci/look.py.
   android-look:
     needs: android
     runs-on: ubuntu-latest
-    timeout-minutes: 35
+    timeout-minutes: 40
     strategy:
       fail-fast: false
       matrix:
-        api: [34, 36]
+        include:
+          - { name: a34-test,   api: 34, profile: pixel_6,      file: canzify-android-test.apk, app: com.canzify.app.test, tablet: "" }
+          - { name: a36-store,  api: 36, profile: pixel_6,      file: canzify-store-check.apk,  app: com.canzify.app,      tablet: "" }
+          - { name: a36-tablet, api: 36, profile: pixel_tablet, file: canzify-store-check.apk,  app: com.canzify.app,      tablet: "1" }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
-        with: { name: velora-android-test, path: apk }
+        with: { name: canzify-android, path: apk }
       - uses: actions/download-artifact@v4
         continue-on-error: true
-        with: { name: velora-android-previous, path: previous }
+        with: { name: canzify-android-previous, path: previous }
       - name: Let the emulator use this machine's hardware
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
       - uses: reactivecircus/android-emulator-runner@v2
+        env:
+          APP_ID: ${{ matrix.app }}
+          LOOK_TABLET: ${{ matrix.tablet }}
         with:
           api-level: ${{ matrix.api }}
           target: google_apis
           arch: x86_64
-          profile: pixel_6
+          profile: ${{ matrix.profile }}
           disable-animations: true
           emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
-          script: python3 app/ci/look.py look apk/velora-android-test.apk look-a${{ matrix.api }}- previous/velora-android-test.apk
+          script: python3 app/ci/look.py look apk/${{ matrix.file }} look-${{ matrix.name }}- previous/${{ matrix.file }}
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: "velora-android-look-a${{ matrix.api }}", path: look, retention-days: 30 }
-      - name: Put the pictures next to the test file
+        with: { name: "canzify-look-${{ matrix.name }}", path: look, retention-days: 30 }
+      - name: Put the pictures next to the files
         if: always()
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh release upload android-test look/* --clobber --repo "$GITHUB_REPOSITORY"
   ios:
-    runs-on: macos-15
+    needs: android          # only so the pre-release exists when the build note is attached to it
+    runs-on: macos-26
     timeout-minutes: 40
     defaults: { run: { working-directory: app } }
     steps:
@@ -117,6 +156,21 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - run: node build-www.mjs
       - run: npx cap sync ios
+      - name: Which Xcode builds it (Apple asks for Xcode 26 or newer since 28 April 2026)
+        run: xcodebuild -version | tee "$RUNNER_TEMP/ios-build.txt"
       - name: Check that the iPhone project builds (simulator, unsigned)
         working-directory: app/ios/App
-        run: xcodebuild -project App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator -destination "generic/platform=iOS Simulator" CODE_SIGNING_ALLOWED=NO build | tail -n 40
+        run: |
+          set -o pipefail
+          xcodebuild -project App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator -destination "generic/platform=iOS Simulator" CODE_SIGNING_ALLOWED=NO build | tail -n 40
+          app="$(find ~/Library/Developer/Xcode/DerivedData -name App.app -path '*Debug-iphonesimulator*' | head -n 1)"
+          echo "built: $app" | tee -a "$RUNNER_TEMP/ios-build.txt"
+          test -f "$app/PrivacyInfo.xcprivacy" && echo "the privacy manifest is inside the app" | tee -a "$RUNNER_TEMP/ios-build.txt"
+          /usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" -c "Print :CFBundleDisplayName" -c "Print :CFBundleShortVersionString" -c "Print :UIDeviceFamily" "$app/Info.plist" | tee -a "$RUNNER_TEMP/ios-build.txt"
+      - name: Put the build note next to the Android files
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp "$RUNNER_TEMP/ios-build.txt" "$RUNNER_TEMP/iphone-build-check.txt" || exit 0
+          for i in 1 2 3 4 5 6; do gh release upload android-test "$RUNNER_TEMP/iphone-build-check.txt" --clobber --repo "$GITHUB_REPOSITORY" && break || sleep 30; done

@@ -1,4 +1,4 @@
-/* Velora upload: the sound tools. Everything here runs in the uploader's own browser; no file leaves the device
+/* Canzify upload: the sound tools. Everything here runs in the uploader's own browser; no file leaves the device
    until Publish. Loaded only with the upload page.
 
    What is here: reading the tags inside a song file (title, lyrics, date), decoding, measuring loudness the way
