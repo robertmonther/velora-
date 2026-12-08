@@ -1,0 +1,43 @@
+# Looks at the built website in WebKit, the engine of Safari (every iPhone and iPad, and Safari on a Mac), on one of
+# GitHub's Mac machines: the home page, a song's own address, the song playing and jumping to the middle, browse, the
+# privacy policy and the account page, on six screen sizes. Script: tests/safari_look.py.
+# The pictures and the PASS/FAIL list are attached to the pre-release "site-look" (pictures of the public site only).
+# Runs when asked for (Actions > this workflow > Run workflow) and when the script or this file changes.
+name: Site look in Safari's engine
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["tests/safari_look.py", ".github/workflows/safari-look.yml"]
+permissions:
+  contents: write
+concurrency:
+  group: safari-look
+  cancel-in-progress: true
+jobs:
+  look:
+    runs-on: macos-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: The browser engine and the picture tools
+        run: |
+          python -m pip install --quiet playwright pillow
+          python -m playwright install webkit
+      - name: Look at the site
+        id: look
+        run: python tests/safari_look.py
+      - name: Put the pictures where they can be downloaded
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ls tests/tmp/safari-look > /dev/null 2>&1 || exit 0
+          gh release view site-look --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1 || gh release create site-look --prerelease --target "$GITHUB_SHA" \
+            --title "The website in Safari's engine: pictures from the checks (not for the public)" \
+            --notes "Made by .github/workflows/safari-look.yml from tests/safari_look.py. summary.txt lists what passed." --repo "$GITHUB_REPOSITORY"
+          gh release upload site-look tests/tmp/safari-look/summary.txt tests/tmp/safari-look/*.jpg --clobber --repo "$GITHUB_REPOSITORY"
