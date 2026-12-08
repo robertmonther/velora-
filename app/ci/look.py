@@ -4,6 +4,7 @@
     python3 app/ci/look.py <folder for the pictures> <the .apk> [prefix for the file names] [the build before]
     APP_ID=com.canzify.app        which app the file holds (the test app is com.canzify.app.test, the default)
     LOOK_TABLET=1                 also turn the device sideways (for the tablet run)
+    LOOK_SCENARIO=<name>          an experiment instead of the usual look (test app only), see experiment() below
 
 Why: nobody at the keyboard has an Android phone. This is a real Android (not a browser pretending), so it shows
 what a phone shows: the status bar, the launch, the phone's own "allow the microphone?" question, the playback
@@ -15,11 +16,18 @@ to the pre-release "android-test". The notes end with one line per check:
     FAILED    checked, and wrong
     NOT RUN   could not be checked, because the emulator itself stopped answering before or during that step
 
-An emulator on a shared machine sometimes dies. The Android 16 one froze on 3 Dec 2026 the moment a song started,
-three times, with and without the screen being filmed and with either way of drawing; the Android 14 one plays the
-same build without trouble. So every question to the emulator has a time limit, the notes are saved after every
-step, and the two things that come last are playing music and filming the screen."""
-import os, re, subprocess, sys, time
+An emulator on a shared machine sometimes dies. The Android 16 one stopped answering on 3 Dec 2026 in every run,
+some seconds after a song started with the app in front; with the app in the background the same song played on
+(tablet run of build 11), and the Android 14 one plays the same build without trouble. So every question to the
+emulator has a time limit, the notes are saved after every step, the checks of the music are made with the fewest
+seconds in front, and what the machine and the phone's own log said up to the last second is kept:
+
+    <prefix>host.txt         the machine every 3 s: free memory, load, the emulator's own memory, the step
+    <prefix>logcat-end.txt   the last lines of the phone's log (read while it ran, so it survives the emulator)
+    <prefix>after.txt        if the emulator stopped answering: is its process still there, and the machine's kernel log"""
+import os, re, subprocess, sys, tempfile, threading, time
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import cdp
 
 OUT = sys.argv[1] if len(sys.argv) > 1 else "look"
 APK = sys.argv[2] if len(sys.argv) > 2 else "canzify-android-test.apk"
@@ -28,7 +36,9 @@ BEFORE = sys.argv[4] if len(sys.argv) > 4 else ""        # the build before this
 APP = os.environ.get("APP_ID") or "com.canzify.app.test"
 MAIN = APP + "/com.canzify.app.MainActivity"             # the class keeps the app's own name; only the test id has ".test"
 TABLET = bool(os.environ.get("LOOK_TABLET"))
+SCEN = os.environ.get("LOOK_SCENARIO") or ""
 os.makedirs(OUT, exist_ok=True)
+LIVE = os.path.join(tempfile.gettempdir(), f"{TAG}logcat-live.txt")     # the phone's whole log; only its end is kept
 
 GONE = ""                                                # the step during which the emulator stopped answering
 STEP = "the start"
@@ -36,10 +46,12 @@ notes, verdicts, said = [], [], set()
 
 def note(line):
     print(line, flush=True); notes.append(line)
-def verdict(name, ok, detail=""):
-    """One line per check. Once the emulator is gone, a check can't be called wrong: it was not run."""
-    state = "NOT RUN" if GONE else ("OK     " if ok else "FAILED ")
-    line = f"{state}  {name}" + (f"  [{detail}]" if detail and not GONE else "")
+def verdict(name, ok, detail="", anyway=False):
+    """One line per check. Once the emulator is gone, a check can't be called wrong: it was not run
+    (anyway=True: this check does not need the emulator any more)."""
+    gone = GONE and not anyway
+    state = "NOT RUN" if gone else ("OK     " if ok else "FAILED ")
+    line = f"{state}  {name}" + (f"  [{detail}]" if detail and not gone else "")
     print(line, flush=True); verdicts.append(line); said.add(name)
 def save():
     open(os.path.join(OUT, f"{TAG}notes.txt"), "w").write("\n".join(notes) + "\n\nCHECKS\n" + "\n".join(verdicts) + "\n")
@@ -55,11 +67,51 @@ def there():
         except Exception: pass
         time.sleep(5)
     return False
+def run_here(cmd, timeout=30):
+    """A command on this machine (not on the phone); never stops the look."""
+    try: return subprocess.run(cmd, shell=True, capture_output=True, timeout=timeout).stdout.decode("utf-8", "replace")
+    except Exception as e: return f"({cmd[:40]}: {str(e)[:80]})\n"
+def emulator_pid():
+    for d in os.listdir("/proc"):
+        if d.isdigit():
+            try:
+                if b"qemu-system" in open(f"/proc/{d}/cmdline", "rb").read(): return int(d)
+            except Exception: pass
+    return 0
+def watch_machine():
+    """Every 3 s, one line about this machine: so a look that ends with a silent emulator still says whether the
+    emulator's process was killed (no memory left), crashed, or is still there and stuck."""
+    f = open(os.path.join(OUT, f"{TAG}host.txt"), "w")
+    f.write("time  free-memory-MB  load  emulator-pid  emulator-memory-MB  emulator-threads  step\n")
+    while True:
+        try:
+            mem = dict(l.split(":", 1) for l in open("/proc/meminfo").read().splitlines()[:6])
+            free = int(mem.get("MemAvailable", "0 kB").split()[0]) // 1024
+            pid = emulator_pid(); rss = thr = 0
+            if pid:
+                st = open(f"/proc/{pid}/status").read()
+                rss = int((re.search(r"VmRSS:\s+(\d+)", st) or [0, 0])[1]) // 1024; thr = int((re.search(r"Threads:\s+(\d+)", st) or [0, 0])[1])
+            f.write(f"{time.strftime('%H:%M:%S')}  {free}  {open('/proc/loadavg').read().split()[0]}  {pid}  {rss}  {thr}  {STEP}{'  [emulator gone]' if GONE else ''}\n"); f.flush()
+        except Exception as e:
+            try: f.write(f"({str(e)[:80]})\n"); f.flush()
+            except Exception: pass
+        time.sleep(3)
+def after():
+    """The emulator stopped answering: write down what this machine knows about it."""
+    pid = emulator_pid()
+    out = [f"The emulator stopped answering during: {GONE}", f"Its process is {'still there (pid ' + str(pid) + '): stuck, not crashed' if pid else 'gone: it crashed or was killed'}", ""]
+    out += ["== processes", run_here("ps -eo pid,stat,rss,pcpu,etime,comm --sort=-rss | head -n 12"), "== memory", run_here("free -m")]
+    if pid: out += ["== the emulator's busiest threads", run_here(f"top -H -b -n 1 -p {pid} | head -n 30")]
+    out += ["== this machine's kernel log, the end (a killed or crashed process is named here)", run_here("sudo -n dmesg -T 2>/dev/null | tail -n 60 || dmesg | tail -n 60")]
+    try: open(os.path.join(OUT, f"{TAG}after.txt"), "w").write("\n".join(out))
+    except Exception: pass
+    note(out[1] + f" (more in {TAG}after.txt and {TAG}host.txt)")
 def lost():
     global GONE
     if not GONE and not there():
         GONE = STEP
         note(f"THE EMULATOR STOPPED ANSWERING during: {STEP}. Nothing after this could be checked on it.")
+        after()
 def adb(*a, timeout=90):
     if GONE: return b""
     try:
@@ -112,16 +164,39 @@ def tap(p):
     sh(f"input tap {p[0]} {p[1]}")
 def texts(xml):
     return [t for t in re.findall(r'(?:text|content-desc)="([^"]+)"', xml)][:60]
-def settle():
-    """The emulator's own windows can sit on top of the app (its launcher or a system app "isn't responding"):
-    tap Wait until they are gone, and hand back the screen as it is then."""
+def settle(rounds=4):
+    """The emulator's own windows can sit on top of the app: "Pixel Launcher isn't responding" on a slow machine.
+    The launcher is not needed here, so it is closed (it comes back by itself); anything else is told to wait.
+    If Canzify itself is named, that is written down loudly. Hands back the screen as it is afterwards."""
     xml = screen()
-    for _ in range(4):
-        wait = find(xml, r"^Wait$") if re.search(r"isn.{1,6}t responding", xml) else None
-        if not wait: break
-        note("(the emulator showed its own \"isn't responding\" window on top; tapped Wait)")
-        tap(wait); time.sleep(2.5); xml = screen()
+    for _ in range(rounds):
+        if not re.search(r"isn.{1,6}t responding", xml): break
+        who = " / ".join(t for t in texts(xml) if re.search(r"responding", t))[:120]
+        ours = "Canzify" in who
+        if ours: note(f"THE APP ITSELF WAS REPORTED AS NOT RESPONDING during: {STEP} ({who})")
+        b = find(xml, r"^Wait$") if ours else (find(xml, r"^Close app$") or find(xml, r"^Wait$"))
+        if not b: break
+        print(f"(the emulator showed \"{who}\" on top; tapped {'Wait' if ours else 'Close app'})", flush=True)
+        tap(b); time.sleep(6); xml = screen()
     return xml
+def alive(seconds):
+    """Only asks the emulator every 2 s whether it is there (no picture, no screen description). Seconds it answered."""
+    t0 = time.time()
+    while time.time() - t0 < seconds and not GONE:
+        time.sleep(2); sh("true", timeout=20)
+    return int(min(seconds, time.time() - t0))
+def js(script, quiet=False):
+    """Runs a script inside the app's page through DevTools. Only a debug build (the test app) can be reached."""
+    try:
+        pid = (sh(f"pidof {APP}").split() or [""])[0]
+        if not pid: raise RuntimeError("the app is not running")
+        adb("forward", "tcp:9222", f"localabstract:webview_devtools_remote_{pid}", timeout=20)
+        page = cdp.Page(cdp.page_url(9222, "localhost"))
+        try: return page.evaluate(script)
+        finally: page.close()
+    except Exception as e:
+        if not quiet: note(f"(could not run a script in the page: {str(e)[:160]})")
+        return None
 def start():
     sh(f"am force-stop {APP}")
     print(sh(f"am start -W -n {MAIN}", timeout=120), flush=True)
@@ -137,11 +212,12 @@ def pkg_fact(pattern):
 def version():
     return pkg_fact(r"versionName=(\S+)")
 
-def step(name, run, checks=()):
-    """One part of the look. If the emulator is already gone, its checks are written down as not run."""
+def step(name, run, checks=(), anyway=False):
+    """One part of the look. If the emulator is already gone, its checks are written down as not run
+    (anyway=True: the step does not need the emulator and is run all the same)."""
     global STEP
-    STEP = name
-    if GONE:
+    if not (GONE and anyway): STEP = name
+    if GONE and not anyway:
         for c in checks: verdict(c, False)
     else:
         try: run()
@@ -303,8 +379,11 @@ def film_end(rec, seconds):
 def playback():
     # Music: play, then leave the app. A music app must go on playing in the background, with the phone's own
     # media controls. The page's audio runs in the web view; the app's playback service keeps it alive.
+    # The order matters on the newer emulators: they stop answering some seconds after a song starts with the app in
+    # front. So the four checks are made first, with only a few seconds in front and without pictures; the long look
+    # at the playing app in front comes after them, one kind of question at a time, to see which one it cannot take.
     global STEP
-    filming = 0 < API < 35                               # on the Android 16 emulator the film is tried last, on its own
+    filming = 0 < API < 35                               # the newer emulators are filmed last, on their own
     start(); time.sleep(13); settle()
     rec = film_start(55) if filming else None            # a short film of it, for Google Play's "foreground service" form
     if not filming: note("(no screen film during this part on this Android: it is tried at the very end)")
@@ -313,14 +392,12 @@ def playback():
     if play: tap(play)
     else: note("the Stream tab was not found by its label")
     STEP = "playing a song, the first seconds after the tap on Stream"
-    for _ in range(6):                                   # 12 s, asking the emulator every 2 s that it is still there
-        time.sleep(2); sh("true", timeout=20)
-        if GONE: break
-    settle(); shot("6-playing")
+    alive(8)
     s1 = media(); svc1 = service()
     note(f"Playing, app in front: media session state {s1[0]} (3 = playing), position {s1[1]} ms, shows: {s1[2]!r}; playback service there: {svc1[0]}, in the foreground: {svc1[1]}")
     verdict(C_PLAY, s1[0] == 3 and bool(s1[2]), f"state {s1[0]}, {s1[2][:60]}")
     verdict(C_SERVICE, svc1[0] and svc1[1])
+    if filming: settle(); shot("6-playing")
     STEP = "playing a song, with the app in the background"
     sh("input keyevent 3"); time.sleep(22)               # the Home button: the app goes to the background
     s2 = media(); svc2 = service()
@@ -336,17 +413,101 @@ def playback():
     sh("input keyevent 126"); time.sleep(4.5); s4 = media()   # and play again
     note(f"Pause from the phone's media button: state {s3[0]} (2 = paused); play again: state {s4[0]}, position {s4[1]} ms")
     verdict(C_KEYS, s3[0] == 2 and s4[0] == 3, f"{s3[0]} then {s4[0]}")
-    sh(f"am start -n {MAIN}"); time.sleep(4); shot("8-back-in-the-app")
+    front()
     film_end(rec, 55)
     sh("input keyevent 127"); time.sleep(1)
 
+def front(seconds=40):
+    """The playing app in front again, one kind of question at a time: first only "are you there?", then the
+    screen's own description, then a picture. Written down, not judged: it says what an emulator cannot take."""
+    global STEP
+    STEP = "the playing app in front again, only asking the emulator whether it is there"
+    sh(f"am start -n {MAIN}")
+    n = alive(seconds); s = media()
+    note(f"In front again while playing: the emulator answered for {n} of {seconds} s" + ("" if GONE else f"; the song is at {s[1]} ms, state {s[0]}"))
+    if GONE: return
+    STEP = "the playing app in front again, reading the screen's own description"
+    xml = settle(); alive(6)
+    note("In front again: the screen's description was read" + (" and the emulator went on answering" if not GONE else "") + ": " + " / ".join(texts(xml))[:200])
+    if GONE: return
+    STEP = "the playing app in front again, taking a picture"
+    shot("8-back-in-the-app"); alive(6)
+    if not GONE: note("In front again: a picture was taken and the emulator went on answering")
+
+# Experiments (LOOK_SCENARIO, the test app only): the same player with one part switched off, to find which part an
+# emulator cannot take. Each plays in front for 45 s while the emulator is only asked whether it is there.
+#   full      nothing switched off
+#   nonp      the big player closed again right after the start (the small player at the bottom stays)
+#   webonly   the app's playback service is never told anything (the page plays alone, as in a browser)
+#   bare      as webonly, and the page's own "media session" is silenced too: only the audio element plays
+#   paused    the big player open, the song paused after two seconds
+#   ticker    no song at all: a small counter on the page changes four times a second
+NO_SERVICE = """(() => { const C = window.Capacitor, p = C.nativePromise.bind(C);
+  C.nativePromise = (plugin, method, o) => plugin === "MediaSession" ? Promise.resolve({}) : p(plugin, method, o); return "the playback service hears nothing"; })()"""
+NO_WEB_SESSION = """(() => { if (!("mediaSession" in navigator)) return "this web view has no media session of its own";
+  const quiet = { setActionHandler(){}, setPositionState(){}, setCameraActive(){}, setMicrophoneActive(){}, metadata: null, playbackState: "none" };
+  try { Object.defineProperty(navigator, "mediaSession", { value: quiet, configurable: true }); return "the page's own media session is silenced"; } catch (e) { return "could not silence it: " + e.message; } })()"""
+TICKER = """(() => { const d = document.createElement("div"); d.style.cssText = "position:fixed;left:8px;bottom:90px;z-index:99;background:#333;color:#fff;padding:4px 8px;border-radius:6px;font:14px sans-serif";
+  document.body.appendChild(d); let n = 0; setInterval(() => { d.textContent = "tick " + (++n); d.style.width = (60 + n % 40) + "px"; }, 250); return "a counter ticks four times a second"; })()"""
+STATE = r"""(() => { const a = document.querySelector("#audio"), t = document.querySelector("#npTitle");
+  return { at: Math.round(a.currentTime * 10) / 10, paused: a.paused, bigPlayer: document.body.classList.contains("np-open"), song: t ? t.textContent : "",
+           webSession: "mediaSession" in navigator, webView: (navigator.userAgent.match(/Chrome\/([\d.]+)/) || [])[1] }; })()"""
+def experiment():
+    global STEP
+    start(); time.sleep(13); settle()
+    play, xml = find_wait(r"^Stream$")
+    said_ = []
+    if SCEN in ("webonly", "bare"): said_.append(js(NO_SERVICE))
+    if SCEN == "bare": said_.append(js(NO_WEB_SESSION))
+    if SCEN == "ticker": said_.append(js(TICKER))
+    elif play: tap(play); time.sleep(2)
+    else: note("the Stream tab was not found by its label")
+    if SCEN == "nonp": said_.append(js("(() => { closeNP(false); return 'the big player is closed again'; })()"))
+    if SCEN == "paused": said_.append(js("(() => { document.querySelector('#audio').pause(); return 'the song is paused'; })()"))
+    before = js(STATE)
+    note(f"EXPERIMENT {SCEN}: {'; '.join(str(x) for x in said_ if x) or 'nothing switched off'}. At the start: {before}")
+    STEP = f"experiment {SCEN}: in front for 45 s, only asking the emulator whether it is there"
+    n = alive(45)
+    after_ = None if GONE else js(STATE, quiet=True); s = media(); svc = service()
+    note(f"EXPERIMENT {SCEN}: the emulator answered for {n} of 45 s. At the end: {after_}; Android's media session: state {s[0]}, {s[2]!r}; playback service there: {svc[0]}")
+    verdict(f"experiment {SCEN}: the emulator goes on answering for 45 s", n >= 45 and not GONE)
+    if GONE: return
+    STEP = f"experiment {SCEN}: reading the screen's own description"
+    xml = settle(); alive(6)
+    verdict(f"experiment {SCEN}: and after its screen was described", not GONE)
+    if GONE: return
+    STEP = f"experiment {SCEN}: taking a picture"
+    shot("x-" + SCEN); alive(6)
+    verdict(f"experiment {SCEN}: and after a picture was taken", not GONE)
+    if GONE: return
+    STEP = f"experiment {SCEN}: 30 s more in front"
+    n2 = alive(30); end = None if GONE else js(STATE, quiet=True)
+    note(f"EXPERIMENT {SCEN}: 30 s more: answered for {n2} s. At the end: {end}")
+    verdict(f"experiment {SCEN}: and for 30 s more", n2 >= 30 and not GONE)
+    sh("input keyevent 127")
+
 def log():
-    out = adb("logcat", "-d", "-v", "brief", timeout=60).decode("utf-8", "replace")
-    keep = [l for l in out.splitlines() if re.search(r"Capacitor|SpeechRecognition|MediaSession|AndroidRuntime|chromium.*(Uncaught|Error)|com\.canzify", l)]
-    crashed = [l for l in out.splitlines() if "FATAL EXCEPTION" in l or (re.search(r"AndroidRuntime", l) and "com.canzify" in l)]
-    script_errors = [l for l in out.splitlines() if re.search(r"chromium.*Uncaught", l)]
-    if out: open(os.path.join(OUT, f"{TAG}log.txt"), "w").write("\n".join(keep[-500:]))
-    verdict(C_LOG, bool(out) and not crashed and not script_errors, (crashed + script_errors)[0][:140] if (crashed or script_errors) else "")
+    # Read from the copy that was written while the phone ran, so it is there even when the emulator is not.
+    global LOGCAT
+    try:
+        if LOGCAT: LOGCAT.terminate(); LOGCAT.wait(timeout=10)
+    except Exception: pass
+    LOGCAT = None
+    try: lines = open(LIVE, encoding="utf-8", errors="replace").read().splitlines()
+    except Exception: lines = []
+    keep = [l for l in lines if re.search(r"Capacitor|SpeechRecognition|MediaSession|AndroidRuntime|chromium.*(Uncaught|Error)|com\.canzify|lowmemory|Watchdog|ANR in", l)]
+    # a crash counts when it is the app's own process: Android writes "Process: <the app>" under "FATAL EXCEPTION"
+    # (the tool that reads the screen, uiautomator, sometimes dies with one of its own: that is not the app)
+    crashed = []
+    for i, l in enumerate(lines):
+        if "FATAL EXCEPTION" in l and any("Process: " + APP.replace(".test", "") in x for x in lines[i:i + 6]): crashed.append(l.strip())
+        if "ANR in " + APP.replace(".test", "") in l: crashed.append(l.strip())
+    script_errors = [l.strip() for l in lines if re.search(r"chromium.*Uncaught", l)]
+    try:
+        open(os.path.join(OUT, f"{TAG}log.txt"), "w").write("\n".join(keep[-600:]))
+        open(os.path.join(OUT, f"{TAG}logcat-end.txt"), "w").write("\n".join(lines[-4000:]))
+    except Exception: pass
+    verdict(C_LOG, bool(lines) and not crashed and not script_errors, (crashed + script_errors)[0][-140:] if (crashed or script_errors) else f"{len(lines)} lines read", anyway=True)
 
 def film_last():
     # Only where the film was not made during the music: 20 s of the app playing, tried when all else is saved.
@@ -359,16 +520,31 @@ def film_last():
     film_end(rec, 20)
     sh("input keyevent 127")
 
+LOGCAT = None
+def listen():
+    """From here on the phone's log is copied to this machine as it is written."""
+    global LOGCAT
+    try: LOGCAT = subprocess.Popen(["adb", "logcat", "-v", "threadtime"], stdout=open(LIVE, "wb"), stderr=subprocess.DEVNULL)
+    except Exception as e: note("(the phone's log could not be followed: " + str(e)[:80] + ")")
+
+threading.Thread(target=watch_machine, daemon=True).start()
 step("reading what the emulator is", about)
 step("installing the app", installing, [C_INSTALL])
-step("opening the app on its home page", home, [C_HOME, C_NAME, C_NOSHOP])
-step("the microphone in the search field", microphone, [C_MIC])
-step("Android's Back button", back_key, [C_BACKKEY])
-step("the home page in dark mode", dark, [C_DARK])
-if TABLET: step("turning the tablet sideways", sideways, [C_SIDE])
-step("playing a song", playback, [C_PLAY, C_SERVICE, C_BACK, C_KEYS])
-step("reading the phone's log", log, [C_LOG])
-step("filming the screen (tried last on the newer Android)", film_last)
+listen()
+if SCEN:
+    step("opening the app on its home page", home, [C_HOME, C_NAME, C_NOSHOP])
+    step(f"experiment {SCEN}", experiment)
+    step("reading the phone's log", log, [C_LOG], anyway=True)
+else:
+    step("opening the app on its home page", home, [C_HOME, C_NAME, C_NOSHOP])
+    step("the microphone in the search field", microphone, [C_MIC])
+    step("Android's Back button", back_key, [C_BACKKEY])
+    step("the home page in dark mode", dark, [C_DARK])
+    if TABLET: step("turning the tablet sideways", sideways, [C_SIDE])
+    step("playing a song", playback, [C_PLAY, C_SERVICE, C_BACK, C_KEYS])
+    if not GONE: step("filming the screen (tried last on the newer Android)", film_last)
+    step("reading the phone's log", log, [C_LOG], anyway=True)
+save()
 
 bad = [v for v in verdicts if not v.startswith("OK")]
 print(f"\n{len(verdicts) - len(bad)} of {len(verdicts)} checks OK" + (f"; the emulator stopped answering during: {GONE}" if GONE else ""), flush=True)
