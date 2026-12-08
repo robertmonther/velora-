@@ -22,7 +22,7 @@ SONG = "rm-0006"
 IPHONE = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1"
 IPAD = "Mozilla/5.0 (iPad; CPU OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1"
 # name, width, height, touch, user agent ("" = the engine's own, a Mac)
-SIZES = [("iphone-small", 375, 667, True, IPHONE), ("iphone-large", 430, 932, True, IPHONE), ("iphone-sideways", 932, 430, True, IPHONE),
+SIZES = [("iphone-small", 375, 667, True, IPHONE), ("iphone", 390, 844, True, IPHONE), ("iphone-large", 430, 932, True, IPHONE), ("iphone-sideways", 932, 430, True, IPHONE),
          ("ipad-upright", 820, 1180, True, IPAD), ("ipad-sideways", 1180, 820, True, IPAD), ("mac", 1440, 900, False, "")]
 results = []
 
@@ -58,7 +58,7 @@ def sheets():
     """A few sheets of small pictures, so the whole look fits in a handful of files."""
     try: from PIL import Image, ImageDraw
     except Exception: return
-    groups = {"sheet-iphone": ["iphone-small", "iphone-large"], "sheet-iphone-sideways-and-ipad-upright": ["iphone-sideways", "ipad-upright"], "sheet-ipad-sideways-and-mac": ["ipad-sideways", "mac"]}
+    groups = {"sheet-iphone": ["iphone-small", "iphone", "iphone-large"], "sheet-iphone-sideways-and-ipad-upright": ["iphone-sideways", "ipad-upright"], "sheet-ipad-sideways-and-mac": ["ipad-sideways", "mac"]}
     for name, sizes in groups.items():
         ims = []
         for s in sizes:
@@ -102,7 +102,14 @@ async def main():
                 try:
                     await pg.goto(HOME + path); await pg.wait_for_selector(wait, timeout=20000); await pg.wait_for_timeout(700)
                     over = await pg.evaluate("document.documentElement.scrollWidth - window.innerWidth")
-                    if over > 1: wide.append(f"{view} +{over}px")
+                    if over > 1:
+                        # which things stick out: those past the right edge that no box around them cuts off
+                        who = await pg.evaluate("""() => { const vw = document.documentElement.clientWidth, out = [];
+                            for (const e of document.querySelectorAll('body *')) { const r = e.getBoundingClientRect(); if (!(r.width > 0 && r.right > vw + 1)) continue;
+                              let p = e.parentElement, cut = false; while (p && p !== document.body) { if (/(auto|scroll|hidden|clip)/.test(getComputedStyle(p).overflowX)) { cut = true; break; } p = p.parentElement; }
+                              if (!cut) out.push(e.tagName.toLowerCase() + '.' + String(e.className && e.className.baseVal !== undefined ? e.className.baseVal : e.className).slice(0, 40) + ' right=' + Math.round(r.right) + ' width=' + Math.round(r.width) + ' pos=' + getComputedStyle(e).position + ' "' + (e.textContent || '').trim().slice(0, 28) + '"'); }
+                            return out.slice(0, 8); }""")
+                        wide.append(f"{view} +{over}px: " + " ; ".join(who))
                     await pg.screenshot(path=os.path.join(SHOTS, f"{name}-{view}.png")); return True
                 except Exception as e:
                     problems.append(f"{view}: {str(e)[:120]}"); return False
