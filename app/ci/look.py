@@ -41,6 +41,7 @@ os.makedirs(OUT, exist_ok=True)
 LIVE = os.path.join(tempfile.gettempdir(), f"{TAG}logcat-live.txt")     # the phone's whole log; only its end is kept
 
 GONE = ""                                                # the step during which the emulator stopped answering
+COLLECTING = False                                       # the stuck watcher is writing down the emulator's threads
 STEP = "the start"
 notes, verdicts, said = [], [], set()
 
@@ -96,12 +97,37 @@ def watch_machine():
             try: f.write(f"({str(e)[:80]})\n"); f.flush()
             except Exception: pass
         time.sleep(3)
+def stuck_watch():
+    """(LOOK_STUCK=1) Asks the emulator on its own every few seconds. The moment it stops answering while its process
+    is still there, what each of its threads is doing is written down, once: <prefix>stuck-threads.txt.
+    (An emulator that hangs is ended by its own watchdog some 45 s later, so this has to be quick.)"""
+    global COLLECTING
+    misses = 0
+    while True:
+        time.sleep(4)
+        pid = emulator_pid()
+        if not pid: return
+        try: ok = b"here" in subprocess.run(["adb", "shell", "echo", "here"], capture_output=True, timeout=8).stdout
+        except Exception: ok = False
+        misses = 0 if ok else misses + 1
+        if misses < 2: continue
+        COLLECTING = True
+        t = time.strftime("%H:%M:%S")
+        out = [f"{t}: no answer from the emulator twice in a row during: {STEP}. Its process ({pid}) is still there.", "",
+               "== its threads, busiest first", run_here(f"top -H -b -n 1 -p {pid} | head -n 40", 20),
+               "== where each thread stands (gdb)", run_here(f"sudo -n timeout 45 gdb -q -batch -iex 'set debuginfod enabled off' -iex 'set pagination off' -p {pid} -ex 'thread apply all bt 14' 2>&1 | tail -n 2500", 60)]
+        try: open(os.path.join(OUT, f"{TAG}stuck-threads.txt"), "w").write("\n".join(out))
+        except Exception: pass
+        print(f"(the emulator's threads at the moment it was stuck are in {TAG}stuck-threads.txt)", flush=True)
+        COLLECTING = False
+        return
 def after():
     """The emulator stopped answering: write down what this machine knows about it."""
     pid = emulator_pid()
     out = [f"The emulator stopped answering during: {GONE}", f"Its process is {'still there (pid ' + str(pid) + '): stuck, not crashed' if pid else 'gone: it crashed or was killed'}", ""]
     out += ["== processes", run_here("ps -eo pid,stat,rss,pcpu,etime,comm --sort=-rss | head -n 12"), "== memory", run_here("free -m")]
     if pid: out += ["== the emulator's busiest threads", run_here(f"top -H -b -n 1 -p {pid} | head -n 30")]
+    out += ["== the emulator's own crash reports (it writes one when it ends itself)", run_here("ls -laR /tmp/android-runner 2>/dev/null | head -n 40")]
     out += ["== this machine's kernel log, the end (a killed or crashed process is named here)", run_here("sudo -n dmesg -T 2>/dev/null | tail -n 60 || dmesg | tail -n 60")]
     try: open(os.path.join(OUT, f"{TAG}after.txt"), "w").write("\n".join(out))
     except Exception: pass
@@ -434,55 +460,56 @@ def front(seconds=40):
     shot("8-back-in-the-app"); alive(6)
     if not GONE: note("In front again: a picture was taken and the emulator went on answering")
 
-# Experiments (LOOK_SCENARIO, the test app only): the same player with one part switched off, to find which part an
-# emulator cannot take. Each plays in front for 45 s while the emulator is only asked whether it is there.
-#   full      nothing switched off
-#   nonp      the big player closed again right after the start (the small player at the bottom stays)
-#   webonly   the app's playback service is never told anything (the page plays alone, as in a browser)
-#   bare      as webonly, and the page's own "media session" is silenced too: only the audio element plays
-#   paused    the big player open, the song paused after two seconds
-#   ticker    no song at all: a small counter on the page changes four times a second
+# Experiments (LOOK_SCENARIO, the test app only, which a script can reach from outside): the player with one part
+# switched off, or something else in its place, to find what an emulator cannot take. Each stays in front for some
+# three minutes: 45 s in which the emulator is only asked whether it is there, six rounds of "describe the screen"
+# and "take a picture", and 30 s more.
+#   full      the song plays as it does for a listener (nothing switched off)
+#   bare      the app's playback service is never told anything: the page's audio element plays alone, as in a browser
+#   tone      no song, no download, no player: the page plays a plain test tone
+#   ticker    no sound at all: a small counter on the page changes four times a second
 NO_SERVICE = """(() => { const C = window.Capacitor, p = C.nativePromise.bind(C);
   C.nativePromise = (plugin, method, o) => plugin === "MediaSession" ? Promise.resolve({}) : p(plugin, method, o); return "the playback service hears nothing"; })()"""
-NO_WEB_SESSION = """(() => { if (!("mediaSession" in navigator)) return "this web view has no media session of its own";
-  const quiet = { setActionHandler(){}, setPositionState(){}, setCameraActive(){}, setMicrophoneActive(){}, metadata: null, playbackState: "none" };
-  try { Object.defineProperty(navigator, "mediaSession", { value: quiet, configurable: true }); return "the page's own media session is silenced"; } catch (e) { return "could not silence it: " + e.message; } })()"""
+TONE = """(() => { const c = new (window.AudioContext || window.webkitAudioContext)(), o = c.createOscillator(), g = c.createGain();
+  g.gain.value = 0.05; o.frequency.value = 330; o.connect(g); g.connect(c.destination); o.start(); window.__tone = c;
+  return "a plain test tone plays (" + c.state + ")"; })()"""
 TICKER = """(() => { const d = document.createElement("div"); d.style.cssText = "position:fixed;left:8px;bottom:90px;z-index:99;background:#333;color:#fff;padding:4px 8px;border-radius:6px;font:14px sans-serif";
   document.body.appendChild(d); let n = 0; setInterval(() => { d.textContent = "tick " + (++n); d.style.width = (60 + n % 40) + "px"; }, 250); return "a counter ticks four times a second"; })()"""
-STATE = r"""(() => { const a = document.querySelector("#audio"), t = document.querySelector("#npTitle");
+STATE = r"""(() => { const a = document.querySelector("#audio"), t = document.querySelector("#npTitle"), c = window.__tone;
   return { at: Math.round(a.currentTime * 10) / 10, paused: a.paused, bigPlayer: document.body.classList.contains("np-open"), song: t ? t.textContent : "",
-           webSession: "mediaSession" in navigator, webView: (navigator.userAgent.match(/Chrome\/([\d.]+)/) || [])[1] }; })()"""
+           tone: c ? c.state + " " + Math.round(c.currentTime) + " s" : "", webView: (navigator.userAgent.match(/Chrome\/([\d.]+)/) || [])[1] }; })()"""
 def experiment():
     global STEP
     start(); time.sleep(13); settle()
     play, xml = find_wait(r"^Stream$")
-    said_ = []
-    if SCEN in ("webonly", "bare"): said_.append(js(NO_SERVICE))
-    if SCEN == "bare": said_.append(js(NO_WEB_SESSION))
-    if SCEN == "ticker": said_.append(js(TICKER))
+    did = []
+    if SCEN == "bare": did.append(js(NO_SERVICE))
+    if SCEN == "tone": did.append(js(TONE))
+    elif SCEN == "ticker": did.append(js(TICKER))
     elif play: tap(play); time.sleep(2)
     else: note("the Stream tab was not found by its label")
-    if SCEN == "nonp": said_.append(js("(() => { closeNP(false); return 'the big player is closed again'; })()"))
-    if SCEN == "paused": said_.append(js("(() => { document.querySelector('#audio').pause(); return 'the song is paused'; })()"))
-    before = js(STATE)
-    note(f"EXPERIMENT {SCEN}: {'; '.join(str(x) for x in said_ if x) or 'nothing switched off'}. At the start: {before}")
+    note(f"EXPERIMENT {SCEN}: {'; '.join(str(x) for x in did if x) or 'nothing switched off'}. At the start: {js(STATE)}")
     STEP = f"experiment {SCEN}: in front for 45 s, only asking the emulator whether it is there"
     n = alive(45)
-    after_ = None if GONE else js(STATE, quiet=True); s = media(); svc = service()
-    note(f"EXPERIMENT {SCEN}: the emulator answered for {n} of 45 s. At the end: {after_}; Android's media session: state {s[0]}, {s[2]!r}; playback service there: {svc[0]}")
+    now = None if GONE else js(STATE, quiet=True); s = media(); svc = service()
+    note(f"EXPERIMENT {SCEN}: the emulator answered for {n} of 45 s. Then: {now}; Android's media session: state {s[0]}, {s[2]!r}; playback service there: {svc[0]}")
     verdict(f"experiment {SCEN}: the emulator goes on answering for 45 s", n >= 45 and not GONE)
-    if GONE: return
-    STEP = f"experiment {SCEN}: reading the screen's own description"
-    xml = settle(); alive(6)
-    verdict(f"experiment {SCEN}: and after its screen was described", not GONE)
-    if GONE: return
-    STEP = f"experiment {SCEN}: taking a picture"
-    shot("x-" + SCEN); alive(6)
-    verdict(f"experiment {SCEN}: and after a picture was taken", not GONE)
-    if GONE: return
-    STEP = f"experiment {SCEN}: 30 s more in front"
-    n2 = alive(30); end = None if GONE else js(STATE, quiet=True)
-    note(f"EXPERIMENT {SCEN}: 30 s more: answered for {n2} s. At the end: {end}")
+    rounds = 0
+    for i in range(6):
+        if GONE: break
+        STEP = f"experiment {SCEN}: round {i + 1} of 6, reading the screen's own description"
+        settle()
+        if GONE: break
+        STEP = f"experiment {SCEN}: round {i + 1} of 6, taking a picture"
+        shot("x-" + SCEN); alive(6)
+        if not GONE: rounds += 1
+    note(f"EXPERIMENT {SCEN}: rounds of screen description and picture it went through: {rounds} of 6" + ("" if GONE else f". Then: {js(STATE, quiet=True)}"))
+    verdict(f"experiment {SCEN}: and through six rounds of screen descriptions and pictures", rounds == 6 and not GONE)
+    n2 = 0
+    if not GONE:
+        STEP = f"experiment {SCEN}: 30 s more in front"
+        n2 = alive(30); end = None if GONE else js(STATE, quiet=True)
+        note(f"EXPERIMENT {SCEN}: 30 s more: answered for {n2} s. At the end: {end}")
     verdict(f"experiment {SCEN}: and for 30 s more", n2 >= 30 and not GONE)
     sh("input keyevent 127")
 
@@ -528,6 +555,8 @@ def listen():
     except Exception as e: note("(the phone's log could not be followed: " + str(e)[:80] + ")")
 
 threading.Thread(target=watch_machine, daemon=True).start()
+WATCH = threading.Thread(target=stuck_watch, daemon=True) if os.environ.get("LOOK_STUCK") else None
+if WATCH: WATCH.start()
 step("reading what the emulator is", about)
 step("installing the app", installing, [C_INSTALL])
 listen()
@@ -544,6 +573,7 @@ else:
     step("playing a song", playback, [C_PLAY, C_SERVICE, C_BACK, C_KEYS])
     if not GONE: step("filming the screen (tried last on the newer Android)", film_last)
     step("reading the phone's log", log, [C_LOG], anyway=True)
+if WATCH and COLLECTING: WATCH.join(90)                  # let it finish writing before this script ends
 save()
 
 bad = [v for v in verdicts if not v.startswith("OK")]

@@ -110,24 +110,26 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          # One line per emulator. "emu": extra emulator options. "gpu": how the emulator draws. "scen": an experiment
-          # instead of the usual look (app/ci/look.py, experiment()), on the test app, which can be reached from outside.
-          # Why so many Android 16 lines: its emulator stopped answering in every run of 3 Dec 2026, some seconds after a
-          # song started with the app in front (the Android 14 one plays the same builds; in the background the Android 16
-          # one played on). The lines marked "x-" switch one part of the player off each, to find the part it cannot take.
-          - { name: a34-test,     api: 34, target: google_apis, profile: pixel_6,      file: canzify-android-test.apk, app: com.canzify.app.test, tablet: "",  gpu: swiftshader_indirect, emu: "-noaudio",              scen: "" }
-          - { name: a34-store,    api: 34, target: google_apis, profile: pixel_6,      file: canzify-store-check.apk,  app: com.canzify.app,      tablet: "",  gpu: swiftshader_indirect, emu: "-noaudio",              scen: "" }
-          - { name: a35-store,    api: 35, target: google_apis, profile: pixel_6,      file: canzify-store-check.apk,  app: com.canzify.app,      tablet: "",  gpu: swiftshader_indirect, emu: "-noaudio",              scen: "" }
-          - { name: a36-store,    api: 36, target: google_apis, profile: pixel_6,      file: canzify-store-check.apk,  app: com.canzify.app,      tablet: "",  gpu: swiftshader_indirect, emu: "-noaudio -show-kernel", scen: "" }
-          - { name: a36-tablet,   api: 36, target: google_apis, profile: pixel_tablet, file: canzify-store-check.apk,  app: com.canzify.app,      tablet: "1", gpu: swiftshader_indirect, emu: "-noaudio",              scen: "" }
-          - { name: a36-swangle,  api: 36, target: google_apis, profile: pixel_6,      file: canzify-store-check.apk,  app: com.canzify.app,      tablet: "",  gpu: swangle_indirect,     emu: "-noaudio",              scen: "" }
-          - { name: a36-play,     api: 36, target: google_apis_playstore, profile: pixel_6, file: canzify-store-check.apk, app: com.canzify.app,  tablet: "",  gpu: swiftshader_indirect, emu: "-noaudio",              scen: "" }
-          - { name: a36-x-full,   api: 36, target: google_apis, profile: pixel_6,      file: canzify-android-test.apk, app: com.canzify.app.test, tablet: "",  gpu: swiftshader_indirect, emu: "-noaudio",              scen: full }
-          - { name: a36-x-nonp,   api: 36, target: google_apis, profile: pixel_6,      file: canzify-android-test.apk, app: com.canzify.app.test, tablet: "",  gpu: swiftshader_indirect, emu: "-noaudio",              scen: nonp }
-          - { name: a36-x-webonly, api: 36, target: google_apis, profile: pixel_6,     file: canzify-android-test.apk, app: com.canzify.app.test, tablet: "",  gpu: swiftshader_indirect, emu: "-noaudio",              scen: webonly }
-          - { name: a36-x-bare,   api: 36, target: google_apis, profile: pixel_6,      file: canzify-android-test.apk, app: com.canzify.app.test, tablet: "",  gpu: swiftshader_indirect, emu: "-noaudio",              scen: bare }
-          - { name: a36-x-paused, api: 36, target: google_apis, profile: pixel_6,      file: canzify-android-test.apk, app: com.canzify.app.test, tablet: "",  gpu: swiftshader_indirect, emu: "-noaudio",              scen: paused }
-          - { name: a36-x-ticker, api: 36, target: google_apis, profile: pixel_6,      file: canzify-android-test.apk, app: com.canzify.app.test, tablet: "",  gpu: swiftshader_indirect, emu: "-noaudio",              scen: ticker }
+          # One line per emulator. "gpu": how the emulator draws. "scen": an experiment instead of the usual look
+          # (app/ci/look.py, experiment()), on the test app, which a script can reach from outside. "stuck": write down
+          # what the emulator's threads are doing the moment it stops answering.
+          # 8 Dec 2026: with the drawing mode this action uses by itself (swiftshader_indirect) the Android 15 and 16
+          # emulators stopped answering in 9 runs of 9 while a song played; with swangle_indirect the Android 16 one went
+          # through every check. This round asks the same of more emulators, and what the old mode cannot take ("old-").
+          - { name: a34-test,       api: 34, target: google_apis, profile: pixel_6,      file: canzify-android-test.apk, app: com.canzify.app.test, tablet: "",  gpu: swiftshader_indirect, scen: "",     stuck: "" }
+          - { name: a34-store,      api: 34, target: google_apis, profile: pixel_6,      file: canzify-store-check.apk,  app: com.canzify.app,      tablet: "",  gpu: swiftshader_indirect, scen: "",     stuck: "" }
+          - { name: a34-swangle,    api: 34, target: google_apis, profile: pixel_6,      file: canzify-store-check.apk,  app: com.canzify.app,      tablet: "",  gpu: swangle_indirect,     scen: "",     stuck: "" }
+          - { name: a35-store,      api: 35, target: google_apis, profile: pixel_6,      file: canzify-store-check.apk,  app: com.canzify.app,      tablet: "",  gpu: swangle_indirect,     scen: "",     stuck: "" }
+          - { name: a36-store,      api: 36, target: google_apis, profile: pixel_6,      file: canzify-store-check.apk,  app: com.canzify.app,      tablet: "",  gpu: swangle_indirect,     scen: "",     stuck: "" }
+          - { name: a36-tablet,     api: 36, target: google_apis, profile: pixel_tablet, file: canzify-store-check.apk,  app: com.canzify.app,      tablet: "1", gpu: swangle_indirect,     scen: "",     stuck: "" }
+          - { name: a36-play,       api: 36, target: google_apis_playstore, profile: pixel_6, file: canzify-store-check.apk, app: com.canzify.app,  tablet: "",  gpu: swangle_indirect,     scen: "",     stuck: "" }
+          - { name: a36-test,       api: 36, target: google_apis, profile: pixel_6,      file: canzify-android-test.apk, app: com.canzify.app.test, tablet: "",  gpu: swangle_indirect,     scen: "",     stuck: "" }
+          - { name: a36-x-full,     api: 36, target: google_apis, profile: pixel_6,      file: canzify-android-test.apk, app: com.canzify.app.test, tablet: "",  gpu: swangle_indirect,     scen: full,   stuck: "" }
+          - { name: a36-x-full-b,   api: 36, target: google_apis, profile: pixel_6,      file: canzify-android-test.apk, app: com.canzify.app.test, tablet: "",  gpu: swangle_indirect,     scen: full,   stuck: "" }
+          - { name: a35-x-full,     api: 35, target: google_apis, profile: pixel_6,      file: canzify-android-test.apk, app: com.canzify.app.test, tablet: "",  gpu: swangle_indirect,     scen: full,   stuck: "" }
+          - { name: a36-old-full,   api: 36, target: google_apis, profile: pixel_6,      file: canzify-android-test.apk, app: com.canzify.app.test, tablet: "",  gpu: swiftshader_indirect, scen: full,   stuck: "1" }
+          - { name: a36-old-tone,   api: 36, target: google_apis, profile: pixel_6,      file: canzify-android-test.apk, app: com.canzify.app.test, tablet: "",  gpu: swiftshader_indirect, scen: tone,   stuck: "1" }
+          - { name: a36-old-ticker, api: 36, target: google_apis, profile: pixel_6,      file: canzify-android-test.apk, app: com.canzify.app.test, tablet: "",  gpu: swiftshader_indirect, scen: ticker, stuck: "1" }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -140,11 +142,15 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
+      - name: A debugger, to see where a stuck emulator stands
+        if: matrix.stuck
+        run: sudo apt-get install -y gdb > /dev/null 2>&1 || (sudo apt-get update > /dev/null 2>&1 && sudo apt-get install -y gdb > /dev/null 2>&1) || echo "no gdb"
       - uses: reactivecircus/android-emulator-runner@v2
         env:
           APP_ID: ${{ matrix.app }}
           LOOK_TABLET: ${{ matrix.tablet }}
           LOOK_SCENARIO: ${{ matrix.scen }}
+          LOOK_STUCK: ${{ matrix.stuck }}
         with:
           api-level: ${{ matrix.api }}
           target: ${{ matrix.target }}
@@ -153,7 +159,7 @@ jobs:
           cores: 3
           ram-size: 4096M
           disable-animations: true
-          emulator-options: -no-snapshot-save -no-window -gpu ${{ matrix.gpu }} -no-boot-anim ${{ matrix.emu }}
+          emulator-options: -no-snapshot-save -no-window -gpu ${{ matrix.gpu }} -no-boot-anim -noaudio
           script: python3 app/ci/look.py look apk/${{ matrix.file }} look-${{ matrix.name }}- previous/${{ matrix.file }}
       - uses: actions/upload-artifact@v4
         if: always()
