@@ -3,14 +3,14 @@
    The same texts are written out as plain web pages when the site is built (scripts/build_site.py:
    /privacy/, /terms/, /support/, /delete-account/, ...), because the app stores ask for real web addresses.
 
-   IMPORTANT: written by Claude, who is not a lawyer (first on 11 Nov 2026; for the free launch on 3 Dec 2026).
+   IMPORTANT: written by Claude, who is not a lawyer (first on 11 Nov 2026; for the free launch on 3 Dec 2026; one sentence about the sign-in kept on the device, 8 Dec 2026).
    They follow Dutch and EU rules as far as we could check and say what the code really does. A lawyer has not
    read them yet: that is an open point in docs/LEGAL.md, and it must happen before the site sells anything.
    Business details come from config.js (business); prices from config.js (prices).
    When the terms of use or the privacy policy change in a way that matters: raise termsVersion in config.js. */
 (function (root) {
   "use strict";
-  const DATE = "3 December 2026";
+  const DATE = "8 December 2026";
   // [address, title, one line, belongs to the shop]
   const ALL = [
     ["/support", "Help and contact", "Questions, problems, and how to reach us.", false],
@@ -81,7 +81,7 @@
         ["3. What we keep, and why", [[
           "Without an account: nothing about you on our side. Your device remembers, for you only: the songs you played recently, your settings (explicit songs, voice), the songs you hid" + (sales ? ", the numbers of licenses bought on it" : "") + ", and, in the app, whether our own server answered the last time. You can clear this in Settings; removing the app or clearing the browser removes it too. This is stored on your device, not in cookies, and none of it needs your consent because the site cannot work without it.",
           "When you open the site or the app: the computers that deliver the pages and the songs see your IP address and what kind of device asks, as every website does. This is needed to deliver them and to keep the service safe (our legitimate interest). They keep technical logs for a short time.",
-          "Account: your email address, your name, a protected form of your password (we cannot read it), the time you agreed to these terms and which version, and your choice about news by email. Needed to run your account (contract). News is sent only with your consent, which you can take back in your account at any time.",
+          "Account: your email address, your name, a protected form of your password (we cannot read it), the time you agreed to these terms and which version, and your choice about news by email. Needed to run your account (contract). News is sent only with your consent, which you can take back in your account at any time. While you are signed in, your device keeps your sign-in, so that you do not have to enter it again; signing out removes it.",
           "A break: if you pause your account we keep the date until which it rests.",
           "Reports about songs: the song, what you chose and wrote, your email address if you give it, your account if you are signed in, and a scrambled form of your IP address, kept for 30 days, that only lets us stop floods of reports. Needed to deal with the report (our legitimate interest and legal duties for hosted content).",
           "Messages you send us: to answer you.",

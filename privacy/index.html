@@ -26,8 +26,10 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="preload" href="/assets/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" type="image/png" sizes="192x192" href="/assets/icons/icon-192.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%235b7a99'/%3E%3Cstop offset='.5' stop-color='%23e0a9b0'/%3E%3Cstop offset='1' stop-color='%23b0524a'/%3E%3C/linearGradient%3E%3C/defs%3E%3Ccircle cx='16' cy='16' r='14' fill='url(%23g)'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="/styles.css?v=20261203a">
+<link rel="stylesheet" href="/styles.css?v=20261208a">
 </head>
 <body>
 <svg class="sprite" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
@@ -63,12 +65,11 @@
 </svg>
 
 <a class="skip" href="#main">Skip to content</a>
-<div class="demo-banner" role="note" hidden>Prototype preview. Prices and channel links are examples. Checkout is a demo and charges nothing.</div>
 <header class="topbar">
   <button class="icon-btn menu-btn" id="menuBtn" type="button" aria-label="Menu" aria-haspopup="dialog" aria-expanded="false"><svg><use href="#i-menu"/></svg></button>
   <a class="brand" href="#/" aria-label="Canzify home"><span class="logo-dot"></span>Canzify</a>
   <nav class="topnav" aria-label="Main">
-    <a href="#/">Home</a><a href="#/search">Browse</a><button type="button" class="navlink" data-stream>Stream</button><a href="#/radio">Radio</a><a href="#/videos">Videos</a><a href="#/pricing" data-shop hidden>Pricing</a><a href="#/verify" data-shop hidden>Verify a license</a>
+    <a href="#/">Home</a><a href="#/search">Browse</a><button type="button" class="navlink" data-stream>Stream</button><a href="#/radio">Radio</a><a href="#/videos">Videos</a>
   </nav>
   <div class="search"><label for="q" class="sr">Search songs</label><input id="q" type="search" autocomplete="off" placeholder="Search songs, artists, genres"><button type="button" class="search-mic" data-voice aria-label="Search by voice"><svg><use href="#i-mic"/></svg></button></div>
   <div class="top-actions">
@@ -77,13 +78,13 @@
     <a class="icon-btn search-btn" href="#/search?focus=search" aria-label="Search songs"><svg><use href="#i-search"/></svg></a>
   </div>
 </header>
-<main id="main" tabindex="-1"><noscript><article class="legal"><h1 class="pagetitle">Privacy policy</h1><p class="legalnote" role="note">Last updated: 3 December 2026.</p>
-        <section><h2>1. Who is responsible</h2><p>Robert Monther, the Netherlands. Contact: support@canzify.com.</p></section><section><h2>2. In short</h2><ul><li>Listening needs no account, and we do not track you.</li><li>No advertising, no analytics, no tracking cookies, no selling of data.</li><li>We keep only what an account or a report needs.</li><li>We do not use anything about you to train AI.</li></ul></section><section><h2>3. What we keep, and why</h2><ul><li>Without an account: nothing about you on our side. Your device remembers, for you only: the songs you played recently, your settings (explicit songs, voice), the songs you hid, and, in the app, whether our own server answered the last time. You can clear this in Settings; removing the app or clearing the browser removes it too. This is stored on your device, not in cookies, and none of it needs your consent because the site cannot work without it.</li><li>When you open the site or the app: the computers that deliver the pages and the songs see your IP address and what kind of device asks, as every website does. This is needed to deliver them and to keep the service safe (our legitimate interest). They keep technical logs for a short time.</li><li>Account: your email address, your name, a protected form of your password (we cannot read it), the time you agreed to these terms and which version, and your choice about news by email. Needed to run your account (contract). News is sent only with your consent, which you can take back in your account at any time.</li><li>A break: if you pause your account we keep the date until which it rests.</li><li>Reports about songs: the song, what you chose and wrote, your email address if you give it, your account if you are signed in, and a scrambled form of your IP address, kept for 30 days, that only lets us stop floods of reports. Needed to deal with the report (our legitimate interest and legal duties for hosted content).</li><li>Messages you send us: to answer you.</li><li>Voice: when you tap a microphone, your browser or your phone turns your speech into text with its own speech service (for example Google&#39;s or Apple&#39;s, under that company&#39;s terms). Canzify receives only the text, uses it to find the song, and does not store it or send it anywhere. Nothing is recorded, and the microphone is only on while the listening window is open.</li><li>Uploads (approved accounts only): the song, cover, lyrics, credits, and the ownership record with the uploader&#39;s name, the time and file fingerprints. Needed to publish the song and to keep the record (contract and our legitimate interest in proof of origin).</li></ul></section><section><h2>4. Who helps us</h2><ul><li>Supabase (Supabase Inc.): accounts, database and uploaded files, stored in the European Union (Frankfurt).</li><li>Hostinger: our web host. It delivers the pages, the songs and the covers, and carries our email.</li><li>jsDelivr: a public content network. Only when our own server cannot be reached, the app loads the songs and covers from there instead; it then sees your IP address.</li><li>Google Play (and, later, Apple&#39;s App Store), if you install the app from there: they handle the download under their own terms.</li></ul><p>They work on our instructions and under contract. Where one of them is based outside the European Union, the transfer is covered by the European Commission&#39;s standard contract clauses. We do not give your data to anyone else, unless the law makes us.</p></section><section><h2>5. How long</h2><ul><li>Account data: until you delete your account. Deleting is immediate.</li><li>Reports: up to two years after we dealt with them; the scrambled IP address for 30 days.</li><li>Messages to us: two years.</li><li>Ownership records of uploaded songs: as long as the song has been published, and after, as proof.</li></ul></section><section><h2>6. Your rights</h2><p>You can ask what we hold about you, have it corrected or deleted, limit or object to its use, take back a consent, and get a copy to take elsewhere. Write to us; we answer within a month. You can also complain to the Dutch data protection authority (Autoriteit Persoonsgegevens) or the authority in your country.</p><p><a href="/delete-account/">How to delete your account and your data</a></p></section><section><h2>7. Age</h2><p>Accounts are for people of 16 and older. We do not knowingly keep data about children. If you think a child gave us data, write to us and we delete it.</p></section><section><h2>8. AI, profiling and selling</h2><p>We do not use your data to train AI systems, we do not build profiles, no decision about you is made by a machine, and we do not sell or rent data.</p></section><section><h2>9. Changes</h2><p>When this policy changes in a way that matters we change the date above and tell account holders by email.</p></section></article><nav aria-label="Rules and help"><ul><li><a href="/support/">Help and contact</a></li><li><a href="/terms/">Terms of use</a></li><li><a href="/privacy/">Privacy policy</a></li><li><a href="/delete-account/">Delete your account</a></li><li><a href="/content/">Content rules, AI and reports</a></li><li><a href="/imprint/">Who we are</a></li><li><a href="/">Canzify: the songs</a></li></ul></nav></noscript></main>
+<main id="main" tabindex="-1"><div class="plain"><article class="legal"><h1 class="pagetitle">Privacy policy</h1><p class="legalnote" role="note">Last updated: 8 December 2026.</p>
+        <section><h2>1. Who is responsible</h2><p>Robert Monther, the Netherlands. Contact: support@canzify.com.</p></section><section><h2>2. In short</h2><ul><li>Listening needs no account, and we do not track you.</li><li>No advertising, no analytics, no tracking cookies, no selling of data.</li><li>We keep only what an account or a report needs.</li><li>We do not use anything about you to train AI.</li></ul></section><section><h2>3. What we keep, and why</h2><ul><li>Without an account: nothing about you on our side. Your device remembers, for you only: the songs you played recently, your settings (explicit songs, voice), the songs you hid, and, in the app, whether our own server answered the last time. You can clear this in Settings; removing the app or clearing the browser removes it too. This is stored on your device, not in cookies, and none of it needs your consent because the site cannot work without it.</li><li>When you open the site or the app: the computers that deliver the pages and the songs see your IP address and what kind of device asks, as every website does. This is needed to deliver them and to keep the service safe (our legitimate interest). They keep technical logs for a short time.</li><li>Account: your email address, your name, a protected form of your password (we cannot read it), the time you agreed to these terms and which version, and your choice about news by email. Needed to run your account (contract). News is sent only with your consent, which you can take back in your account at any time. While you are signed in, your device keeps your sign-in, so that you do not have to enter it again; signing out removes it.</li><li>A break: if you pause your account we keep the date until which it rests.</li><li>Reports about songs: the song, what you chose and wrote, your email address if you give it, your account if you are signed in, and a scrambled form of your IP address, kept for 30 days, that only lets us stop floods of reports. Needed to deal with the report (our legitimate interest and legal duties for hosted content).</li><li>Messages you send us: to answer you.</li><li>Voice: when you tap a microphone, your browser or your phone turns your speech into text with its own speech service (for example Google&#39;s or Apple&#39;s, under that company&#39;s terms). Canzify receives only the text, uses it to find the song, and does not store it or send it anywhere. Nothing is recorded, and the microphone is only on while the listening window is open.</li><li>Uploads (approved accounts only): the song, cover, lyrics, credits, and the ownership record with the uploader&#39;s name, the time and file fingerprints. Needed to publish the song and to keep the record (contract and our legitimate interest in proof of origin).</li></ul></section><section><h2>4. Who helps us</h2><ul><li>Supabase (Supabase Inc.): accounts, database and uploaded files, stored in the European Union (Frankfurt).</li><li>Hostinger: our web host. It delivers the pages, the songs and the covers, and carries our email.</li><li>jsDelivr: a public content network. Only when our own server cannot be reached, the app loads the songs and covers from there instead; it then sees your IP address.</li><li>Google Play (and, later, Apple&#39;s App Store), if you install the app from there: they handle the download under their own terms.</li></ul><p>They work on our instructions and under contract. Where one of them is based outside the European Union, the transfer is covered by the European Commission&#39;s standard contract clauses. We do not give your data to anyone else, unless the law makes us.</p></section><section><h2>5. How long</h2><ul><li>Account data: until you delete your account. Deleting is immediate.</li><li>Reports: up to two years after we dealt with them; the scrambled IP address for 30 days.</li><li>Messages to us: two years.</li><li>Ownership records of uploaded songs: as long as the song has been published, and after, as proof.</li></ul></section><section><h2>6. Your rights</h2><p>You can ask what we hold about you, have it corrected or deleted, limit or object to its use, take back a consent, and get a copy to take elsewhere. Write to us; we answer within a month. You can also complain to the Dutch data protection authority (Autoriteit Persoonsgegevens) or the authority in your country.</p><p><a href="/delete-account/">How to delete your account and your data</a></p></section><section><h2>7. Age</h2><p>Accounts are for people of 16 and older. We do not knowingly keep data about children. If you think a child gave us data, write to us and we delete it.</p></section><section><h2>8. AI, profiling and selling</h2><p>We do not use your data to train AI systems, we do not build profiles, no decision about you is made by a machine, and we do not sell or rent data.</p></section><section><h2>9. Changes</h2><p>When this policy changes in a way that matters we change the date above and tell account holders by email.</p></section></article><nav aria-label="Rules and help"><ul><li><a href="/support/">Help and contact</a></li><li><a href="/terms/">Terms of use</a></li><li><a href="/privacy/">Privacy policy</a></li><li><a href="/delete-account/">Delete your account</a></li><li><a href="/content/">Content rules, AI and reports</a></li><li><a href="/imprint/">Who we are</a></li><li><a href="/">Canzify: the songs</a></li></ul></nav></div></main>
 <footer class="footer">
   <div>
     <strong>Canzify</strong>. Lyrics, concepts and song design by Robert Monther. Music made with Suno (AI-assisted).
   </div>
-  <nav class="footlinks" aria-label="More pages"><a href="#/upload" data-upload-link hidden>Upload a song</a><a href="#/videos">Videos</a><a href="#/pricing" data-shop hidden>Pricing</a><a href="#/verify" data-shop hidden>Verify a license</a><a href="#/settings">Settings</a><a href="#/account">Account</a><a href="#/support">Help and contact</a><a href="#/privacy">Privacy</a><a href="#/legal">Terms</a></nav>
+  <nav class="footlinks" aria-label="More pages"><a href="#/upload" data-upload-link hidden>Upload a song</a><a href="#/videos">Videos</a><a href="#/settings">Settings</a><a href="#/account">Account</a><a href="#/support">Help and contact</a><a href="#/privacy">Privacy</a><a href="#/legal">Terms</a></nav>
   <nav class="channels" id="channels" aria-label="Channels" hidden></nav>
 </footer>
 
@@ -108,8 +109,8 @@
   </div>
   <div class="mini-right">
     <button class="chip" id="miniBest" type="button">Jump to best part</button>
-    <button class="btn primary sm" id="miniLicense" type="button" data-shop hidden>License this song</button>
-    <button class="icon-btn mini-licicon" id="miniLicIcon" type="button" aria-label="License this song" data-shop hidden><svg><use href="#i-tag"/></svg></button>
+    
+    
   </div>
   <div class="mini-progress" aria-hidden="true"><i id="miniProg"></i></div>
 </div>
@@ -123,7 +124,7 @@
   <a href="#/search" data-tab="/search"><svg><use href="#i-search"/></svg><span>Search</span></a>
   <button type="button" data-stream data-tab="stream"><svg><use href="#i-stream"/></svg><span>Stream</span></button>
   <a href="#/radio" data-tab="/radio"><svg><use href="#i-radio"/></svg><span>Radio</span></a>
-  <a href="#/pricing" data-tab="/pricing" data-shop hidden><svg><use href="#i-premium"/></svg><span>Premium</span></a>
+  
 </nav>
 
 <!-- Now Playing: full screen, coloured from the song's cover -->
@@ -132,13 +133,13 @@
     <header class="np-head">
       <button class="icon-btn" id="npClose" type="button" aria-label="Close the player"><svg><use href="#i-down"/></svg></button>
       <div class="np-from"><span>Playing from</span><b id="npFrom"></b></div>
-      <button class="icon-btn" id="npLicTop" type="button" aria-label="License this song" data-shop hidden><svg><use href="#i-tag"/></svg></button>
+      
     </header>
     <div class="np-ad" id="npAd" role="status"></div>
     <div class="np-art" id="npArt" role="img" aria-label=""></div>
     <div class="np-titlerow">
       <div class="np-titles"><h2 id="npTitle"></h2><div class="np-artist" id="npArtist"></div></div>
-      <button class="btn light sm" id="npLicense" type="button" data-shop hidden><svg><use href="#i-tag"/></svg>License</button>
+      
     </div>
     <div class="bar np-bar" id="npBar" role="slider" tabindex="0" aria-label="Song position" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="bar-fill"></div><div class="bar-ticks"></div><div class="bar-knob"></div></div>
     <div class="np-times"><span id="npCur">0:00</span><span id="npDur">0:00</span></div>
@@ -176,11 +177,11 @@
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <noscript><p style="padding:24px;text-align:center">Canzify needs JavaScript to play music. Please turn it on and reload.</p></noscript>
 <audio id="audio" preload="metadata"></audio>
-<script src="/config.js?v=20261203a"></script>
-<script src="/data/catalogue.js?v=20261203a"></script>
-<script src="/backend.js?v=20261203a"></script>
-<script src="/data/voice-words.js?v=20261203a"></script>
-<script src="/voice.js?v=20261203a"></script>
-<script src="/app.js?v=20261203a"></script>
+<script src="/config.js?v=20261208a"></script>
+<script src="/data/catalogue.js?v=20261208a"></script>
+<script src="/backend.js?v=20261208a"></script>
+<script src="/data/voice-words.js?v=20261208a"></script>
+<script src="/voice.js?v=20261208a"></script>
+<script src="/app.js?v=20261208a"></script>
 </body>
 </html>
