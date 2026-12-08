@@ -68,9 +68,18 @@ async def main():
         img = re.search(r'og:image" content="https://canzify\.com/([^"]+)"', h)
         named = html_lib.unescape((re.search(r"<title>(.*?)</title>", h) or ["", ""])[1])
         ok = named.startswith(s["title"]) and named.endswith("· Canzify") and d.get("@type") == "MusicRecording" and d.get("name") == s["title"] and img and os.path.exists(os.path.join(OUT, img.group(1))) \
-            and f'<link rel="canonical" href="https://canzify.com/song/{s["id"]}/">' in h and '<script src="/plain.js"></script>' in h and "noindex" not in h and 'src="/app.js' in h and "<noscript>" in h
+            and f'<link rel="canonical" href="https://canzify.com/song/{s["id"]}/">' in h and '<script src="/plain.js"></script>' in h and "noindex" not in h and 'src="/app.js' in h and '<div class="plain">' in h
         if not ok: bad.append(s["id"])
     check("every bundled song has its own page: its name, its cover for the share card, facts for search engines", not bad, str(bad))
+    shop = {}
+    for dp, _, fs in os.walk(OUT):
+        for f in fs:
+            if f.endswith(".html"):
+                h = re.sub(r"<symbol\b.*?</symbol>", "", open(os.path.join(dp, f), encoding="utf-8").read(), flags=re.S)
+                m = re.search(r"data-shop|demo-banner|Pricing|Premium|Verify a license|License this song|Prototype preview|Checkout|€", h)
+                if m: shop[os.path.relpath(os.path.join(dp, f), OUT)] = m.group(0)
+    check("while the shop is off, no page of the built site carries a word of it, not even hidden in the file", not shop, str(list(shop.items())[:4]))
+    check("every page names a real icon file, and it is in the folder", os.path.getsize(os.path.join(OUT, "favicon.ico")) > 500 and 'href="/favicon.ico"' in home and 'href="/favicon.ico"' in text(f"song/{SONG}/index.html"))
     with_words = [s for s in songs if s.get("lyrics")]
     lyr = text(f"song/{SONG}/index.html")
     first = next(l[1] for l in next(s for s in songs if s["id"] == SONG)["lyrics"] if l[1])
@@ -96,6 +105,8 @@ async def main():
         where = await pg.evaluate("location.pathname + location.hash")
         cover = await pg.evaluate("(() => { const i = document.querySelector('#main img, #main [style*=\"background-image\"]'); return i ? (i.currentSrc || i.getAttribute('style') || '') : ''; })()")
         icon = await pg.evaluate("(() => { const u = document.querySelector('#menuBtn svg'); const r = u.getBoundingClientRect(); return r.width > 10 && r.height > 10; })()")
+        twice = await pg.evaluate("[document.querySelectorAll('#main .plain').length, document.querySelectorAll('#main h1').length, document.documentElement.classList.contains('js')]")
+        check("with scripts the page's plain text is not shown beside the app's own page", twice == [0, 1, True], str(twice))
         check("a song's plain address opens the app on that song", where == f"/#/song/{SONG}" and title in await pg.inner_text("#main h1") and icon, f"{where} | {cover[:80]}")
         await pg.screenshot(path=os.path.join(ROOT, "tests", "tmp", "site-song.png"))
         await pg.click("#main [data-play]"); await pg.wait_for_function("() => { const a = document.querySelector('#audio'); return a && a.currentTime > 0.3 && !a.paused; }", timeout=20000)

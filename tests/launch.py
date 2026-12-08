@@ -136,7 +136,8 @@ async def walk(pg, visitor, until, go, seen, toast, problems, terms):
         legal = {}
         for route in ("/privacy", "/terms", "/delete-account", "/content", "/imprint"):
             await go(pg, route, "#main .legal"); legal[route] = await pg.inner_text("#main")
-        dated = all("Last updated: 3 December 2026" in t and "Draft" not in t for t in legal.values())
+        day = re.search(r'const DATE = "([^"]+)"', open(os.path.join(ROOT, "legal.js"), encoding="utf-8").read()).group(1)      # the date the texts carry
+        dated = all(f"Last updated: {day}" in t and "Draft" not in t for t in legal.values())
         check("privacy, terms, delete-account, content and imprint are dated pages, not drafts", dated, str({k: v[:60] for k, v in legal.items() if "Last updated" not in v or "Draft" in v}))
         pr = legal["/privacy"]
         check("the privacy policy names who processes data and says how to delete it", all(w in pr for w in ("Supabase", "Hostinger", "delete", "support@canzify.com")), str([w for w in ("Supabase", "Hostinger", "delete", "support@canzify.com") if w not in pr]))

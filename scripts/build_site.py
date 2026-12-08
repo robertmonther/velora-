@@ -7,8 +7,8 @@
     python3 scripts/build_site.py --out /some/folder --base https://another.address
 
 What it does, in order:
-  1. copies the site's files (the page, its styles and scripts, data, fonts, icons) and the server settings
-     (hosting/.htaccess) and hosting/plain.js;
+  1. copies the site's files (the page, its styles and scripts, data, fonts, icons) and, from hosting/, the server
+     settings (.htaccess), plain.js and the icon file (favicon.ico);
   2. with --media, copies the media folder and tells the page to use it (config.js: mediaFrom "site");
   3. runs scripts/site_pages.mjs (needs Node): the plain pages /song/<id>/, /privacy/, /terms/, /support/,
      /delete-account/, /content/, /imprint/, /legal/, plus sitemap.xml, robots.txt and 404.html; it also takes the
@@ -22,7 +22,7 @@ import argparse, os, re, shutil, subprocess, sys, zipfile
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FILES = ["index.html", "styles.css", "studio.css", "config.js", "app.js", "backend.js", "voice.js", "studio.js", "studio-audio.js", "encoder-worker.js", "legal.js", "manifest.json"]
 FOLDERS = ["data", "vendor", "assets"]
-HOSTING = [".htaccess", "plain.js"]
+HOSTING = [".htaccess", "plain.js", "favicon.ico"]
 
 def main():
     ap = argparse.ArgumentParser()

@@ -641,7 +641,7 @@ window.VeloraStudio = (function () {
   // ============================================================
   function gate(then) {
     const B = ctx.Backend, m = ctx.main;
-    if (!B.enabled) { m.innerHTML = `<h1 class="pagetitle">Upload a song</h1><div class="panel"><h3>No uploading here</h3><p class="muted small" style="margin:0">This copy runs without the upload server.</p></div>`; return; }
+    if (!B.enabled) { m.innerHTML = `<h1 class="pagetitle">Upload a song</h1><div class="panel"><h2>No uploading here</h2><p class="muted small" style="margin:0">This copy runs without the upload server.</p></div>`; return; }
     m.innerHTML = `<p class="muted" style="margin-top:24px" role="status">One moment…</p>`;
     B.init().then(async () => {
       if (!/^#\/(upload|studio)/.test(location.hash)) return;
@@ -655,7 +655,7 @@ window.VeloraStudio = (function () {
         ctx.authPanel(document.getElementById("stAuth"), () => { if (/^#\/(upload|studio)/.test(location.hash)) gate(then); }, { owner: true });
         return;
       }
-      if (!B.canUpload()) { m.innerHTML = `<h1 class="pagetitle">Upload a song</h1><div class="panel"><h3>This account can't upload</h3><p class="muted small">Signed in as ${esc(B.user.email)}. Uploading is for the catalogue's own account.</p><button type="button" class="btn ghost sm" id="gOut">Sign out</button></div>`; document.getElementById("gOut").onclick = () => B.signOut().then(() => gate(then)); return; }
+      if (!B.canUpload()) { m.innerHTML = `<h1 class="pagetitle">Upload a song</h1><div class="panel"><h2>This account can't upload</h2><p class="muted small">Signed in as ${esc(B.user.email)}. Uploading is for the catalogue's own account.</p><button type="button" class="btn ghost sm" id="gOut">Sign out</button></div>`; document.getElementById("gOut").onclick = () => B.signOut().then(() => gate(then)); return; }
       if (myArtists === null || myArtistsFor !== B.user.id) { try { myArtists = await B.rpc("my_artists"); } catch (e) { myArtists = []; } myArtistsFor = B.user.id; }
       then();
     }).catch(e => { m.innerHTML = `<h1 class="pagetitle">Upload a song</h1><p class="muted">${esc(e && e.message || "The server can't be reached right now.")}</p><button type="button" class="btn primary" id="gRetry">Try again</button>`; document.getElementById("gRetry").onclick = () => gate(then); });
@@ -666,7 +666,7 @@ window.VeloraStudio = (function () {
     if (B.role === "owner") reports();
     let list; try { list = await B.rpc("my_songs"); } catch (e) { document.getElementById("msList").innerHTML = `<p class="muted">${esc(e.message)}</p>`; return; }
     const box = document.getElementById("msList"); if (!box) return;
-    if (!list || !list.length) { box.innerHTML = `<div class="panel"><h3>No songs yet</h3><p class="muted small">The songs you upload show here, with their ownership records.</p><a class="btn primary" href="#/upload">${icon("upload")}Upload your first song</a></div>`; return; }
+    if (!list || !list.length) { box.innerHTML = `<div class="panel"><h2>No songs yet</h2><p class="muted small">The songs you upload show here, with their ownership records.</p><a class="btn primary" href="#/upload">${icon("upload")}Upload your first song</a></div>`; return; }
     box.innerHTML = `<p class="muted small">${list.length} song${list.length === 1 ? "" : "s"} uploaded from this account.</p><div class="mslist">${list.map(s => `<div class="msrow" data-id="${esc(s.id)}"><span class="mscover" style="background-image:url('${esc(s.art ? B.mediaUrl(s.art) : "")}')"></span>
        <div class="msbody"><b>${esc(s.title)}</b><small>${esc(s.artist || "")} · ${len(s.duration)} · ${s.status === "published" ? "Live" : "Off the list"}${s.published_at ? " · " + esc(ctx.longDateTime(s.published_at)) : ""}</small></div>
        <div class="msact">${s.status === "published" ? `<a class="btn sm" href="#/song/${encodeURIComponent(s.id)}">Open</a>` : ""}<button type="button" class="btn ghost sm" data-rec="${esc(s.id)}">Record</button><button type="button" class="btn ghost sm" data-list="${esc(s.id)}" data-on="${s.status === "published" ? "0" : "1"}">${s.status === "published" ? "Take off the list" : "Put back"}</button></div></div>`).join("")}</div>`;
@@ -683,12 +683,12 @@ window.VeloraStudio = (function () {
   const WHY = { rights: "Someone else's song, words or voice", explicit: "Not marked explicit, or the cover", hateful: "Hateful, threatening or harassing", misleading: "Misleading about who made it", other: "Something else" };
   async function reports() {
     const B = ctx.Backend, box = document.getElementById("msReports"); if (!box) return;
-    let d; try { d = await B.reports(); } catch (e) { box.innerHTML = `<div class="panel"><h3>Reports</h3><p class="muted small" style="margin:0">${esc(e.message)}</p></div>`; return; }
+    let d; try { d = await B.reports(); } catch (e) { box.innerHTML = `<div class="panel"><h2>Reports</h2><p class="muted small" style="margin:0">${esc(e.message)}</p></div>`; return; }
     if (!document.getElementById("msReports")) return;
     const all = (d && d.reports) || [], open = all.filter(r => r.status === "open"), hidden = (d && d.hidden) || [], hid = new Set(hidden.map(h => h.song_id));
     const row = r => `<div class="msrow plain" data-rid="${esc(r.id)}"><div class="msbody"><b>${esc(r.song_title || r.song_id)}</b><small>${esc(WHY[r.reason] || r.reason)} · ${esc(ctx.longDateTime(r.at))}${r.contact ? " · " + esc(r.contact) : ""}</small>${r.details ? `<small style="white-space:pre-wrap;color:var(--text)">${esc(r.details)}</small>` : ""}</div>
        <div class="msact"><a class="btn ghost sm" href="#/song/${encodeURIComponent(r.song_id)}">Open</a>${hid.has(r.song_id) ? "" : `<button type="button" class="btn ghost sm" data-off="${esc(r.song_id)}" data-why="Report ${esc(r.id)}">Take the song off everywhere</button>`}<button type="button" class="btn sm" data-done="${esc(r.id)}">Done</button></div></div>`;
-    box.innerHTML = `<div class="panel"><h3>Reports${open.length ? ` (${open.length} open)` : ""}</h3>
+    box.innerHTML = `<div class="panel"><h2>Reports${open.length ? ` (${open.length} open)` : ""}</h2>
       ${open.length ? `<div class="mslist">${open.map(row).join("")}</div>` : `<p class="muted small" style="margin:0">No open reports.${all.length ? ` ${all.length} dealt with.` : ""}</p>`}
       ${hidden.length ? `<h3 style="margin-top:18px">Songs taken off everywhere</h3><div class="mslist">${hidden.map(h => `<div class="msrow plain"><div class="msbody"><b>${esc(h.title || h.song_id)}</b><small>${esc(h.reason || "")} · ${esc(ctx.longDateTime(h.at))}</small></div><div class="msact"><button type="button" class="btn ghost sm" data-back="${esc(h.song_id)}">Put back</button></div></div>`).join("")}</div>` : ""}</div>`;
     box.onclick = async e => {

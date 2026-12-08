@@ -6,20 +6,33 @@ DirectoryIndex index.html
 # An address that does not exist gets a small page that leads home (scripts/site_pages.mjs writes it)
 ErrorDocument 404 /404.html
 
-# Always https
 <IfModule mod_rewrite.c>
 RewriteEngine On
+# Nothing whose name starts with a dot is served: hidden files, and the ".git" folder that a deploy by Git leaves
+# behind. The one exception is /.well-known/, which the host needs to issue the https certificate.
+RewriteRule (^|/)\.(?!well-known(/|$)) - [F,L]
+# Notes, scripts and settings are never served, should one ever land in this folder
+RewriteRule \.(md|sql|py|mjs|ts|sh|lock|log|yml|yaml)$ - [F,L,NC]
+# One address only: www.canzify.com goes to canzify.com (and to https in the same step)
+RewriteCond %{HTTP_HOST} ^www\.(.+)$ [NC]
+RewriteCond %{REQUEST_URI} !^/\.well-known/
+RewriteRule ^ https://%1%{REQUEST_URI} [L,R=301]
+# Always https. Behind a proxy or a CDN the first line cannot see it; the second can.
 RewriteCond %{HTTPS} !=on
+RewriteCond %{HTTP:X-Forwarded-Proto} !https [NC]
+RewriteCond %{REQUEST_URI} !^/\.well-known/
 RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
 </IfModule>
 
-# Only the site's own files are served: no notes, no scripts, no hidden files
+# The same two bans once more, for a server without the rewrite module
+<IfModule mod_authz_core.c>
 <FilesMatch "\.(md|sql|py|mjs|ts|sh|lock|log|yml|yaml)$">
   Require all denied
 </FilesMatch>
 <FilesMatch "^\.">
   Require all denied
 </FilesMatch>
+</IfModule>
 
 <IfModule mod_headers.c>
   # Safety headers. The page's own content rules are in index.html; "frame-ancestors" can only be sent from here:

@@ -68,6 +68,17 @@ function once(s, re, to, what) {
   return r;
 }
 if (!preview) home = once(home, /<meta name="robots" content="noindex">(?:<!--[\s\S]*?-->)?\n/, "", "line that keeps search engines out");
+// The shop is switched off (config.js: sales false): its links and buttons, which the page keeps hidden, are taken
+// out of the built pages altogether, and so is the banner of the demo. A reader of the plain file (a search engine,
+// a chat app, an AI assistant) then meets no word of a shop that is not there. Switching the shop on builds them back.
+if (CFG.sales === false) home = home.replace(/<(a|button)\b[^>]*\sdata-shop\b[^>]*>[\s\S]*?<\/\1>/g, "");
+if (CFG.demo === false) home = home.replace(/<div class="demo-banner"[^>]*>[\s\S]*?<\/div>\n?/, "");
+if (CFG.sales === false && CFG.demo === false) {
+  const left = home.replace(/<symbol\b[\s\S]*?<\/symbol>/g, "").match(/data-shop|Pricing|Verify a license|License this song|Prototype preview|Checkout/);
+  if (left) fail("index.html still carries a word of the switched-off shop: " + left[0]);
+}
+// A real icon file beside the drawn one: search engines and older browsers ask for a file.
+if (fs.existsSync(path.join(out, "favicon.ico"))) home = once(home, /<link rel="icon" href="data:/, `<link rel="icon" href="/favicon.ico" sizes="48x48">\n<link rel="icon" type="image/png" sizes="192x192" href="/assets/icons/icon-192.png">\n<link rel="icon" href="data:`, "icon line");
 const HOME_TITLE = (home.match(/<title>([^<]*)<\/title>/) || [])[1] || fail("index.html has no title");
 const HOME_DESC = (home.match(/<meta name="description" content="([^"]*)">/) || [])[1] || fail("index.html has no description");
 
@@ -87,12 +98,13 @@ function page(o) {
   s = once(s, /<meta property="og:image:alt" content="[^"]*">/, `<meta property="og:image:alt" content="${esc(o.image.alt)}">`, "og:image:alt");
   s = once(s, /<meta name="twitter:card" content="[^"]*">/, `<meta name="twitter:card" content="${o.card || "summary_large_image"}">` + (o.extra ? "\n" + o.extra : ""), "twitter:card");
   if (o.data) s = once(s, /<\/head>/, `<script type="application/ld+json">${JSON.stringify(o.data).replace(/</g, "\\u003c")}</script>\n</head>`, "end of the head");
-  s = once(s, /<main id="main" tabindex="-1"><\/main>/, `<main id="main" tabindex="-1"><noscript>${o.text}</noscript></main>`, "empty main part");
-  if (deep) {
-    // this page sits in a folder: every file it names is at the top of the site, and plain.js goes first
-    s = s.replace(/\b(src|href)="(?![a-z][a-z0-9+.-]*:|#|\/)([^"]+)"/g, '$1="/$2"');
-    s = once(s, /<meta name="referrer"/, `<script src="/plain.js"></script>\n<meta name="referrer"`, "referrer line");
-  }
+  // The page's own text, as plain HTML inside the main part: every reader gets it, with or without scripts.
+  // With scripts on, plain.js (first in the head) marks the page and the style sheet hides this copy until the app
+  // has drawn the same page itself.
+  s = once(s, /<main id="main" tabindex="-1"><\/main>/, `<main id="main" tabindex="-1"><div class="plain">${o.text}</div></main>`, "empty main part");
+  // if this page sits in a folder, every file it names is at the top of the site
+  if (deep) s = s.replace(/\b(src|href)="(?![a-z][a-z0-9+.-]*:|#|\/)([^"]+)"/g, '$1="/$2"');
+  s = once(s, /<meta name="referrer"/, `<script src="/plain.js"></script>\n<meta name="referrer"`, "referrer line");
   return s;
 }
 // How a page of the app is addressed from a plain page: the help and rules pages have plain addresses of their own;
@@ -156,7 +168,7 @@ write("legal/index.html", page({ at: "/legal/", title: `Terms and privacy · ${N
 made.push(["/legal/", legalDay]);
 
 // ---------- the home page itself ----------
-const homeText = `<article class="legal"><h1 class="pagetitle">${esc(NAME)}</h1><p>${esc(HOME_DESC)}</p><p>The player needs JavaScript. Without it, every song still has its own page here, with its lyrics and a plain player.</p>
+const homeText = `<article class="legal"><h1 class="pagetitle">${esc(NAME)}</h1><p>${esc(HOME_DESC)}</p><noscript><p>The player needs JavaScript. Without it, every song still has its own page here, with its lyrics and a plain player.</p></noscript>
 <section><h2>Songs</h2><ul>${songs.map(s => `<li><a href="/song/${esc(s.id)}/">${esc(s.title)}</a>${s.genre ? " · " + esc(s.genre) : ""}</li>`).join("")}</ul></section>
 <section><h2>Help and rules</h2>${legalNav}</section></article>`;
 write("index.html", page({ at: "/", title: HOME_TITLE, description: HOME_DESC, image: shareImage, text: homeText,

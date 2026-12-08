@@ -389,7 +389,7 @@ $("#miniPrev").onclick=prev; $("#npPrev").onclick=prev;
 $("#miniNext").onclick=next; $("#npNext").onclick=next;
 $("#miniBest").onclick=bestPart; $("#npBest").onclick=bestPart;
 const licCurrent=()=>{ if(current) openLicense(current); };
-$("#miniLicense").onclick=licCurrent; $("#miniLicIcon").onclick=licCurrent; $("#npLicense").onclick=licCurrent; $("#npLicTop").onclick=licCurrent;
+["#miniLicense","#miniLicIcon","#npLicense","#npLicTop"].forEach(q=>{ const b=$(q); if(b) b.onclick=licCurrent; });   // (the built website leaves the shop's buttons out while the shop is off)
 $("#npClose").onclick=()=>closeNP(false);
 $("#npShare").onclick=()=>{ if(current) openShare(current); };
 $("#npReport").onclick=()=>{ if(current) openReport(current); };
@@ -985,7 +985,7 @@ function thanksView(params){
     $("#thxAgain").onclick=()=>{ tries=0; box.innerHTML=`<p class="muted" role="status">Checking…</p>`; again(); }; };
   if(kind==="premium"){
     const tick=async()=>{ if(!alive()) return; try{ await Backend.reload(); }catch(e){} if(!alive()) return;
-      if(Backend.premium){ box.innerHTML=`<div class="panel"><h3>Premium is active</h3><p>Every song is now included: open a song, choose “License”, and get its certificate. You can manage or cancel Premium in your account.</p><div class="row"><a class="btn primary" href="#/search">Pick a song</a><a class="btn" href="#/account">Your account</a></div></div>`; return; }
+      if(Backend.premium){ box.innerHTML=`<div class="panel"><h2>Premium is active</h2><p>Every song is now included: open a song, choose “License”, and get its certificate. You can manage or cancel Premium in your account.</p><div class="row"><a class="btn primary" href="#/search">Pick a song</a><a class="btn" href="#/account">Your account</a></div></div>`; return; }
       if(!Backend.user){ box.innerHTML=`<p>Your payment went through. Sign in to see your Premium.</p><div id="thxAuth"></div>`; authPanel($("#thxAuth"), ()=>{ if(alive()){ box.innerHTML=`<p class="muted" role="status">Checking…</p>`; tick(); } }); return; }
       if(++tries<24) setTimeout(tick, 2500); else late(tick); };
     tick(); return;
@@ -1010,10 +1010,15 @@ function rowsInner(k,numbered){ const r=ROWS[k], part=r.list.slice(0,r.shown);
 const rows = (list,label,numbered=false) => { const k=reg(list,label); return `<div class="rows" id="rows-${k}">${rowsInner(k,numbered)}</div>`; };
 const circles = list => { const a=list.slice(0,3); while(a.length<3 && list.length) a.push(list[a.length%list.length]); return `<span class="st-circles">${a.map(s=>`<i style="${coverStyle(s)}"></i>`).join("")}</span>`; };
 const isDark = hex => { const [, , l]=hexToHsl(hex); return l<52; };
-const station = c => { const list=songsIn(c); return `<div class="st-wrap"><button type="button" class="station${isDark(c.color)?" dark":""}" data-station="${esc(c.id)}" style="--st:${safeColor(c.color)}" aria-label="Play ${esc(c.name)} Radio"><span class="st-top">RADIO</span>${circles(list)}<span class="st-name">${esc(c.name)}</span></button><div class="st-sub">${list.slice(0,6).map(s=>esc(s.title)).join(", ")}</div></div>`; };
+// Which ink reads on a colour: white, or near-black? Decided by the contrast rule for small text (WCAG: 4.5 to 1).
+// A colour that is not six hex digits is taken as dark.
+const lumOf = hex => { const m=/^#([0-9a-f]{6})$/i.exec(hex||""); if(!m) return 0; const v=[0,2,4].map(i=>{ const c=parseInt(m[1].slice(i,i+2),16)/255; return c<=.03928 ? c/12.92 : Math.pow((c+.055)/1.055,2.4); }); return .2126*v[0]+.7152*v[1]+.0722*v[2]; };
+// "" = white words; " ink" = dark words; " mid" = neither reads well enough on this colour, so the tile is made a little darker under white words.
+const inkClass = hex => { const L=lumOf(safeColor(hex)), white=1.05/(L+.05), dark=(L+.05)/.056; return white>=4.5 ? "" : dark>=4.5 ? " ink" : " mid"; };
+const station = c => { const list=songsIn(c); return `<div class="st-wrap"><button type="button" class="station${isDark(c.color)?" dark":""}" data-station="${esc(c.id)}" style="--st:${safeColor(c.color)}" aria-label="Radio ${esc(c.name)}: play"><span class="st-top">RADIO</span> ${circles(list)}<span class="st-name">${esc(c.name)}</span></button><div class="st-sub">${list.slice(0,6).map(s=>esc(s.title)).join(", ")}</div></div>`; };
 const head = (title, sub="", link="") => `<div class="row-head"><div><h2>${title}</h2>${sub?`<div class="muted small">${sub}</div>`:""}</div>${link}</div>`;
 const pills = active => `<nav class="pillrow" aria-label="Categories"><a class="pill${active?"":" on"}" href="#/"${active?"":' aria-current="page"'}>All</a>${HOME.map(c=>`<a class="pill${active===c.id?" on":""}" href="${catLink(c)}"${active===c.id?' aria-current="page"':""}>${esc(c.name)}</a>`).join("")}</nav>`;
-const btile = c => { const n=songsIn(c), s=n[0]; return `<a class="btile" href="${catLink(c)}" style="--st:${safeColor(c.color)}"><b>${esc(c.name)}</b><small>${plural(n.length,"song")}</small>${s?`<i style="${coverStyle(s)}"></i>`:""}</a>`; };
+const btile = c => { const n=songsIn(c), s=n[0]; return `<a class="btile${inkClass(c.color)}" href="${catLink(c)}" style="--st:${safeColor(c.color)}"><b>${esc(c.name)}</b><small>${plural(n.length,"song")}</small>${s?`<i style="${coverStyle(s)}"></i>`:""}</a>`; };
 function onAirHTML(){
   const tl=radioTimeline(Date.now(),2), e=tl[0]; if(!e) return "";
   return `<section class="radio-banner"><div class="rb-now"><span class="rb-cover" style="${coverStyle(e.song)}"></span><div><div class="onair">Canzify Radio · on air</div><h2>${esc(e.song.title)}</h2><div class="muted small">${esc(e.slot.name)} · the same station for everyone, non-stop</div></div></div><button type="button" class="btn primary" data-radio>${icon("play")}Listen live</button></section>`;
@@ -1041,7 +1046,7 @@ function home(){
 `;
 }
 // Vertical shorts and wide (16:9) music videos. Wide videos are ready in the code; add "clip" to a song to show one.
-const vidTile = (s,wide) => `<button type="button" class="vid${wide?" wide":""}" data-video="${esc(s.id)}"${wide?" data-wide":""} style="background:#141418 ${cssUrl((wide?s.clipPoster:s.poster)||s.art||"")} center/cover no-repeat" aria-label="Watch ${esc(s.title)}"><span class="yt">${icon("play")}${wide?"Music video":"Short"}</span><span class="ov"><b>${esc(s.title)}</b><span class="small muted">${subOf(s)}</span></span></button>`;
+const vidTile = (s,wide) => `<button type="button" class="vid${wide?" wide":""}" data-video="${esc(s.id)}"${wide?" data-wide":""} style="background:#141418 ${cssUrl((wide?s.clipPoster:s.poster)||s.art||"")} center/cover no-repeat"><span class="yt">${icon("play")}${wide?"Music video":"Short"}</span> <span class="ov"><b>${esc(s.title)}</b> <span class="small muted">${subOf(s)}</span></span></button>`;      // (its spoken name is its own words: "Short, the title, the genre")
 const shortTiles = () => S.filter(s=>s.video).map(s=>vidTile(s,false)).join("");
 function openVideo(s, wide){
   const src=wide?s.clip:(s.video||s.clip); if(!s||!src) return;
@@ -1134,8 +1139,8 @@ function song(id){
    <div class="muted small">${catsOf(s).map(k=>`<a href="${catLink(k)}">${esc(k.name)}</a>`).join(" · ")}${s.mood && !catsOf(s).some(k=>k.name===s.mood)?" · "+esc(s.mood):""}</div><h1>${esc(s.title)}</h1>${artistOf(s)?`<div class="song-artist"><a href="${artistLink(artistOf(s))}">${esc(artistOf(s).name)}</a></div>`:""}${s.explicit?`<div class="muted">${eb(s)}Explicit lyrics</div>`:""}
    <div class="row"><button type="button" class="btn primary" data-play="${esc(s.id)}" data-np>${icon("play")}Play full song</button><button type="button" class="btn red" data-lic="${esc(s.id)}">Rent ${esc(PRICES.rent.price)}</button><button type="button" class="btn blue" data-lic="${esc(s.id)}" data-pre="buy">Buy rights ${esc(PRICES.buy.price)}</button>${s.video||s.clip?`<button type="button" class="btn ghost" data-video="${esc(s.id)}">Watch video</button>`:""}<button type="button" class="btn ghost" data-share="${esc(s.id)}">${icon("share")}Share</button><button type="button" class="btn ghost" data-report="${esc(s.id)}">Report</button></div>
    <div class="facts"><div class="fact"><b>Length</b>${fmt(d)}</div>${s.bpm?`<div class="fact"><b>BPM</b>${esc(s.bpm)}</div>`:`<div class="fact"><b>Language</b>${esc(s.language||"–")}</div>`}${s.key?`<div class="fact"><b>Key</b>${esc(s.key)}</div>`:""}${s.subgenre?`<div class="fact"><b>Style</b>${esc(s.subgenre)}</div>`:""}<div class="fact"><b>${s.created?"Created":"Added"}</b>${esc(s.created||s.published||"–")}</div></div>
-   <div class="panel"><h3>Lyrics</h3>${!playable(s)?`<p class="muted" style="margin-top:0">This song is for adults. The lyrics show once you confirm your age.</p><button type="button" class="btn sm" data-age>I'm 18 or older</button>`:hasLyrics(s)?`<p class="muted small" style="margin-top:0">${esc(s.lyricsNote||"")} Tap a line to play from there.</p><div class="plyr">${lyricLines(s,"button",t=>`type="button" data-play="${esc(s.id)}" data-at="${t}" data-np`)}</div>`:`<p class="muted" style="margin:0">This song has no written lyrics.</p>`}</div>
-   <div class="panel"><h3>Song map</h3><p class="muted small">Where each part starts and ends. Tap to jump there.</p>
+   <div class="panel"><h2>Lyrics</h2>${!playable(s)?`<p class="muted" style="margin-top:0">This song is for adults. The lyrics show once you confirm your age.</p><button type="button" class="btn sm" data-age>I'm 18 or older</button>`:hasLyrics(s)?`<p class="muted small" style="margin-top:0">${esc(s.lyricsNote||"")} Tap a line to play from there.</p><div class="plyr">${lyricLines(s,"button",t=>`type="button" data-play="${esc(s.id)}" data-at="${t}" data-np`)}</div>`:`<p class="muted" style="margin:0">This song has no written lyrics.</p>`}</div>
+   <div class="panel"><h2>Song map</h2><p class="muted small">Where each part starts and ends. Tap to jump there.</p>
     <div class="schedule">${secs.map((x,j)=>`<button type="button" class="slot tap" data-play="${esc(s.id)}" data-at="${+x.start||0}"><span>${esc(x.name)}${x.start===s.bestPart?" · best part":""}</span><span class="muted">${fmt(x.start)} – ${fmt((secs[j+1]||{start:d}).start)}</span></button>`).join("")}</div></div>
    ${s.uploaded?recordPanel(s):`<div class="panel prov"><div class="seal" aria-hidden="true">✓</div><div><h3 style="margin-bottom:4px">Provenance record</h3><div class="small">${s.created?"Made with Suno · created":"Made with Suno · added"} <b>${longDate(s.created||s.published)}</b> · catalogue ID ${esc(s.id)}</div><div class="muted small">Lyrics and song design by ${esc(CREATOR)}.${SALES?" Each license gets a dated certificate you can check on the Verify page.":""}</div></div></div>`}
   </div></div>
@@ -1204,7 +1209,7 @@ let linkNote = null;                       // set when the visitor arrives from 
 const ACC = CFG.accounts || {}, MIN_PW = Math.max(8, ACC.minPassword || 10), MIN_AGE = Math.max(13, ACC.minAge || 16);
 function authPanel(box, done, opts){
   opts = opts || {};
-  if(!Backend.enabled){ box.innerHTML=`<div class="panel"><h3>No accounts here</h3><p class="muted small" style="margin:0">This copy of ${esc(BRAND)} runs without accounts. Listening needs no account.</p></div>`; return; }
+  if(!Backend.enabled){ box.innerHTML=`<div class="panel"><h2>No accounts here</h2><p class="muted small" style="margin:0">This copy of ${esc(BRAND)} runs without accounts. Listening needs no account.</p></div>`; return; }
   const canJoin = ACC.signup !== false;
   const sharedNote = Backend.shared ? `<p class="muted small" style="margin:10px 0 0">On this test address you sign in again after a reload.</p>` : "";
   const emailField = (id, v) => `<div class="field"><label for="${id}">Email</label><input id="${id}" type="email" required maxlength="254" autocomplete="username" inputmode="email" value="${esc(v||"")}"></div>`;
@@ -1213,7 +1218,7 @@ function authPanel(box, done, opts){
   const send = (form, f) => { form.onsubmit = async e => { e.preventDefault(); const btn=form.querySelector("button[type=submit]"), msg=form.querySelector(".formmsg"); btn.disabled=true; msg.textContent="";
     try{ await f(msg); }catch(err){ if(msg.isConnected) msg.textContent=err.message; } finally{ btn.disabled=false; } }; };
   const signIn = (email) => {
-    box.innerHTML=`<div class="panel auth"><h3>Sign in</h3><p class="muted small" style="margin-top:-4px">Listening needs no account.</p>
+    box.innerHTML=`<div class="panel auth"><h2>Sign in</h2><p class="muted small" style="margin-top:-4px">Listening needs no account.</p>
      <form id="si">${emailField("em", email)}${pwField("pw","Password","current-password",1)}
      <button class="btn primary" type="submit">Sign in</button><p id="siMsg" class="formmsg" role="alert"></p></form>
      ${links([["toForgot","Forgot your password?"]].concat(canJoin?[["toJoin","New here? Create an account"]]:[], opts.owner?[["toSetup","First time here? Set up the owner account"]]:[]))}${sharedNote}</div>`;
@@ -1228,7 +1233,7 @@ function authPanel(box, done, opts){
     // Two tick boxes, and neither is ticked for the person: the agreement (needed), and news by email (their choice).
     // The legal texts open on top of the form (data-legal), so nothing typed is lost; inside the phone app a link
     // to a new window would leave the app.
-    box.innerHTML=`<div class="panel auth"><h3>Create your account</h3><p class="muted small" style="margin-top:-4px">Free, and optional: listening needs no account. With an account you can get news from ${esc(BRAND)} by email${SALES?", and it keeps your licenses in one place":""}.</p>
+    box.innerHTML=`<div class="panel auth"><h2>Create your account</h2><p class="muted small" style="margin-top:-4px">Free, and optional: listening needs no account. With an account you can get news from ${esc(BRAND)} by email${SALES?", and it keeps your licenses in one place":""}.</p>
      <form id="ju"><div class="field"><label for="jnm">Your name</label><input id="jnm" type="text" required maxlength="80" autocomplete="name"></div>${emailField("jem")}
      ${pwField("jpw",`Password <span class="muted">(${MIN_PW} characters or more)</span>`,"new-password",MIN_PW)}
      <label class="tick agree"><input type="checkbox" id="jok" required><span>I am ${MIN_AGE} or older, I agree to the <a href="#/terms" data-legal="/terms">Terms of use</a> and I have read the <a href="#/privacy" data-legal="/privacy">Privacy policy</a>.</span></label>
@@ -1245,7 +1250,7 @@ function authPanel(box, done, opts){
       else confirmStep(em, pw); });
   };
   const confirmStep = (email, pw) => {
-    box.innerHTML=`<div class="panel auth"><h3>Confirm your email</h3><p class="small">We sent an email to <b>${esc(email)}</b>. Open it and tap the link, then come back here. If the email shows a code, enter it below.</p>
+    box.innerHTML=`<div class="panel auth"><h2>Confirm your email</h2><p class="small">We sent an email to <b>${esc(email)}</b>. Open it and tap the link, then come back here. If the email shows a code, enter it below.</p>
      <form id="cf"><div class="field"><label for="ccode">Code from the email <span class="muted">(if it shows one)</span></label><input id="ccode" type="text" inputmode="numeric" maxlength="10" autocomplete="one-time-code" spellcheck="false"></div>
      <button class="btn primary" type="submit">I confirmed: sign me in</button><p id="cfMsg" class="formmsg" role="alert"></p></form>
      ${links([["reSend","Send the email again"],["toSignIn","Back to sign in"]])}</div>`;
@@ -1257,14 +1262,14 @@ function authPanel(box, done, opts){
       toast("Welcome to Canzify."); if(done) done(); });
   };
   const forgot = (email) => {
-    box.innerHTML=`<div class="panel auth"><h3>Reset your password</h3><p class="muted small" style="margin-top:-4px">Enter your email and we send you a message to choose a new password.</p>
+    box.innerHTML=`<div class="panel auth"><h2>Reset your password</h2><p class="muted small" style="margin-top:-4px">Enter your email and we send you a message to choose a new password.</p>
      <form id="fg">${emailField("fem", email)}<button class="btn primary" type="submit">Send the email</button><p id="fgMsg" class="formmsg" role="alert"></p></form>
      ${links([["toSignIn","Back to sign in"]])}</div>`;
     $("#toSignIn").onclick=()=>signIn($("#fem").value);
     send($("#fg"), async () => { const em=$("#fem").value.trim(); await Backend.sendReset(em); resetStep(em); });
   };
   const resetStep = (email) => {
-    box.innerHTML=`<div class="panel auth"><h3>Choose a new password</h3><p class="small">If <b>${esc(email)}</b> has an account, an email is on its way. Tap its link to continue from there. Or, if the email shows a code, enter it here.</p>
+    box.innerHTML=`<div class="panel auth"><h2>Choose a new password</h2><p class="small">If <b>${esc(email)}</b> has an account, an email is on its way. Tap its link to continue from there. Or, if the email shows a code, enter it here.</p>
      <form id="rs"><div class="field"><label for="rcode">Code from the email</label><input id="rcode" type="text" required inputmode="numeric" maxlength="10" autocomplete="one-time-code" spellcheck="false"></div>
      ${pwField("rpw",`New password <span class="muted">(${MIN_PW} characters or more)</span>`,"new-password",MIN_PW)}
      <button class="btn primary" type="submit">Save the new password</button><p id="rsMsg" class="formmsg" role="alert"></p></form>
@@ -1275,7 +1280,7 @@ function authPanel(box, done, opts){
       await Backend.resetWithCode(email, $("#rcode").value, pw); toast("Password changed. You are signed in."); if(done) done(); });
   };
   const setup = () => {
-    box.innerHTML=`<div class="panel auth"><h3>Set up the owner account</h3><p class="muted small" style="margin-top:-4px">This works once. It creates the account that can upload and manage the songs.</p>
+    box.innerHTML=`<div class="panel auth"><h2>Set up the owner account</h2><p class="muted small" style="margin-top:-4px">This works once. It creates the account that can upload and manage the songs.</p>
      <form id="su"><div class="field"><label for="snm">Your name <span class="muted">(shown as the rights holder)</span></label><input id="snm" type="text" required maxlength="80" autocomplete="name"></div>
      <div class="field"><label for="sem">Email</label><input id="sem" type="email" required maxlength="254" autocomplete="username" inputmode="email"></div>
      ${pwField("spw","Password <span class=\"muted\">(12 characters or more)</span>","new-password",12)}${pwField("spw2","Password again","new-password",12)}
@@ -1290,12 +1295,12 @@ function authPanel(box, done, opts){
   };
   if(opts.start==="join" && canJoin) join(); else signIn();
 }
-const privacyPanel = () => `<div class="panel"><h3>Your privacy</h3><p class="small">${esc(BRAND)} uses no tracking and no advertising cookies. This ${NATIVE?"app":"browser"} only remembers the songs you played recently, the songs you hid, ${AGE_GATE?"your answer to the age question":"your choice about explicit songs"}${payDemo()?" and the demo licenses you made":shopOpen()?" and the numbers of the licenses bought on it":""}, on this device. <a href="#/privacy">Privacy policy</a></p><button type="button" class="btn ghost sm" id="wipe">Clear what this ${NATIVE?"app":"browser"} remembers</button></div>`;
+const privacyPanel = () => `<div class="panel"><h2>Your privacy</h2><p class="small">${esc(BRAND)} uses no tracking and no advertising cookies. This ${NATIVE?"app":"browser"} only remembers the songs you played recently, the songs you hid, ${AGE_GATE?"your answer to the age question":"your choice about explicit songs"}${payDemo()?" and the demo licenses you made":shopOpen()?" and the numbers of the licenses bought on it":""}, on this device. <a href="#/privacy">Privacy policy</a></p><button type="button" class="btn ghost sm" id="wipe">Clear what this ${NATIVE?"app":"browser"} remembers</button></div>`;
 const wireWipe = () => { const w=$("#wipe"); if(w) w.onclick=()=>{ store.wipe(); applyAge(); toast("Cleared."); route(true); }; };
 function accountView(){
   if(!Backend.enabled){
     main.innerHTML=`<h1 class="pagetitle">Your account</h1>
-    <div class="panel"><h3>No accounts here</h3><p class="muted small" style="margin:0">This copy of ${esc(BRAND)} runs without accounts. Listening needs no account.</p></div>${privacyPanel()}`;
+    <div class="panel"><h2>No accounts here</h2><p class="muted small" style="margin:0">This copy of ${esc(BRAND)} runs without accounts. Listening needs no account.</p></div>${privacyPanel()}`;
     wireWipe(); return;
   }
   main.innerHTML=`<h1 class="pagetitle">Your account</h1><div id="acct" aria-live="polite"><p class="muted">One moment…</p></div>${privacyPanel()}`; wireWipe();
@@ -1316,18 +1321,18 @@ function accountView(){
     const isOwner=Backend.role==="owner";
     box.innerHTML=`${note&&note.type==="recovery"&&!note.error?`<div class="panel auth" id="newPw"><h3>Choose a new password</h3><p class="small">You came from the email. Set your new password now.</p>
       <form id="npForm">${pwField("np1",`New password <span class="muted">(${MIN_PW} characters or more)</span>`,"new-password",MIN_PW)}<button class="btn primary" type="submit">Save the new password</button><p class="formmsg" role="alert"></p></form></div>`:""}
-    <div class="panel"><h3 id="acName">${esc(Backend.name||u.email||"Signed in")}</h3><p class="small">${esc(u.email)} · ${isOwner?"Owner":Backend.canUpload()?"Creator":"Listener"}${Backend.premium?" · Premium":""}</p>
+    <div class="panel"><h2 id="acName">${esc(Backend.name||u.email||"Signed in")}</h2><p class="small">${esc(u.email)} · ${isOwner?"Owner":Backend.canUpload()?"Creator":"Listener"}${Backend.premium?" · Premium":""}</p>
       <div class="row">${Backend.canUpload()?`<a class="btn primary sm" href="#/upload">${icon("upload")}Upload a song</a><a class="btn sm" href="#/studio">My songs</a>`:""}<button type="button" class="btn ghost sm" id="so">Sign out</button></div></div>
-    ${Backend.premium?`<div class="panel"><h3>Premium</h3><p class="small">Premium is active: every song is included. It renews every month until you cancel.</p><div class="row"><button type="button" class="btn sm" id="premManage">Manage or cancel Premium</button></div><p class="formmsg" id="premMsg" role="alert"></p></div>`:""}
+    ${Backend.premium?`<div class="panel"><h2>Premium</h2><p class="small">Premium is active: every song is included. It renews every month until you cancel.</p><div class="row"><button type="button" class="btn sm" id="premManage">Manage or cancel Premium</button></div><p class="formmsg" id="premMsg" role="alert"></p></div>`:""}
     ${Backend.paused?`<div class="panel" id="pausedBox"><h3>You are on a break</h3><p class="small">We send no email to this account while it rests. Everything is as you left it.</p><button type="button" class="btn primary sm" id="resumeAcc">End the break</button></div>`:""}
     <div class="panel"${SALES||lic.length?"":" hidden"}><h3>Your licenses</h3>${lic.length?`<div class="schedule">${lic.map((l,i)=>{ const sg=byId(l.song_id); return `<button type="button" class="slot tap" data-mylic="${i}"><span><b>${esc(sg?sg.title:(l.song_title||l.song_id))}</b> · ${esc(LIC_NAME[l.type]||l.type)}${l.status&&l.status!=="active"?` · <span class="certbad">${esc(l.status)}</span>`:""}</span><span class="muted">${esc(l.id)} · ${longDate(l.issued_at)}</span></button>`; }).join("")}</div>`:`<p class="muted small" style="margin:0">No licenses yet.</p>`}</div>
-    <div class="panel auth"><h3>Account settings</h3>
+    <div class="panel auth"><h2>Account settings</h2>
       <form id="nmForm"><div class="field"><label for="acNm">Your name</label><input id="acNm" type="text" required maxlength="80" autocomplete="name" value="${esc(Backend.name)}"></div><button class="btn sm" type="submit">Save the name</button><p class="formmsg" role="alert"></p></form>
       <form id="pwForm" style="margin-top:18px">${pwField("acPw",`New password <span class="muted">(${MIN_PW} characters or more)</span>`,"new-password",MIN_PW)}<button class="btn sm" type="submit">Change the password</button><p class="formmsg" role="alert"></p></form>
       </div>
-    <div class="panel"><h3>News by email</h3><p class="small" id="newsText">${Backend.news?`You get news from ${esc(BRAND)} by email: new songs and new features.`:`You get no news by email.`}</p>
+    <div class="panel"><h2>News by email</h2><p class="small" id="newsText">${Backend.news?`You get news from ${esc(BRAND)} by email: new songs and new features.`:`You get no news by email.`}</p>
       <button type="button" class="btn ghost sm" id="newsBtn" aria-pressed="${Backend.news}">${Backend.news?"Stop the news":"Send me news by email"}</button><p class="formmsg" id="newsMsg" role="alert"></p></div>
-    <div class="panel"><h3>Leaving, or a break</h3>
+    <div class="panel"><h2>Leaving, or a break</h2>
       <p class="small">A break: we send you no email until you come back, and nothing is deleted. Deleting: your sign-in, your name and your email address are removed from our server for good, at once.</p>
       <div class="row">${Backend.paused?"":`<button type="button" class="btn sm" id="pauseAcc">Take a break</button>`}${isOwner?"":`<button type="button" class="btn ghost sm danger" id="delAcc">Delete my account</button>`}</div>
       ${isOwner?`<p class="muted small" style="margin-bottom:0">The owner's account holds the catalogue, so it cannot be deleted here.</p>`:""}</div>`;
@@ -1364,19 +1369,19 @@ function accountView(){
 function settingsView(){
   const a=age(), u=Backend.user;
   main.innerHTML=`<h1 class="pagetitle">Settings</h1>
-  ${AGE_GATE?`<div class="panel"><h3>Adult songs</h3>
+  ${AGE_GATE?`<div class="panel"><h2>Adult songs</h2>
     <p class="small">${a==="adult"?"You confirmed that you are 18 or older. Sensual songs play like every other song.":a==="minor"?"Adult songs are hidden on this device.":"Sensual songs are for adults. The site asks your age the first time you open one."}</p>
     ${a==="adult"?`<button type="button" class="btn ghost sm" id="ageHide">Hide adult songs on this device</button>`:`<button type="button" class="btn sm" data-age>I'm 18 or older</button>`}</div>`
-  :`<div class="panel"><h3>Explicit songs</h3>
+  :`<div class="panel"><h2>Explicit songs</h2>
     <p class="small">${hideExplicit()?"Songs with explicit lyrics are hidden on this device.":"Songs with explicit lyrics carry an E badge and play like every other song."}</p>
     <button type="button" class="btn ghost sm" id="exToggle" aria-pressed="${hideExplicit()}">${hideExplicit()?"Show explicit songs":"Hide explicit songs"}</button></div>`}
-  <div class="panel"><h3>Account</h3>${!Backend.enabled?`<p class="muted small" style="margin:0">This copy runs without accounts. Listening needs no account.</p>`
+  <div class="panel"><h2>Account</h2>${!Backend.enabled?`<p class="muted small" style="margin:0">This copy runs without accounts. Listening needs no account.</p>`
     :u?`<p class="small">Signed in as ${esc(u.email)}.</p><div class="row"><a class="btn sm" href="#/account">Open my account</a><button type="button" class="btn ghost sm" id="setOut">Sign out</button></div>`
     :`<p class="small">You are not signed in. Listening needs no account.</p><a class="btn sm" href="#/account">Sign in</a>`}</div>
   ${Voice ? Voice.settingsHTML() : ""}
-  ${hiddenHere().size?`<div class="panel"><h3>Hidden songs</h3><p class="small">${plural(hiddenHere().size,"song")} hidden on this device.</p><button type="button" class="btn ghost sm" id="unhide">Show them again</button></div>`:""}
+  ${hiddenHere().size?`<div class="panel"><h2>Hidden songs</h2><p class="small">${plural(hiddenHere().size,"song")} hidden on this device.</p><button type="button" class="btn ghost sm" id="unhide">Show them again</button></div>`:""}
   ${privacyPanel()}
-  <div class="panel"><h3>About</h3><p class="small" style="margin:0">${esc(BRAND)}${DEMO&&SALES?", test version":""}. Lyrics, concepts and song design by ${esc(CREATOR)}; music made with Suno (AI-assisted).${VER?` Build ${esc(VER)}.`:""}</p>
+  <div class="panel"><h2>About</h2><p class="small" style="margin:0">${esc(BRAND)}${DEMO&&SALES?", test version":""}. Lyrics, concepts and song design by ${esc(CREATOR)}; music made with Suno (AI-assisted).${VER?` Build ${esc(VER)}.`:""}</p>
    <p class="small" style="margin:8px 0 0"><a href="#/support">Help and contact</a> · <a href="#/legal">Terms and privacy</a></p>
    <p class="muted small" style="margin:8px 0 0">Open-source parts: MP3 files are made in your browser with lamejs 1.2.1, which uses the LAME encoder (<a href="https://lame.sourceforge.io" target="_blank" rel="noopener noreferrer">lame.sourceforge.io</a>), under the LGPL licence; accounts use supabase-js (MIT). Both are in the site's vendor folder, unchanged.</p></div>`;
   wireWipe(); if(Voice) Voice.wireSettings(()=>route(true));
