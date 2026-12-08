@@ -2,7 +2,7 @@
 
 Written on 8 December 2026. The website is finished and waits for its domain. This page is the technical list of
 what happens on the day Robert puts it online. The same steps, in Arabic and with every typed text in its own copy
-block, are in Notion: "Canzify: the website on Hostinger" (inside the project page). That sheet is written so that
+block, are in Notion: the page "Canzify · [Arabic: publish-day steps]" inside the project page, part 1. That sheet is written so that
 Claude in Chrome can carry it out in Robert's browser; this page is for whoever works on the code.
 
 Nothing here has been done yet: no domain is bought, nothing is on Hostinger. Every step that costs money stops for
