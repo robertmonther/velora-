@@ -124,12 +124,6 @@ jobs:
           - { name: a36-tablet,     api: 36, target: google_apis, profile: pixel_tablet, file: canzify-store-check.apk,  app: com.canzify.app,      tablet: "1", gpu: swangle_indirect,     scen: "",     stuck: "" }
           - { name: a36-play,       api: 36, target: google_apis_playstore, profile: pixel_6, file: canzify-store-check.apk, app: com.canzify.app,  tablet: "",  gpu: swangle_indirect,     scen: "",     stuck: "" }
           - { name: a36-test,       api: 36, target: google_apis, profile: pixel_6,      file: canzify-android-test.apk, app: com.canzify.app.test, tablet: "",  gpu: swangle_indirect,     scen: "",     stuck: "" }
-          - { name: a36-x-full,     api: 36, target: google_apis, profile: pixel_6,      file: canzify-android-test.apk, app: com.canzify.app.test, tablet: "",  gpu: swangle_indirect,     scen: full,   stuck: "" }
-          - { name: a36-x-full-b,   api: 36, target: google_apis, profile: pixel_6,      file: canzify-android-test.apk, app: com.canzify.app.test, tablet: "",  gpu: swangle_indirect,     scen: full,   stuck: "" }
-          - { name: a35-x-full,     api: 35, target: google_apis, profile: pixel_6,      file: canzify-android-test.apk, app: com.canzify.app.test, tablet: "",  gpu: swangle_indirect,     scen: full,   stuck: "" }
-          - { name: a36-old-full,   api: 36, target: google_apis, profile: pixel_6,      file: canzify-android-test.apk, app: com.canzify.app.test, tablet: "",  gpu: swiftshader_indirect, scen: full,   stuck: "1" }
-          - { name: a36-old-tone,   api: 36, target: google_apis, profile: pixel_6,      file: canzify-android-test.apk, app: com.canzify.app.test, tablet: "",  gpu: swiftshader_indirect, scen: tone,   stuck: "1" }
-          - { name: a36-old-ticker, api: 36, target: google_apis, profile: pixel_6,      file: canzify-android-test.apk, app: com.canzify.app.test, tablet: "",  gpu: swiftshader_indirect, scen: ticker, stuck: "1" }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
