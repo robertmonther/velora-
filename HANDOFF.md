@@ -140,10 +140,13 @@ and done on a lighter model. Commit ee36a0f.
   The app's own libraries (Capacitor MIT, the two Capgo plug-ins MPL-2.0, AndroidX Apache-2.0) are NOT in that file
   yet: add them in the app part.
 - **The Safari-engine look** (`tests/safari_look.py`, GitHub's Mac machines) now also checks the full player and nine
-  more pages on each of the seven screen sizes: 43 checks. A dry run with Chrome passes 43 of 43.
+  more pages on each of the seven screen sizes: 43 checks. Result for ee36a0f, read once: 43 of 43 passed in Safari's
+  engine (run 48453389408; pictures on the release `site-look`); a dry run with Chrome passes 43 of 43 too.
 - **Links:** 34 built pages point to 98 different addresses of the site: none is dead; the sitemap's 33 addresses exist.
 - **Keyboard alone:** "Skip to content" comes first, every stop shows a ring, Enter on a song plays it and opens the
   player with the focus inside, Tab stays inside, Escape closes it and gives the focus back to the song.
+- The branch `site` was rebuilt from ee36a0f (e65d9c2) and holds the notices file; the preview
+  (https://canzify-preview-robertmonther.vercel.app) is READY from ee36a0f (dpl_8TsRySn3bPvEccWMNHxJb1covbn9).
 - Legal pages dated 10 December 2026 (`termsVersion` unchanged: only "Who we are" gained a part). Files tagged
   `?v=20261210a`.
 - All suites pass at ee36a0f: run 70, launch 36, site_build 25, hosting 18, accounts 19, app_mode 19, upload 50
@@ -364,3 +367,7 @@ Chrome; no secret goes on the host.
   commits fe0f840, f6ffa87); Robert changed the order by voice: website first, app last; the website's final check and
   fixes (e757c25), the Safari-engine check (c932c09), docs/GO-LIVE.md, the preview redeployed. Next: "What is left",
   part 1, from step 1.
+- 10 Dec, 02:40-03:30: Robert sent his order again (finish the website by the pitfalls page), then a rule: the hard work
+  first, on Fable Max; the writing-up last, on a lighter model. Done: the website's last fixes (ee36a0f), the audit
+  against the pitfalls page (in this file), the Safari-engine result read (43 of 43), the preview redeployed and READY.
+  Next: "What is left", part 1: writing-up only (Notion, Drive, README, then tell Robert the website is finished).
