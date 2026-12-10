@@ -1,7 +1,7 @@
 # HANDOFF: publish readiness (Canzify, formerly "Velora")
 
 This file is the memory of the publish-readiness work. A session that knows nothing reads this first and goes on
-from "What is left, in order". Do not redo what is listed under "Done". Last written: 10 Dec 2026, 03:30 (Amsterdam).
+from "What is left, in order". Do not redo what is listed under "Done". Last written: 10 Dec 2026, 03:45 (Amsterdam). Part 1 (the website) is DONE, writing-up included.
 
 ## The job, and the rules
 
@@ -371,3 +371,8 @@ Chrome; no secret goes on the host.
   first, on Fable Max; the writing-up last, on a lighter model. Done: the website's last fixes (ee36a0f), the audit
   against the pitfalls page (in this file), the Safari-engine result read (43 of 43), the preview redeployed and READY.
   Next: "What is left", part 1: writing-up only (Notion, Drive, README, then tell Robert the website is finished).
+- 10 Dec, 03:25-03:45 (Opus 5.5, Robert's choice for the writing-up): Notion project page ("Where we are (10 Dec)",
+  the audit, the decisions), the publish-day page ("before you publish": the fresh-eyes message and Strix), the
+  Music World decisions log and status, the Month Map row 8, the Drive twin of the publish-day page
+  (1Zi6j8P9bGdWjFRUvZSrRvC42u6wp76HCoIoDDuQypqE), README rewritten. Part 1 is done; Robert was told the website is
+  finished. Next: part 2, only when Robert says so.

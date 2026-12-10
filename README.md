@@ -1,31 +1,32 @@
-# Velora (working name)
+# Canzify (formerly "Velora")
 
-Robert Monther's song library: his songs as **full songs to listen to, like Spotify**, **one non-stop radio**, and
-**licenses for creators, like Artlist** (rent a song, buy the rights, or Premium for the whole library), with **voice
-control in English and Arabic** and the owner's **upload studio**. One code base runs as a website and as a phone app
-(Android and iPhone).
+Robert Monther's song library: his songs as **full songs to listen to, like Spotify**, **one non-stop radio**, and,
+later, **licenses for creators, like Artlist** (rent a song, buy the rights, or Premium for the whole library), with
+**voice control in English and Arabic** and the owner's **upload studio**. One code base runs as a website
+(canzify.com) and as a phone app (Android and iPhone). The repository keeps its old name, `velora-`.
 
-**Status on 15 November 2026: round one is finished.** This branch, `main`, is the only working version. Next phase:
-getting the phone app ready for Google Play and the App Store (order of work below). 25 of Robert's songs are bundled.
+**Status on 10 December 2026: the website is finished in code and ready for its host.** Robert's order (8 Dec): the
+website first; the phone app last, only when he says so. `HANDOFF.md` is the memory of this work: a new session
+reads it first.
 
-- **Real today:** listening, search, radio, lyrics, videos, sharing, voice, accounts for everyone, the upload studio
-  (owner's account), the Android test app.
-- **Built and switched off:** payments, license certificates and Premium (the shop stays closed until the business
-  exists; the site shows a demo that charges nothing), ads.
-- **Drafts:** the six legal pages, until a lawyer has read them.
+- **Live at launch, free:** listening, search, radio, lyrics, videos, sharing, voice, accounts (optional, 16+), a
+  "break" and deleting an account, Report on every song, the owner's upload studio.
+- **Built and switched off** (`config.js`): the shop (licenses, certificates, Premium) with `sales:false`, the demo,
+  uploads by others (`upload.open:false`), ads.
+- **Open before going live:** the Strix security run (a cost), a lawyer's read of the rules pages, the footer's
+  channel links.
 
 ## Where everything is (three copies)
 
 | Place | What is there |
 | --- | --- |
-| **GitHub** (this repo) | The code, branch `main`. The branch `site` is an automatic ready-to-host copy made from `main` (never edit it). The pre-release "android-test" holds the newest Android test file and its emulator pictures. |
-| **Google Drive**, folder "Velora" | The lifeline copy: a start-here document (features, status, how to restore), the code, the media (songs, covers, videos) and the Android test file. |
-| **Notion**, page "Velora: song library site" (under "Music World") | The one page with the status, the features, Robert's decisions, the open questions and the newest test link. |
+| **GitHub** (this repo) | The code, branch `main`. The branch `site` is the ready-to-host copy made from `main` by `site.yml` (never edit it); Hostinger pulls it on the publish day. The pre-release `site-look` holds the Safari-engine check's pictures; `android-test` the newest Android test file. |
+| **Notion**, page "Velora: song library site" (under "Music World") | The status ("Where we are"), the audit against the launch pitfalls, the decisions, the links; and the page "Canzify · publish-day steps" (in Arabic) for the publish day. |
+| **Google Drive**, folder "Velora" | The lifeline copy, and the twin of the publish-day page. Keys and passwords are only in the private secrets folder and the Notion secrets page, never here or in the code. |
 
-- Test the site: `https://raw.githack.com/robertmonther/velora-/<commit ID>/index.html` (a link with the commit ID
-  always shows exactly that version; the Notion page has the newest one). Open it in Chrome itself for the microphone.
-- Android test app (always the newest build): https://github.com/robertmonther/velora-/releases/download/android-test/velora-android-test.apk
-  From build 5 on, a new build installs over the old one.
+- Test address (the same files as the branch `site`): https://canzify-preview-robertmonther.vercel.app (kept out of
+  search engines; redeployed after each finished round).
+- The website goes live by the publish-day page (`docs/GO-LIVE.md` is its English technical twin).
 
 ## What it does
 
@@ -39,7 +40,7 @@ getting the phone app ready for Google Play and the App Store (order of work bel
 - Share in one tap: a song card, or a lyrics card with the lines you pick, to WhatsApp, Stories or a contact.
 - Explicit songs carry an "E" mark, like Spotify; one switch in Settings hides them on a device.
 
-**Velora Radio**
+**Canzify Radio**
 - One non-stop station for everyone: the schedule comes from the station clock (Amsterdam), so every listener hears
   the same song at the same moment, like a radio in the car. Coming up, today's programme, back to live after a pause,
   no skipping. Every genre and mood also has its own station.
@@ -53,7 +54,7 @@ getting the phone app ready for Google Play and the App Store (order of work bel
   remembers the language that worked. Free: the browser's or the phone's own speech service hears it; nothing is
   recorded or kept. `docs/VOICE.md`.
 
-**Licenses for creators (the money)**
+**Licenses for creators (the money; switched off at launch)**
 - Rent a track: €9, 30 days, one channel. Buy usage rights: €49, lifetime, non-exclusive (exclusive on request).
   Premium: €14 a month, every song for the content published while a member, and what was published stays licensed.
   (Example prices, in `config.js`.)
@@ -87,20 +88,17 @@ getting the phone app ready for Google Play and the App Store (order of work bel
 - Honest about AI: the music is made with Suno; lyrics and song design are Robert's. Uploads record what the AI made,
   and the song page shows it.
 
-## What comes next (Robert's order of work, 14 November 2026)
+## What comes next
 
-1. Robert sends what is still missing or needs finishing.
-2. The phone app ready for Google Play and the App Store. To settle first: the developer account (a company with a
-   D-U-N-S number, or a personal Google Play account with a closed test of 12 testers for 14 days), and the store
-   rules for the explicit songs. Store pictures (`app/store/pictures/`, remade on 15 November 2026) and draft store
-   texts (`app/store/LISTING.md`) are ready to start from.
-3. A presentation in English for users and funders: one visual deck and one video.
-4. Publishing. Updates are made here first, then sent to the stores.
-5. Funders.
+1. **The website's publish day** (Robert, when the money is there): the domain canzify.com, the site on Hostinger
+   from the branch `site`, the mailbox support@canzify.com, Supabase's email settings, Search Console. Step by step on
+   the Notion page "Canzify · publish-day steps"; before it, a fresh-eyes review and the Strix run.
+2. **The phone app**, only when Robert says so: a new build (12), signing, the store page and the 12-tester kit for
+   Google Play (`HANDOFF.md`, part 2).
+3. Later: the company, real payments (`docs/PAYMENTS.md`), other people's uploads, the presentation, funders.
 
-Before other people may upload songs: a Report button on every song, hiding or removing a song from the owner's
-side, blocking an uploader, and a takedown route for rights holders (both stores require this).
-The website itself goes live by `docs/GO-LIVE.md` (hosting, the name and domain, then the shop once the business exists).
+Before other people may upload songs: blocking an uploader and a takedown route for rights holders (both stores
+require this; Report on every song and the owner's switch that hides a song already exist).
 
 ## What is in the box
 
@@ -112,7 +110,7 @@ The website itself goes live by `docs/GO-LIVE.md` (hosting, the name and domain,
 | `app.js` | The app: search, player, radio, pages, accounts, the license window and certificates, menu, router. No framework, no build step |
 | `backend.js` | Accounts, server calls and the shop calls (Supabase). The account library loads only when someone signs in or uploads |
 | `studio.js`, `studio-audio.js`, `encoder-worker.js`, `studio.css` | The upload pages and their sound tools. Loaded only when someone opens them |
-| `legal.js` | The six legal pages (drafts), loaded when one is opened |
+| `legal.js` | The rules and help pages (terms, privacy, content rules, help, deleting an account, who we are, the open-source notices; with the shop: license terms and terms of sale), loaded when one is opened. The build writes them out as plain pages too |
 | `voice.js`, `data/voice-words.js` | Voice. The second file is the dictionary (the one site file with Arabic text) |
 | `data/catalogue.js` / `.json` | The bundled songs: genres, moods, collections, artists, lyrics with times, song parts, covers |
 | `data/taxonomy.js` | The genre, sub-genre, mood and language lists of the upload form |
@@ -121,11 +119,11 @@ The website itself goes live by `docs/GO-LIVE.md` (hosting, the name and domain,
 | `manifest.json` | Lets phones install the site as an app (name, icons, colours) |
 | `supabase/schema.sql` | The whole database: accounts, artists, songs, ownership records, file storage rules, the shop, licenses, Premium. **Applied** to the project "velora" |
 | `supabase/functions/` | `owner-setup` (the owner's one-time setup), `checkout` and `payment-webhook` (payments). All three are deployed |
-| `vendor/` | Self-hosted, unchanged libraries: `supabase.js` (MIT), `lame.min.js` (lamejs, LGPL-3.0) |
+| `vendor/` | Self-hosted, unchanged libraries: `supabase.js` (MIT), `lame.min.js` (lamejs, LGPL-3.0), and `THIRD-PARTY-NOTICES.txt` with their notices and licence texts and those of the fonts (shown at `#/notices` and linked from "Who we are") |
 | `app/` | The phone app: Android and iOS projects, icon, store pictures, draft store texts, the emulator check (`ci/look.py`) and the public test-signing key |
-| `hosting/`, `scripts/build_site.py` | Server settings for our own hosting and the script that builds the folder to host |
-| `.github/workflows/` | Free builds on GitHub for every push to `main`: the Android test file with its emulator pictures (`app.yml`) and the ready-to-host copy on the branch `site` (`site.yml`) |
-| `tests/` | The checks (288 in all, below) and the stand-in servers they use |
+| `hosting/`, `scripts/build_site.py`, `scripts/site_pages.mjs` | Server settings for Hostinger (`.htaccess`), and the scripts that build the folder to host, with a plain page for every song and every rule, the sitemap and the 404 page |
+| `.github/workflows/` | Free builds on GitHub: the Android files with emulator pictures (`app.yml`), the ready-to-host copy on the branch `site` (`site.yml`), the Safari-engine look on a Mac (`safari-look.yml`), and a daily call that keeps the free database awake (`keep-awake.yml`) |
+| `tests/` | The checks (below) and the stand-in servers they use |
 | `docs/` | `GO-LIVE.md` (what is left for the website, in order), `ARCHITECTURE.md`, `UPLOAD-STUDIO.md`, `PAYMENTS.md`, `LEGAL.md` (the lawyer's questions), `SECURITY.md`, `VOICE.md`, `ADDING-SONGS.md`, `upload-flow/` (pictures of the upload) |
 
 ## Run it
@@ -137,7 +135,11 @@ python3 tests/upload.py             # the upload: 50 (also needs ffmpeg)
 python3 tests/accounts.py           # accounts: 19
 python3 tests/payments.py           # payments, with a stand-in payment page: 27
 node --experimental-strip-types tests/payments_server.mjs   # the payment functions' own code: 32
-python3 tests/app_mode.py           # the site inside the phone app, the Android shell: 11
+python3 tests/app_mode.py           # the site inside the phone app, the Android shell: 19
+python3 tests/launch.py             # what a store reviewer and a first visitor meet: 36
+python3 tests/site_build.py         # the built folder for the host, with and without scripts: 25
+python3 tests/hosting.py            # the host's settings on a real Apache (needs apache2): 18
+LOOK_ENGINE=chromium python3 tests/safari_look.py   # a dry run of the Safari-engine look (43); the real one runs on GitHub's Macs
 node tests/voice.mjs                # voice: what the sentences mean, English and Arabic: 48
 python3 tests/voice.py              # voice: the microphone in the page and in the app: 31
 ```
@@ -149,7 +151,9 @@ All lines must say PASS.
 `#/` Home · `#/search` Search · `#/genre/<id>` Genre, mood or collection · `#/song/<id>` Song page · `#/artist/<id>`
 Artist page · `#/radio` Radio · `#/stream` Stream · `#/videos` Music videos and shorts · `#/pricing` Premium (the
 three ways to use the music) · `#/verify` Verify a license · `#/thanks` After paying · `#/upload` Upload a song · `#/studio` My songs (the owner's
-songs) · `#/account` Account · `#/settings` Settings · `#/legal/<page>` The legal pages
+songs) · `#/account` Account · `#/settings` Settings · `#/legal` Terms and privacy, with `#/terms`, `#/privacy`, `#/content`, `#/support`,
+`#/delete-account`, `#/imprint`, `#/notices`. The built site also has plain pages: `/song/<id>/`, `/privacy/`, `/terms/`,
+`/support/`, `/delete-account/`, `/content/`, `/imprint/`, `/legal/`
 
 ## Working on it (Claude and Grok take turns)
 
@@ -159,8 +163,8 @@ songs) · `#/account` Account · `#/settings` Settings · `#/legal/<page>` The l
    an old copy. For a new Android test build, raise the number in `app/BUILD`.
 4. New or changed bundled media: push them first, then set `mediaRev` in `config.js` to that commit's full ID and push again.
 5. A change to the database goes into `supabase/schema.sql` **and** is applied to the project as a migration.
-6. When a round of changes is finished: update the Notion page and the Google Drive folder (Robert's rule: the
-   newest version in all three places, nothing old beside it), and send Robert the new Android test file.
+6. When a round of changes is finished: update `HANDOFF.md`, the Notion page and the Google Drive folder (Robert's
+   rule: the newest version in all three places, nothing old beside it).
 7. Never put Suno song IDs, secret keys, the setup code or personal data in this public repo. The publishable key in
    `config.js` is the only key that belongs here.
 
@@ -170,7 +174,8 @@ songs) · `#/account` Account · `#/settings` Settings · `#/legal/<page>` The l
   storage, where files open by address; real protection needs private storage with signed links.
 - Payments are closed until a business is registered and the provider account is set up (`docs/PAYMENTS.md`). A
   license holder downloads the same MP3 that plays on the site; voice-tagged previews are not built.
-- The legal pages are drafts until a lawyer has read them. The Strix security run has not happened yet.
+- A lawyer has not read the rules pages yet; the shop's two pages stay drafts until then. The Strix security run has
+  not happened yet (it costs money: Robert's OK).
 - A browser listens in one language at a time, so voice needs one tap to change language (it then remembers).
 - The server runs on a free plan: about 150 to 230 uploaded songs fit, and it pauses after a week without visits.
 - The lyrics of the bundled songs were written down from the recordings; some words may be wrong. Genres, moods and
