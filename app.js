@@ -1446,7 +1446,7 @@ const studioCtx = { main, Backend, CFG, VER, esc, icon, fmt, toast, openModal, c
   artists:()=>ARTISTS, songs:()=>ALL, addSongs:d=>mergeRemote(d,true), stopMusic:()=>{ try{ audio.pause(); }catch(e){} }, go:h=>{ location.hash=h; } };
 // The legal pages (terms, license terms, sale, privacy, content rules, who we are) load only when opened.
 // "/license" and "/sales" belong to the shop: legal.js leaves them out while config.js sales is false.
-const LEGAL = new Set(["/legal","/terms","/license","/sales","/privacy","/content","/imprint","/support","/delete-account"]);
+const LEGAL = new Set(["/legal","/terms","/license","/sales","/privacy","/content","/imprint","/support","/delete-account","/notices"]);
 let legalP = null;
 const loadLegal = () => { if(!legalP) legalP = new Promise((res,rej)=>{ const s=document.createElement("script"); s.src="legal.js"+(VER?"?v="+VER:""); s.onload=res; s.onerror=()=>{ legalP=null; rej(); }; document.head.appendChild(s); }); return legalP; };
 const legalCtx = () => ({ main, esc, CFG, creator: CREATOR, sales: SALES, native: NATIVE });
@@ -1538,7 +1538,7 @@ function route(keep){
   const navPath = path.startsWith("/song") || path.startsWith("/genre") || path.startsWith("/artist") || path==="/library" ? "/search" : path;
   document.querySelectorAll(".topnav a").forEach(a=>{ const on=a.getAttribute("href")==="#"+navPath; a.classList.toggle("active",on); if(on) a.setAttribute("aria-current","page"); else a.removeAttribute("aria-current"); });
   document.querySelectorAll(".tabbar [data-tab]").forEach(a=>{ const on=a.dataset.tab===navPath; a.classList.toggle("active",on); if(on) a.setAttribute("aria-current","page"); else a.removeAttribute("aria-current"); });
-  const names={"/":"","/search":"Search","/radio":"Radio","/videos":"Videos","/pricing":"Pricing","/verify":"Verify a license","/account":"Account","/settings":"Settings","/upload":"Upload a song","/studio":"My songs","/thanks":"Thank you","/support":"Help and contact","/delete-account":"Delete your account","/legal":"Terms and privacy","/terms":"Terms of use","/privacy":"Privacy policy","/content":"Content rules","/imprint":"Who we are"};
+  const names={"/":"","/search":"Search","/radio":"Radio","/videos":"Videos","/pricing":"Pricing","/verify":"Verify a license","/account":"Account","/settings":"Settings","/upload":"Upload a song","/studio":"My songs","/thanks":"Thank you","/support":"Help and contact","/delete-account":"Delete your account","/legal":"Terms and privacy","/terms":"Terms of use","/privacy":"Privacy policy","/content":"Content rules","/imprint":"Who we are","/notices":"Open-source software and fonts"};
   let title=names[navPath]||"";
   if(!SALES && (path==="/pricing"||path==="/thanks"||path==="/verify"||path==="/license"||path==="/sales")){ location.replace("#/"); return; }      // no shop (launch mode, or the phone app): its pages, the two drafts of its terms included, lead home
   closeReader();

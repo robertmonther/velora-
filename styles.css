@@ -188,7 +188,10 @@ h2{font-size:24px}
 .np-facts{grid-template-columns:repeat(3,1fr);margin:0 0 12px}
 .np-facts .fact{background:rgba(0,0,0,.25)}
 .rows{display:grid;gap:2px}
-.srow{display:flex;align-items:center;gap:12px;width:100%;padding:8px;border:0;border-radius:12px;background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer}
+/* A list in one column never grows wider than its box. Without this, Safari makes the column as wide as its longest
+   row (a long song title pushed the page 22px past a small iPhone's screen); Chrome does not. */
+.rows,.schedule,.opts,.field,.legallist,.footer{grid-template-columns:minmax(0,1fr)}
+.srow{display:flex;align-items:center;gap:12px;width:100%;min-width:0;padding:8px;border:0;border-radius:12px;background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer}
 .srow:hover{background:rgba(255,255,255,.07)}
 .srow-cover{width:48px;height:48px;border-radius:6px;flex:none}
 .srow-t{display:flex;flex-direction:column;min-width:0;flex:1}
@@ -516,6 +519,7 @@ html.js #main>.plain{display:none}
 .legal h2{font:800 18px/1.35 var(--font);margin:26px 0 8px}
 .legal p,.legal li{font-size:15.5px;line-height:1.65;color:#e4ded8}
 .legal ul{margin:6px 0 10px;padding-left:20px;display:flex;flex-direction:column;gap:6px}
+.legal .notices{margin:14px 0 0;padding:14px;border-radius:12px;background:var(--bg2);border:1px solid var(--line);color:#e4ded8;font:12.5px/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
 .legalnote{background:var(--bg2);border:1px solid var(--line);border-left:4px solid var(--blue,#6f8fb6);border-radius:12px;padding:10px 14px;font-size:14px!important;color:var(--muted)!important}
 .legalnav{display:flex;flex-wrap:wrap;gap:8px;margin:34px 0 0;padding-top:18px;border-top:1px solid var(--line)}
 .legalnav a{padding:8px 14px;border-radius:999px;background:var(--bg2);border:1px solid var(--line);color:var(--text);text-decoration:none;font:600 13px var(--font)}

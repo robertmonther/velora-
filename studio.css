@@ -175,6 +175,7 @@ body.in-studio .footer{display:none}
 .st-points li{display:flex;gap:10px;align-items:center;font-weight:600}
 .st-points svg{width:18px;height:18px;border-radius:50%;background:#2f6b4f;fill:#eafff3;padding:3px;flex:none}
 .mslist{display:grid;gap:8px;margin-top:10px}
+.sumbody,.publog,.st-points,.mslist{grid-template-columns:minmax(0,1fr)}      /* one column, never wider than its box (Safari) */
 .msrow{display:grid;grid-template-columns:56px 1fr auto;gap:12px;align-items:center;background:var(--bg2);border:1px solid var(--line);border-radius:14px;padding:10px}
 .mscover{width:56px;height:56px;border-radius:8px;background:#141418 center/cover no-repeat}
 .msbody{min-width:0}

@@ -135,7 +135,7 @@ async def main():
         await np.goto(f"{HOME}/delete-account/"); da = await np.inner_text("main")
         check("without scripts the delete-account page gives the steps and the email address", "Delete my account" in da and "support@canzify.com" in da, da[:200].replace("\n", " / "))
         links = await np.evaluate("[...document.querySelectorAll('main a[href^=\"/\"]')].map(a => a.getAttribute('href'))")
-        dead = [l for l in links if not l.startswith("/#") and not os.path.exists(os.path.join(OUT, l.strip("/"), "index.html") if l != "/" else os.path.join(OUT, "index.html"))]
+        dead = [l for l in links if not l.startswith("/#") and not (os.path.isfile(os.path.join(OUT, l.strip("/"))) or os.path.exists(os.path.join(OUT, l.strip("/"), "index.html") if l != "/" else os.path.join(OUT, "index.html")))]
         check("every link on a plain page leads somewhere", bool(links) and not dead, str(dead))
         await np.goto(f"{HOME}/"); hm = await np.inner_text("main")
         whole = await np.evaluate("document.body.innerText")

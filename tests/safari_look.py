@@ -5,7 +5,8 @@
 The other checks use Chrome. Safari is the browser of every iPhone and iPad, and it differs where a music site
 lives: it plays a song only from a server that can send a part of a file, and only after a tap. So this check
 builds the site, serves it the way the host does (parts of files included), and on each screen size opens the
-home page, a song's own address, the player with the song playing, the browse page, the privacy page and the
+home page, a song's own address, the player with the song playing (small bar and full player), the browse page, a
+genre, an artist, the radio, the videos, settings, the plain pages of rules and help, the open-source notices and the
 account page. It writes PASS or FAIL lines and a few sheets of pictures into tests/tmp/safari-look.
 
 It is run on GitHub's Mac machines (.github/workflows/safari-look.yml), where WebKit plays MP3 as Safari does;
@@ -62,12 +63,12 @@ def sheets():
     for name, sizes in groups.items():
         ims = []
         for s in sizes:
-            for v in ("home", "song", "player", "browse", "privacy", "account"):
+            for v in ("home", "song", "player", "browse", "genre", "radio", "privacy", "account"):
                 p = os.path.join(SHOTS, f"{s}-{v}.png")
                 if os.path.exists(p):
                     im = Image.open(p).convert("RGB"); h = 520 if im.height >= im.width else 300; im = im.resize((int(im.width * h / im.height), h)); ims.append((im, f"{s} {v}"))
         if not ims: continue
-        cols = 6; w = max(i.width for i, _ in ims) + 10; rows = (len(ims) + cols - 1) // cols; hh = max(i.height for i, _ in ims) + 26
+        cols = 8; w = max(i.width for i, _ in ims) + 10; rows = (len(ims) + cols - 1) // cols; hh = max(i.height for i, _ in ims) + 26
         sh = Image.new("RGB", (cols * w + 10, rows * hh + 10), (40, 40, 44)); d = ImageDraw.Draw(sh)
         for k, (im, label) in enumerate(ims):
             x = 10 + (k % cols) * w; y = 10 + (k // cols) * hh; sh.paste(im, (x, y + 16)); d.text((x, y), label, fill=(255, 255, 255))
@@ -122,17 +123,39 @@ async def main():
                 await pg.wait_for_function("() => { const a = document.querySelector('#audio'); return a && a.currentTime > 0.4 && !a.paused; }", timeout=30000)
                 await pg.wait_for_timeout(1200)
                 at = await pg.evaluate("document.querySelector('#audio').currentTime"); played = at > 0.4
+                # the tap opens the full player: it must fit the screen too, the page behind it and the sheet itself
+                over = await pg.evaluate("""() => { const np = document.querySelector('#np'); let most = document.documentElement.scrollWidth - window.innerWidth;
+                    for (const e of [np, ...np.querySelectorAll('*')]) { if (e.clientHeight < innerHeight * .5 || !/(auto|scroll)/.test(getComputedStyle(e).overflowY)) continue;
+                      most = Math.max(most, e.scrollWidth - e.clientWidth); }
+                    return most; }""")
+                if over > 1: wide.append(f"player +{over}px")
                 await pg.screenshot(path=os.path.join(SHOTS, f"{name}-player.png"))
                 # from the middle of the song, the way a listener drags the line: needs a host that sends parts of files
                 await pg.evaluate("document.querySelector('#audio').currentTime = 120"); await pg.wait_for_timeout(2500)
                 mid = await pg.evaluate("document.querySelector('#audio').currentTime")
                 await pg.evaluate("document.querySelector('#audio').pause()")
+                await pg.evaluate("document.querySelector('#npClose').click()"); await pg.wait_for_timeout(500)      # the next pictures show the pages, not the player
             except Exception as e:
                 mid = 0; problems.append("playing: " + str(e)[:160])
             check(f"{name} ({w}x{h}): the home page and a song's own address open", ok_home and ok_song and where == f"/#/song/{SONG}", where)
             check(f"{name}: a tap on Play plays the song, and it goes on from the middle (2:00)", played and mid >= 120, f"at {at:.1f} s, after the jump {mid:.1f} s")
             ok_rest = [await look("browse", "/#/search", "#main .btile"), await look("privacy", "/privacy/", "#main h1"), await look("account", "/#/account", "#main h1")]
             check(f"{name}: browse, the privacy policy and the account page open", all(ok_rest))
+            ok_more = []
+            try:
+                await pg.goto(HOME + "/#/search"); await pg.wait_for_selector("#main .btile", timeout=20000)
+                genre = await pg.evaluate("(document.querySelector('#main .btile') || document.body).getAttribute('href') || ''")
+                artist = await pg.evaluate("(document.querySelector('#main .atile') || document.body).getAttribute('href') || ''")
+            except Exception as e:
+                genre = artist = ""; problems.append("finding a genre and an artist: " + str(e)[:120])
+            any_title = "#main :is(h1,h2)"
+            for view, path, wait in [("genre", "/" + genre, any_title), ("artist", "/" + artist, any_title), ("radio", "/#/radio", any_title), ("videos", "/#/videos", any_title),
+                                     ("settings", "/#/settings", any_title), ("help", "/support/", "#main h1"), ("terms", "/terms/", "#main h1"), ("who", "/imprint/", "#main h1"),
+                                     ("notices", "/#/notices", "#main .notices")]:
+                ok_more.append(bool(path.strip("/")) and await look(view, path, wait))
+            try: notices = await pg.evaluate("(document.querySelector('#main .notices') || document.body).textContent.length")
+            except Exception: notices = 0
+            check(f"{name}: a genre, an artist, the radio, videos, settings, help, terms, who we are and the open-source notices open", all(ok_more) and notices > 20000, f"{ok_more}, notices {notices} letters")
             check(f"{name}: nothing is wider than the screen", not wide, ", ".join(wide))
             check(f"{name}: no script error", not problems, " | ".join(problems[:3]))
             await c.close()
