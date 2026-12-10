@@ -374,7 +374,7 @@ Chrome; no secret goes on the host.
 - 10 Dec, 03:25-03:45 (Opus 5.5, Robert's choice for the writing-up): Notion project page ("Where we are (10 Dec)",
   the audit, the decisions), the publish-day page ("before you publish": the fresh-eyes message and Strix), the
   Music World decisions log and status, the Month Map row 8, the Drive twin of the publish-day page
-  (1Zi6j8P9bGdWjFRUvZSrRvC42u6wp76HCoIoDDuQypqE), README rewritten. Part 1 is done; Robert was told the website is
+  (replaced on 10 Dec, 08:50, by 1-IpuLNcFeYllpE5Bzo0fa7FcjeN-vHhAdMtV-45Yr70, with part 2), README rewritten. Part 1 is done; Robert was told the website is
   finished. Next: part 2, only when Robert says so.
 - 10 Dec, 03:50-09:00 (Opus 5.5): Robert said, before closing the chat, "finish everything you can, so on publish day we
   only put it on Google Play and Hostinger". Part 2 done: build 12 built on GitHub (all 9 emulator lines passed on
