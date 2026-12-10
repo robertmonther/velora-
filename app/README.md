@@ -1,8 +1,10 @@
 # The phone app (Android and iPhone)
 
-Status on 15 November 2026: **a test app, not a store release.** The website is wrapped with Capacitor 8, so the app
-is the same pages in a native shell. Nothing was uploaded to Google Play or the App Store, and no developer account
-exists yet.
+Status on 10 December 2026: **ready for Google Play, not uploaded.** The website is wrapped with Capacitor 8 as
+`com.canzify.app` ("Canzify"), version 1.0.0, build 12, target Android 16 (API 36). The store bundle is built
+unsigned on GitHub and signed with the upload key away from GitHub (below). Store texts, answers and pictures are in
+`store/LISTING.md` and `store/pictures/`; the closed-test kit is `store/TESTERS.md`. No developer account exists yet.
+The iPhone project builds for the simulator; it waits for an Apple account.
 
 ## What is here
 
@@ -57,7 +59,7 @@ strips behind the phone's bars, the round icon on the launch screen.
 
 ## Building
 
-- **Android test file:** every push that changes something in `app/` builds `velora-android-test.apk` and attaches it
+- **Android test file:** every push that changes something in `app/` builds `canzify-android-test.apk` and attaches it
   to the pre-release "android-test" on GitHub. It is a debug build: fine for testing, not accepted by the Play Store.
   From build 5 (15 November 2026) every test build is signed with the same test key (`android/test-signing/`), so a
   new build installs over the one before it and the app keeps its sign-in and settings. Builds 1 to 4 each had their
@@ -67,27 +69,30 @@ strips behind the phone's bars, the round icon on the launch screen.
   iPhone needs an Apple developer account and its signing keys.
 - On a computer: `npm ci`, `npm run sync`, then open `android/` in Android Studio or `ios/App/App.xcodeproj` in Xcode.
 
-## Before a store release (not done, and why)
+## Signing the store bundle
 
-1. **The name and the app ID.** `appId` is `app.velora.test`. The ID is permanent once an app is in a store, so set
-   the real one together with the real name, in `capacitor.config.json`, `android/app/build.gradle` (two lines),
-   the folder of `MainActivity.java`, and the Xcode project.
-2. **Developer accounts (cost, Robert's OK first):** Apple Developer Program €99 a year; Google Play Console $25 once
-   (as checked in October 2026; check again before paying).
-3. **Google Play wants a closed test first** for new personal accounts: 12 testers opted in for 14 days in a row,
-   then an application for production access.
-4. **Signing:** a release key for Android (kept safe, never in this repo) and Apple's certificates.
-5. **Android, screen off:** music may stop after a while when the app is in the background. A small native player
-   service (with lock-screen controls) is the fix. To build and test on a real phone.
-6. **Apple may see a wrapped website** (guideline 4.2, "minimum functionality"). The stronger the native side
-   (lock-screen controls, background play, notifications), the better the chances. No promise can be made here.
-7. **Age rating and content.** Answer the rating questions honestly: explicit lyrics, sensual themes. Expect a 16+ or
-   18+ rating. Sensual covers are the risk: both stores remove apps for sexual content. To check per cover before a
-   release; the "hide explicit songs" switch exists.
-8. **Privacy forms.** Google's Data safety form and Apple's privacy labels must match the privacy page: email, name,
-   password (accounts); uploads (the owner); nothing for listeners. Account deletion is inside the app already;
-   Google also wants a web address where deletion can be asked for. Since 15 November 2026 the app also asks for the
-   microphone (voice requests): say so in both forms. Velora itself collects no audio; the phone's speech service
-   (Google's or Apple's) turns the voice into text. To check, when the forms are filled in, how each store wants
-   that declared.
-9. **Store pictures and texts:** `store/pictures/` and `store/LISTING.md` are drafts with the working name.
+GitHub builds `canzify-<version>-build<number>-unsigned.aab` and attaches it to the pre-release "android-test". It is
+signed with the upload key where the key is (never on GitHub, never in this repo):
+
+```bash
+CANZIFY_UPLOAD_STORE_PASSWORD='<from the secrets page>' scripts/sign-aab.sh canzify-1.0.0-build12-unsigned.aab canzify-upload.p12 canzify-1.0.0-build12.aab
+```
+
+The certificate's SHA-256 starts with `1D:CC:65:55`. The signed bundle is attached to the GitHub release
+`canzify-1.0.0-build12`. With Play App Signing, Google keeps the app signing key; we keep the upload key. If the upload
+key is lost, the account owner asks Play Console for an upload-key reset (it takes a few days).
+
+## Before a store release
+
+1. **Done:** the name and the permanent app ID (`com.canzify.app`); background play with lock-screen controls (a
+   media-playback foreground service); account deletion inside the app and on the web; store texts, pictures and
+   form answers (`store/LISTING.md`); the closed-test kit (`store/TESTERS.md`); emulator checks on Android 14, 15
+   and 16, phone and tablet.
+2. **Developer accounts (cost, Robert's OK first):** Google Play Console $25 once; Apple Developer Program EUR 99 a
+   year (check both before paying).
+3. **Google Play's closed test** for new personal accounts: 12 testers opted in for 14 days in a row, then an
+   application for production access. Google's pre-launch report runs the bundle on real phones during testing.
+4. **Apple may see a wrapped website** (guideline 4.2, "minimum functionality"). Name the native parts in the review
+   notes (lock-screen controls, background play, voice search, sharing). No promise can be made here.
+5. **Age rating:** explicit lyrics and sensual themes, answered honestly; expect a mature rating. The store pictures
+   hide explicit songs.

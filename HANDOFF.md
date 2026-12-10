@@ -1,7 +1,7 @@
 # HANDOFF: publish readiness (Canzify, formerly "Velora")
 
 This file is the memory of the publish-readiness work. A session that knows nothing reads this first and goes on
-from "What is left, in order". Do not redo what is listed under "Done". Last written: 10 Dec 2026, 03:45 (Amsterdam). Part 1 (the website) is DONE, writing-up included.
+from "What is left, in order". Do not redo what is listed under "Done". Last written: 10 Dec 2026, 09:00 (Amsterdam). Part 1 (the website) is DONE. Part 2 (the app for Google Play) is DONE as far as it can go without Robert's accounts and money (10 Dec, Robert asked to finish everything before closing the chat).
 
 ## The job, and the rules
 
@@ -376,3 +376,15 @@ Chrome; no secret goes on the host.
   Music World decisions log and status, the Month Map row 8, the Drive twin of the publish-day page
   (1Zi6j8P9bGdWjFRUvZSrRvC42u6wp76HCoIoDDuQypqE), README rewritten. Part 1 is done; Robert was told the website is
   finished. Next: part 2, only when Robert says so.
+- 10 Dec, 03:50-09:00 (Opus 5.5): Robert said, before closing the chat, "finish everything you can, so on publish day we
+  only put it on Google Play and Hostinger". Part 2 done: build 12 built on GitHub (all 9 emulator lines passed on
+  Android 14, 15 and 16, phone and tablet; the experiment lines dropped), signed with the upload key (certificate
+  1D:CC:65:55), attached with the store pictures, the facts and a playback film to the GitHub release
+  `canzify-1.0.0-build12`. Store pictures made again with the new name (phone, 7" and 10" tablets, iPhone, iPad).
+  `app/store/LISTING.md` (texts in English and Dutch, every Play Console form answered from the code, production-access
+  drafts) and `app/store/TESTERS.md` (closed-test kit, invitations in English and Dutch, five feedback questions; the
+  Arabic invitation is on the Notion page). Publish-day page part 2 written (steps 9 to 15, in Arabic, every typed
+  text in a code block). Docs renamed to Canzify; app/README.md up to date. app.yml no longer builds for changes
+  under app/store or Markdown files.
+  Left for Robert, one at a time: the Google Play account ($25, identity check), his 15 to 20 testers, his channel
+  links, and the publish day of the website first. iPhone: waits for an Apple account (EUR 99 a year).

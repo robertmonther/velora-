@@ -1,4 +1,4 @@
-# Velora: how it works
+# Canzify: how it works
 
 For a programmer, an investor or another AI reading the project for the first time.
 

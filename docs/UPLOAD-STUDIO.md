@@ -1,4 +1,4 @@
-# Upload studio: how songs get onto Velora
+# Upload studio: how songs get onto Canzify
 
 Written 11 Nov 2026. For Robert, for a programmer, or for another AI picking up the project.
 
@@ -22,7 +22,7 @@ Written 11 Nov 2026. For Robert, for a programmer, or for another AI picking up 
 | 2 | Song details | Title, version (Slowed, Remix, …), artist name, featured artists, genre and sub-genre (dropdowns), up to 3 moods, language, clean or explicit, "for adults", release date, the day it was made | Title, artist, genre, one mood, language and release date are required. A sensual mood or explicit lyrics switch "for adults" on and lock it |
 | 3 | Credits and AI | Lyrics by, music by, produced by, extra credits (role + name); **was AI used**, what it made (music, voice, lyrics, cover) and which tool. Folded away and optional: label, publisher, composition owner (©) and year, recording owner (℗) and year, ISRC | Lyricist and producer required. ISRC must have the right form |
 | 4 | Lyrics | A lyrics box, or "no lyrics". Then **sync**: play the song and tap as each line starts | `[Chorus]`, `[Verse 2]` and the like become parts of the song map; other notes in brackets are left out. Lyrics must be synced, or "skip for now" ticked on purpose |
-| 5 | Cover | JPG or PNG | LANDR's rule: a perfect square, 1500 × 1500 to 6000 × 6000 pixels. Not square: one button crops the middle. Smaller than 1500 (down to 600): allowed for Velora only, after pressing "Use it on Velora anyway" |
+| 5 | Cover | JPG or PNG | LANDR's rule: a perfect square, 1500 × 1500 to 6000 × 6000 pixels. Not square: one button crops the middle. Smaller than 1500 (down to 600): allowed for Canzify only, after pressing "Use it on Canzify anyway" |
 | 6 | Mastering | "Master it" (Warm, Balanced or Open) or "Keep my sound"; before/after listening at the same spot; the "best part" marker | – |
 | 7 | Rights | "Is this a cover?" (covers are not accepted); three ticks: I own the rights; nothing is taken from others; keep a dated record | All three ticks, and not a cover |
 | 8 | Artist and publish | The artist profile (photo, tagline, about) and a summary of the song | Publish runs: master → MP3 → send the song → send the cover → save the artist → publish and write the record |
@@ -33,7 +33,7 @@ What you fill in stays while the page is open; nothing is sent before Publish. T
 
 Read on 11 Nov 2026 from LANDR's help centre (support.landr.com, articles 115009567567, 115009562127, 115009568447, 31619635245591, 23716156904983 and 115009736668), blog.landr.com/music-metadata and landr.com/pricing/release.
 
-| LANDR asks | On Velora |
+| LANDR asks | On Canzify |
 | --- | --- |
 | Audio file (WAV, FLAC or AIFF; 16-bit / 44.1 kHz or better) | Step 1. MP3 and M4A are accepted too, with a note that stores want WAV |
 | Track title, version | Step 2 |
@@ -45,14 +45,14 @@ Read on 11 Nov 2026 from LANDR's help centre (support.landr.com, articles 115009
 | AI disclosure | Step 3 |
 | Label name, publisher, ISRC | Step 3, folded block |
 | Composition owner + year, master recording owner + year | Step 3, folded block (the © and ℗ lines) |
-| Lyrics | Step 4 (LANDR sends synced lyrics through a paid partner; Velora syncs them itself) |
+| Lyrics | Step 4 (LANDR sends synced lyrics through a paid partner; Canzify syncs them itself) |
 | Cover art: 1:1, 1500–6000 px, JPG or PNG, no web addresses, social handles or logos | Step 5: size and shape are checked by the page; the content rules are shown as text (a person must judge them) |
 | Cover-song question | Step 7 |
 | Proof of rights | Step 7: a confirmation, recorded with date and fingerprints |
-| Release type (single, EP, album) | Not asked: Velora publishes single songs. Stored as `type: "single"` |
+| Release type (single, EP, album) | Not asked: Canzify publishes single songs. Stored as `type: "single"` |
 
 Two things could not be copied one to one, and are marked **To check**:
-- **LANDR's exact genre list** sits behind its login. Velora's dropdown is the standard list the stores use (`data/taxonomy.js`, 26 genres with sub-genres). With a screenshot of LANDR's dropdown it can be matched word for word.
+- **LANDR's exact genre list** sits behind its login. Canzify's dropdown is the standard list the stores use (`data/taxonomy.js`, 26 genres with sub-genres). With a screenshot of LANDR's dropdown it can be matched word for word.
 - **LANDR's rules for AI music** on that date: disclosure at upload, at most 12 AI-generated songs per calendar month, and several services not accepting them. They explain the idea behind this page; re-check before quoting them in public.
 
 ## 4. What happens in the browser
@@ -138,7 +138,7 @@ What phase 2 still needs, in order:
 5. Storage that is paid for (see section 7).
 6. The owner's dashboard: creators, songs waiting, income.
 
-**To check before any public claim** (questions for an IP lawyer, see the Notion page): the comparative ad naming DistroKid, LANDR, Spotify and MusixMatch; the word "distribute" (Velora publishes on Velora; it does not send songs to Spotify or other stores); what the platform is responsible for when other people upload (EU Digital Services Act, takedowns); the EU rules on labelling AI-generated audio.
+**To check before any public claim** (questions for an IP lawyer, see the Notion page): the comparative ad naming DistroKid, LANDR, Spotify and MusixMatch; the word "distribute" (Canzify publishes on Canzify; it does not send songs to Spotify or other stores); what the platform is responsible for when other people upload (EU Digital Services Act, takedowns); the EU rules on labelling AI-generated audio.
 
 ## 9. Tests
 

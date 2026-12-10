@@ -12,7 +12,7 @@ Tap a microphone and say what you want, in English or in Arabic (Lebanese first)
 | A song: "play The Skeleton Key", "skeleton key", a clear part of a title, or a line of its lyrics | That song plays and its screen opens |
 | A mood or genre: "something romantic", "sad songs", "classy music", "workout music" | A row of songs of that mood plays |
 | An artist: "songs by VOLUPTRA" | That artist's songs, shuffled |
-| "Play the radio" | Velora Radio |
+| "Play the radio" | Canzify Radio |
 | "Anything", "surprise me", "play music" | All songs, shuffled |
 | "Pause", "play", "next", "go back", "again" | The player does it |
 | "Louder", "quieter", "the chorus", "show me the lyrics", "more like this", "what is this song" | The same, by voice |
@@ -47,7 +47,7 @@ The music pauses while it listens, and comes back if the sheet is closed without
   the plugin `@capgo/capacitor-speech-recognition` (`app/README.md`). The phone asks for the microphone once.
 - One language per request: a browser's speech service, and the phone's, listen in one language at a time, so an
   Arabic sentence heard as English comes out as noise (Robert found this on 15 November 2026). So:
-  - the first time, Velora starts with the first of English or Arabic in the phone's own list of languages
+  - the first time, Canzify starts with the first of English or Arabic in the phone's own list of languages
     (a phone set to Arabic starts in Arabic; any other phone in English);
   - the sheet says which language it is listening in ("Listening in English…") and has the switch at the top;
   - after a miss it offers the other language as one button ("Say it in Arabic"), which listens again at once;
@@ -70,7 +70,7 @@ The music pauses while it listens, and comes back if the sheet is closed without
 ## Privacy
 
 The browser or the phone turns the voice into text with its own speech service (Google's or Apple's, under that
-company's terms). Velora gets only the text, uses it once, and keeps nothing; nothing is recorded or sent by the
+company's terms). Canzify gets only the text, uses it once, and keeps nothing; nothing is recorded or sent by the
 site. The privacy page says so (`legal.js`). The server allows the microphone for the site's own pages only
 (`hosting/.htaccess`, `vercel.json`: `Permissions-Policy`). For the stores, see `app/README.md` (privacy forms).
 
@@ -99,6 +99,6 @@ site. The privacy page says so (`legal.js`). The server allows the microphone fo
 - Very short titles said in an Arabic sentence ("Used", "Tip") are offered to tap, not played at once.
 - iPhone Safari only starts a song from a tap; the tap on the mic is used for that. Not tried on a real iPhone.
 - The answer is shown, not spoken. A talking radio host is an idea for later.
-- Not built: asking the car's or the phone's own assistant ("Hey Google, play ... on Velora") and smart speakers.
+- Not built: asking the car's or the phone's own assistant ("Hey Google, play ... on Canzify") and smart speakers.
   Those need the store apps and each platform's own programme (Android media session and Android Auto, Siri and
   CarPlay, an Alexa skill, Cast). Noted on the Notion page as levels 2 and 3.

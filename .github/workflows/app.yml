@@ -16,7 +16,7 @@ name: App builds
 on:
   push:
     branches: [main]
-    paths: ["app/**", ".github/workflows/app.yml"]
+    paths: ["app/**", "!app/store/**", "!app/**/*.md", ".github/workflows/app.yml"]
   workflow_dispatch:
 permissions:
   contents: write
