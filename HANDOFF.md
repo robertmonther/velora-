@@ -1,7 +1,7 @@
 # HANDOFF: publish readiness (Canzify, formerly "Velora")
 
 This file is the memory of the publish-readiness work. A session that knows nothing reads this first and goes on
-from "What is left, in order". Do not redo what is listed under "Done". Last written: 8 Dec 2026, 22:15 (Amsterdam).
+from "What is left, in order". Do not redo what is listed under "Done". Last written: 10 Dec 2026, 03:30 (Amsterdam).
 
 ## The job, and the rules
 
@@ -123,26 +123,79 @@ from "What is left, in order". Do not redo what is listed under "Done". Last wri
 - All suites pass at e757c25: run 70, launch 36, site_build 25, hosting 18, accounts 19, app_mode 19, voice 31 and
   48, payments 27 and 32, upload 50.
 
+## Done (10 Dec 2026): the website's last fixes (the hard part, on Fable Max)
+
+Robert's rule of 10 Dec: the hard work is done on Fable Max; the writing-up (Notion, Drive, README) is left for the end
+and done on a lighter model. Commit ee36a0f.
+
+- **Safari, small iPhones:** the browse page was 22px wider than a 375px screen (7px at 390px), in Safari's engine
+  only. Cause: Safari makes a one-column grid as wide as its longest row (a `button` row with a long song title);
+  Chrome does not. Fix: such lists take the width of their box (`grid-template-columns:minmax(0,1fr)` on `.rows`,
+  `.schedule`, `.opts`, `.field`, `.legallist`, `.footer`, and the studio's lists).
+- **Open-source notices** (pitfalls page, 4d point 27): `vendor/THIRD-PARTY-NOTICES.txt` carries the notices and licence
+  texts of what the site ships from other people: the Supabase client 2.119.0 (MIT; with iceberg-js, @supabase/phoenix
+  and tslib inside it), lamejs 1.2.1 (LGPL-3.0, with the GPL-3.0 text it builds on) and the fonts Inter and Playfair
+  Display (OFL-1.1). Both library files are byte-for-byte the npm originals. "Who we are" names them and links to the
+  texts (the file on the plain pages; the page `#/notices` in the app, so a tap never leaves the app's screen).
+  The app's own libraries (Capacitor MIT, the two Capgo plug-ins MPL-2.0, AndroidX Apache-2.0) are NOT in that file
+  yet: add them in the app part.
+- **The Safari-engine look** (`tests/safari_look.py`, GitHub's Mac machines) now also checks the full player and nine
+  more pages on each of the seven screen sizes: 43 checks. A dry run with Chrome passes 43 of 43.
+- **Links:** 34 built pages point to 98 different addresses of the site: none is dead; the sitemap's 33 addresses exist.
+- **Keyboard alone:** "Skip to content" comes first, every stop shows a ring, Enter on a song plays it and opens the
+  player with the focus inside, Tab stays inside, Escape closes it and gives the focus back to the song.
+- Legal pages dated 10 December 2026 (`termsVersion` unchanged: only "Who we are" gained a part). Files tagged
+  `?v=20261210a`.
+- All suites pass at ee36a0f: run 70, launch 36, site_build 25, hosting 18, accounts 19, app_mode 19, upload 50
+  (voice and payments were not touched).
+
 ## What is left, in order
 
-### Part 1: the website (Robert's first priority)
+### Part 1: the website (Robert's first priority): only the writing-up is left (a lighter model is enough)
 
-1. **Read the Safari-engine result** if the log does not say it was read; fix what it shows.
-2. **Notion:** the page "Canzify · [Arabic: publish-day steps]" (part 1: the website on Hostinger, in Arabic, every typed text in
-   a copy block, written for Claude in Chrome); on the project page: the top note, "Where we are", the links; dated
-   lines in the Decisions log of "Music World" (https://app.notion.com/p/411b248bc67f81d29c2cdd8fe9054a8c), keeping
-   "Robert decided / Proposal / To check" apart; row 8 of the Month Map
-   (https://app.notion.com/p/412b248bc67f8186986dc6b75707b1ab).
-3. **Drive:** a twin of the publish-day page in the project folder. Files over about 3 MB cannot be uploaded from
-   here (connector limit): the whole built site is taken from GitHub instead
-   (https://github.com/robertmonther/velora-/archive/refs/heads/site.zip).
-4. **README.md** still describes Velora on 15 Nov: rewrite it for Canzify and what is true now.
-5. **Tell Robert the website is finished** (Lebanese Arabic, short): the preview link, what the publish day needs
-   from him and what it costs, and one open point at a time. Then stop: he decides about part 2.
+The code is finished. Do not change site files in this part. One thing each, in this order:
+
+1. **Notion, the project page** (https://app.notion.com/p/413b248bc67f81ee9477c8d463737ffb, English only): insert a
+   section `## Where we are (10 Dec 2026)` before the line that starts `<b>Status on 15 November 2026, evening`. In it:
+   the name; Robert's order of 8 Dec (website first, app last, only when he says so); the website is finished in code,
+   with the test address, the publish-day page, what was checked (from "Done (8 Dec)" and "Done (10 Dec)"), the costs
+   of the publish day; the app's state (build 11 signed, a build 12 is needed first); where the keys are (three places,
+   no values); "to continue: HANDOFF.md". Under it a section `## The website against the pitfalls page (10 Dec 2026)`:
+   copy the section of that name from this file. And a short list "Decided by Claude (Robert can change any of them)":
+   the two lists "Decided by Claude" below.
+2. **Notion, the publish-day page** (https://app.notion.com/p/430b248bc67f8142825bf970cd863b4e, Arabic, every typed
+   text in a code block): fetch it; at the start of part 1 add "before you publish": (a) the fresh-eyes review, with
+   the message of section 7 of the pitfalls page copied word for word and "Canzify" in the place of the project's
+   name, in a code block; (b) the Strix run needs Robert's OK for its cost. Check that the page says no secret is
+   put on Hostinger; add the sentence if it is missing.
+3. **Notion, "Music World"** (https://app.notion.com/p/411b248bc67f81d29c2cdd8fe9054a8c): add these rows at the end
+   of the Decisions log (the last row today is the name session of 2026-12-03), and bring the "Status" paragraph at
+   the top up to date in two sentences:
+   - `| 2026-12-03 | Robert | Publish-readiness answers: the name is Canzify, the domain canzify.com, the Android package com.canzify.app, support@canzify.com for the public; ordinary Hostinger web hosting; Google Play on his personal account first; free at launch, with payments built and switched off |`
+   - `| 2026-12-03 | Robert (by voice) | Explicit songs stay in the Google Play version, marked "E", with the optional switch that hides them |`
+   - `| 2026-12-08 | Robert (by voice) | New order: the website is finished first and made ready to go on hosting at the first chance; the app is finished last, and only when he says so |`
+   - `| 2026-12-08 | Claude (decided by the plan; Robert can change it) | The website goes to Hostinger by Git from the branch "site" (a zip from GitHub is the other way); www goes to the bare domain; no secret is stored on the host; the built pages carry their text as plain HTML and leave the switched-off shop out; one Notion page for the publish day |`
+   - `| 2026-12-10 | Robert | The hard work is done on Fable Max first; the writing-up is left for the end, on a lighter model |`
+   - `| 2026-12-10 | Claude (decided by the plan) | The site names the open-source work it uses and carries its licence texts ("Who we are"; vendor/THIRD-PARTY-NOTICES.txt) |`
+   - `| 2026-12-10 | Claude (To check) | Before going live: the Strix security run (a cost, Robert's OK); a lawyer's read of the rules pages, with one more question: must a free site without ads already show a postal address, given "no address under his own name"; Supabase's data-processing agreement on publish day; a one-tap unsubscribe link in the first news email |`
+   - `| 2026-12-10 | Claude (Proposal) | Count visits with Hostinger's own statistics (no cookies, no script) instead of an analytics tool |`
+4. **Notion, the Month Map** (https://app.notion.com/p/412b248bc67f8186986dc6b75707b1ab): in row 8 of the English
+   table add one sentence before "Clips: texts ready." (2026-12-10: the name, the website finished in code and
+   waiting for its publish day, the app next when Robert says so); in the Arabic table on top, the same in one
+   Lebanese Arabic sentence at the end of the song site's row, and the row's name becomes Canzify.
+5. **Drive:** a Google Doc with the same title and text as the publish-day page, in the folder "Velora"
+   (id `1AIikZCO1OX5y8YV2HC1ZV5MoqSD2-99Y`); first search the folder for that title, so there are never two.
+6. **README.md** still describes Velora on 15 Nov: rewrite it for Canzify and what is true now (this file has the
+   facts). Add the log line below, commit, push. No site file changes, so the preview needs no new deployment.
+7. **Tell Robert the website is finished** (Lebanese Arabic, short): the test address, the publish-day page, what the
+   publish day needs from him and what it costs, one picture sheet from the Safari-engine run
+   (https://github.com/robertmonther/velora-/releases/download/site-look/sheet-iphone.jpg), and ONE open point.
+   Then stop: he decides about part 2.
 
 Open points for Robert, one at a time, when he asks: the footer's channel links are empty (`config.js`: `channels`;
 his Spotify, YouTube, Instagram, TikTok and X addresses are needed); the Hostinger connector needs him to sign in
-again (then the plan's website limit can be read and the steps done with him); a lawyer has not read the rules pages.
+again (then the plan's website limit can be read and the steps done with him); a lawyer has not read the rules pages;
+the Strix run costs money.
 
 ### Part 2: the phone app (only when Robert says so)
 
@@ -176,6 +229,82 @@ again (then the plan's website limit can be read and the steps done with him); a
    and what Strix would need (Docker and a paid key or its cloud: a cost, so Robert's OK first). Then give Robert the
    fresh-eyes review message from section 7 of the pitfalls page with "Canzify" filled in.
 
+## The website against the pitfalls page (10 Dec 2026)
+
+Read against every section of the Notion page of pitfalls (https://app.notion.com/p/425b248bc67f818da4a0e40809bd970d),
+for the website only. OK = in place and checked. N/A = cannot happen on this website today, with the reason.
+OPEN = waits for Robert, for money or for a lawyer.
+
+**Section 1, Apple's twelve reasons (read for the website)**
+- 1, 11, 12 (payments, restore, paid features shown as free): N/A, nothing is sold (`sales:false`); back with the shop.
+- 2 (sign-in with Google only): N/A, sign-in is an email address and a code.
+- 3 (deleting the account): OK, Account > Delete in two steps, and the web page /delete-account/.
+- 4, 5, 7 (wrapped website, reviewer account, store pictures): the app part.
+- 6 (iPad): OK for the website, 820 and 1180 wide, in Chrome and in Safari's engine.
+- 8 ("coming soon"): OK, none; tests/launch.py looks for it on every page a visitor can open.
+- 9 (dead support or privacy link): OK, no dead address in the built site.
+- 10 (report and block): OK for what exists. Every song has Report (the server allows 5 an hour from one place and
+  300 a day). Nobody else can upload or write yet, so there is no one to block.
+
+**Sections 2 and 3, Apple and Google Play:** the app part. From the website they need two real addresses, and both
+exist: /privacy/ and /delete-account/. No personal data goes to an AI service: voice search uses the browser's own
+speech service, and the privacy policy says so.
+
+**Section 4, websites in the EU and the Netherlands**
+- AI Act, article 50: there is no chatbot. The songs are AI-assisted and say so on every song's page, on "Content
+  rules, AI and reports" and on "Who we are". OPEN (lawyer, question 8): is that label enough for sung AI voices.
+- "Nudify" tools: N/A.
+- Business details: "Who we are" names Robert Monther, the Netherlands, and the support address. The business block
+  (name, legal form, address, KVK, VAT) fills itself from `config.js` (`business`) when the company exists. OPEN
+  (lawyer): must a free site without ads already show a postal address, given "no address under his own name".
+- Withdrawal button: N/A while nothing is sold; it is built with the shop.
+- Cookies: OK. No analytics, no advertising or tracking cookie; only what the site needs (the sign-in, settings on
+  the device), and the privacy policy says so. No banner is needed.
+- Stripe and adult content: N/A today. OPEN for the shop: the provider's written answer on explicit lyrics.
+- Accessibility: OK as built (the small-business exemption applies anyway): names for pictures and buttons, contrast
+  of 4.5 to 1 on every browse tile, headings in order, the whole site by keyboard.
+- Security: OK. Row-level rules on every table, only the publishable key in the code, a second account blocked 35 of
+  35 times (20 Nov), the host's settings tested on a real Apache (tests/hosting.py). OPEN: the Strix run (a cost).
+
+**4b, keys and bills:** OK. No secret key in the built files. Nothing on the site costs money per request (no AI, no
+SMS). Sign-up emails are capped by Supabase (30 an hour, set on the publish day), reports are capped, uploads are
+closed. No paid API, so there is no spending cap to set.
+
+**4c, easy in and easy out:** OK. Listening needs no account; an account is an email address and a code; deleting takes
+two steps and says what goes and when; "Take a break" sits beside it; no pressure wording. Subscriptions: N/A (off).
+OPEN, when the first news email is sent: a one-tap unsubscribe link in it (today the yes to news is its own tick box
+and can be taken back in the account).
+
+**4d, the 31 legal points**
+- OK: 1 privacy policy; 2 terms of use; 4 cookies (a part of the privacy policy); 6 tick boxes start empty; 7 other
+  companies named for what they do (Supabase, Hostinger, jsDelivr as the app's spare, the stores; the browser's speech
+  service), no analytics, pixels, maps or chat widgets; 8 no dark patterns; 10 no reviews at all; 11 alt texts;
+  12 contrast; 13 keyboard; 16 deletion on request; 17 how long things are kept; 18 only an email address and a name;
+  19 the yes to the terms is stored with its time and the text's version; 20 news has its own yes; 22 both libraries
+  read; 24 no AI training on users' data; 26 no one's logo; 27 licences (new on 10 Dec: the notices file and "Who we
+  are"; songs and covers are Robert's own); 28 no claim we cannot show; 29 accounts from 16; 30 a route for rights
+  holders; 31 no uptime promise.
+- N/A: 3 refunds and 9 fees and 25 renewals (nothing is sold); 5 cookie banner and 21 blocking trackers (there are none).
+- OPEN: 14 business details (above); 15 unsubscribe link (above); 23 Supabase's data-processing agreement, signed on
+  the publish day (it is a step of the publish-day page), and Hostinger's; 30 the takedown wording once other people
+  upload (lawyer).
+
+**Section 5, for everything we launch:** OK. Real pages for privacy, terms, help and deleting an account; the site
+looked at on seven screen sizes, in Chrome and in Safari's engine (pictures on the GitHub release `site-look`); the
+terms call it the launch period; nothing unfinished is shown. Payments and other people's posts: N/A today.
+
+**Section 7, the order before publishing:** speed and security were checked (20 Nov; on 8 Dec Lighthouse gave speed
+94 to 98 and a layout shift of 0.005). Strix: OPEN. The fresh-eyes review by a new Claude Code session: its message
+goes on the publish-day page, and Robert pastes it before he publishes.
+
+**Section 8, free first:** OK. Free, payments built and switched off, the terms say that some features may become
+paid later, Share on every song. Proposal: count visits with Hostinger's own statistics (no cookies), since the site
+itself measures nothing.
+
+**Sections 9 and 10, the website's lines:** OK. Built for Hostinger with a working test address; real pages on the
+domain; search-engine basics and the share card (title, text, a 1200 by 630 picture); the step sheet for Claude in
+Chrome; no secret goes on the host.
+
 ## Decided by Claude on 3 Dec (to be written in Notion, step 8)
 
 - Robert decided (voice): explicit songs stay in the Play version, marked "E", with the optional hide switch.
@@ -201,6 +330,11 @@ again (then the plan's website limit can be read and the steps done with him); a
   GitHub as the way without it. No secret goes on Hostinger.
 - The emulator checks for Android 15 and 16 run with `swangle_indirect`.
 - One Notion page for the publish day ("Canzify · [Arabic: publish-day steps]"): part 1 the website, part 2 the app.
+
+## Decided by Claude on 10 Dec (to be written in Notion)
+
+- The site carries the notices and licence texts of the open-source work it uses, and "Who we are" names it.
+- The Safari-engine look is the website's check for iPhone, iPad and Mac: 43 checks on GitHub's Mac machines.
 
 ## To tell Robert at hand-over (one at a time)
 
