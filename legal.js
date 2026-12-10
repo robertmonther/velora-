@@ -3,14 +3,14 @@
    The same texts are written out as plain web pages when the site is built (scripts/build_site.py:
    /privacy/, /terms/, /support/, /delete-account/, ...), because the app stores ask for real web addresses.
 
-   IMPORTANT: written by Claude, who is not a lawyer (first on 11 Nov 2026; for the free launch on 3 Dec 2026; one sentence about the sign-in kept on the device, 8 Dec 2026).
+   IMPORTANT: written by Claude, who is not a lawyer (first on 11 Nov 2026; for the free launch on 3 Dec 2026; one sentence about the sign-in on 8 Dec, the open-source part on 10 Dec).
    They follow Dutch and EU rules as far as we could check and say what the code really does. A lawyer has not
    read them yet: that is an open point in docs/LEGAL.md, and it must happen before the site sells anything.
    Business details come from config.js (business); prices from config.js (prices).
    When the terms of use or the privacy policy change in a way that matters: raise termsVersion in config.js. */
 (function (root) {
   "use strict";
-  const DATE = "8 December 2026";
+  const DATE = "10 December 2026";
   // [address, title, one line, belongs to the shop]
   const ALL = [
     ["/support", "Help and contact", "Questions, problems, and how to reach us.", false],
@@ -22,6 +22,7 @@
     ["/sales", "Terms of sale", "Paying, delivery, your right to withdraw, refunds.", true],
     ["/imprint", "Who we are", "Who is behind the site and how to reach them.", false]
   ];
+  const NOTICES = "vendor/THIRD-PARTY-NOTICES.txt";      // the notices and licence texts of the open-source works we use
   const pagesFor = ctx => ALL.filter(p => !p[3] || (ctx && ctx.sales !== false));
 
   function build(ctx) {
@@ -32,6 +33,8 @@
     const price = k => (P[k] && P[k].price) || "";
     const minAge = (C.accounts && C.accounts.minAge) || 16;
     const country = B.country || "the Netherlands";
+    // other people's open-source work on the site: named here, with its notices and licence texts one tap away
+    const oss = ["Open-source software and fonts", [`${name} uses a few works that other people share under open licences: the Supabase client and lamejs (software), and the fonts Inter and Playfair Display. Thank you to their makers.`, ["file", "/notices", "vendor/THIRD-PARTY-NOTICES.txt", "Their notices and licence texts"]]];
     return {
       "/support": [
         ["Write to us", [mail ? ["mail", mail] : `Use the contact address on the page “Who we are”.`, "We answer within a few days, in English, Dutch or Arabic. If it is about one song, add the song's name."]],
@@ -118,16 +121,20 @@
       ],
       "/imprint": sales ? [
         ["The business", [[`Name: ${B.name || who + " " + listed}`, `Legal form: ${B.legalForm || listed}`, `Address: ${B.address || listed}`, `Trade register (KVK): ${B.kvk || listed}`, `VAT number: ${B.vat || listed}`, `Email: ${mail || listed}`]]],
-        ["Reports and authorities", [`Reports about content, and messages from authorities, go to the same address. We answer in English, Dutch or Arabic.`]]
+        ["Reports and authorities", [`Reports about content, and messages from authorities, go to the same address. We answer in English, Dutch or Arabic.`]],
+        oss
       ] : [
         ["Who is behind " + name, [`${name} is made and published by ${who}, ${country}: the lyrics, the ideas and the design of the songs are his; the music is made with AI (Suno).`, mail ? ["mail", mail] : "", `${name} is in its launch period: it is free and nothing is sold. When sales start, the registered business with its trade register and VAT numbers is listed on this page.`].filter(Boolean)],
-        ["Reports and authorities", [`Reports about content, and messages from authorities, go to the same address. We answer in English, Dutch or Arabic.`]]
+        ["Reports and authorities", [`Reports about content, and messages from authorities, go to the same address. We answer in English, Dutch or Arabic.`]],
+        oss
       ]
     };
   }
 
   // One page as HTML. A paragraph is a string; a list is an array of strings; ["steps", ...] is a numbered list;
   // ["mail", address, subject?] a mail link; ["go", page, words] a link to another page.
+  // ["file", page, file, words] a link to a file of the site: the file itself on the plain web pages, the page that
+  // shows it inside the app (there a tap on a bare file would leave the app's screen with no way back).
   // link(page): how another page is addressed ("#/privacy" inside the app, "/privacy/" on the plain web pages).
   function html(path, ctx, link) {
     const esc = ctx.esc, page = pagesFor(ctx).find(p => p[0] === path) || ALL.find(p => p[0] === path);
@@ -136,6 +143,7 @@
     const part = x => {
       if (Array.isArray(x) && x[0] === "mail") return `<p><a class="help-mail" href="mailto:${esc(x[1])}${x[2] ? "?subject=" + encodeURIComponent(x[2]) : ""}">${esc(x[1])}</a></p>`;
       if (Array.isArray(x) && x[0] === "go") return `<p><a href="${esc(to(x[1]))}">${esc(x[2])}</a></p>`;
+      if (Array.isArray(x) && x[0] === "file") return `<p><a href="${esc(link ? "/" + x[2] : "#" + x[1])}">${esc(x[3])}</a></p>`;
       if (Array.isArray(x) && x[0] === "steps") return `<ol class="steps">${x.slice(1).map(li => `<li>${esc(li)}</li>`).join("")}</ol>`;
       return Array.isArray(x) ? `<ul>${x.map(li => `<li>${esc(li)}</li>`).join("")}</ul>` : `<p>${esc(x)}</p>`;
     };
@@ -151,6 +159,13 @@
     open(path, ctx) {
       const esc = ctx.esc, m = ctx.main, name = (ctx.CFG && ctx.CFG.siteName) || "Canzify", pages = pagesFor(ctx);
       const nav = `<nav class="legalnav" aria-label="Rules and help">${pages.map(p => `<a href="#${p[0]}"${p[0] === path ? ' aria-current="page"' : ""}>${esc(p[1])}</a>`).join("")}</nav>`;
+      if (path === "/notices") {      // the open-source notices: the file vendor/THIRD-PARTY-NOTICES.txt, shown as it is
+        m.innerHTML = `<article class="legal"><h1 class="pagetitle">Open-source software and fonts</h1><p class="muted">The notices and licence texts of the open-source works ${esc(name)} uses.</p><pre class="notices" tabindex="0" aria-label="Notices and licence texts">One moment…</pre>${nav}</article>`;
+        const show = t => { const box = m.querySelector(".notices"); if (box) box.textContent = t; };
+        fetch(NOTICES).then(r => r.ok ? r.text() : Promise.reject(new Error("not found"))).then(show)
+          .catch(() => show("The notices could not be loaded just now. Please try again, or write to us and we send them."));
+        return;
+      }
       if (path === "/legal" || !pages.some(p => p[0] === path)) {
         m.innerHTML = `<h1 class="pagetitle">Terms and privacy</h1><p class="muted">The rules of ${esc(name)}, in plain words, and how to reach us.</p>
           <div class="legallist">${pages.map(p => `<a class="panel legalcard" href="#${p[0]}"><b>${esc(p[1])}</b><span class="muted small">${esc(p[2])}</span></a>`).join("")}</div>`;
