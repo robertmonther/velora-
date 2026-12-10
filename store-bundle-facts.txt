@@ -1,0 +1,17 @@
+file: canzify-1.0.0-build12-unsigned.aab  (4.20 MB; 10.31 MB unpacked)
+package: com.canzify.app
+version: 1.0.0  build number (versionCode): 12
+runs on Android API 24 and newer; targets API 36
+permissions:
+  android.permission.FOREGROUND_SERVICE
+  android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK
+  android.permission.INTERNET
+  android.permission.RECORD_AUDIO
+  com.canzify.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION
+services:
+  <service android:enabled="true" android:exported="true" android:foregroundServiceType="0x00000002" android:name="com.capgo.mediasession.MediaSessionService">
+debuggable: no; phone backups of the app's storage: false
+native libraries (.so): 0 -> 16 KB page size: nothing to align
+web files inside: 28; signature inside: none (unsigned)
+
+All facts are right.
