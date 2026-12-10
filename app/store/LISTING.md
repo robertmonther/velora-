@@ -147,7 +147,7 @@ so the Families rules do not apply.)
 **Foreground service (Android 14+ declaration):** The app uses a foreground service of type **media playback**, so
 a song or the radio keeps playing when the screen is off or another app is open, with play, pause, next and previous
 on the lock screen. The user starts it by pressing Play; it stops when playback stops. Video for the form: the film
-`look-a34-store-playback-film.mp4` on the GitHub pre-release `android-test` (or record one: play a song, lock the
+`playback-film.mp4` on the branch `store-files` (or record one: play a song, lock the
 phone, show the controls).
 
 **Permissions:** INTERNET; RECORD_AUDIO (voice search, asked the first time the microphone is tapped);

@@ -379,8 +379,9 @@ Chrome; no secret goes on the host.
 - 10 Dec, 03:50-09:00 (Opus 5.5): Robert said, before closing the chat, "finish everything you can, so on publish day we
   only put it on Google Play and Hostinger". Part 2 done: build 12 built on GitHub (all 9 emulator lines passed on
   Android 14, 15 and 16, phone and tablet; the experiment lines dropped), signed with the upload key (certificate
-  1D:CC:65:55), attached with the store pictures, the facts and a playback film to the GitHub release
-  `canzify-1.0.0-build12`. Store pictures made again with the new name (phone, 7" and 10" tablets, iPhone, iPad).
+  1D:CC:65:55), put with the store pictures (zip), the facts and a playback film on the branch
+  `store-files` (https://github.com/robertmonther/velora-/tree/store-files; releases cannot be created from this
+  session). Store pictures made again with the new name (phone, 7" and 10" tablets, iPhone, iPad).
   `app/store/LISTING.md` (texts in English and Dutch, every Play Console form answered from the code, production-access
   drafts) and `app/store/TESTERS.md` (closed-test kit, invitations in English and Dutch, five feedback questions; the
   Arabic invitation is on the Notion page). Publish-day page part 2 written (steps 9 to 15, in Arabic, every typed

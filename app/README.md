@@ -78,8 +78,8 @@ signed with the upload key where the key is (never on GitHub, never in this repo
 CANZIFY_UPLOAD_STORE_PASSWORD='<from the secrets page>' scripts/sign-aab.sh canzify-1.0.0-build12-unsigned.aab canzify-upload.p12 canzify-1.0.0-build12.aab
 ```
 
-The certificate's SHA-256 starts with `1D:CC:65:55`. The signed bundle is attached to the GitHub release
-`canzify-1.0.0-build12`. With Play App Signing, Google keeps the app signing key; we keep the upload key. If the upload
+The certificate's SHA-256 starts with `1D:CC:65:55`. The signed bundle, the store pictures and the playback film are on the branch
+`store-files` (one version only; GitHub releases cannot be made from the build machine). With Play App Signing, Google keeps the app signing key; we keep the upload key. If the upload
 key is lost, the account owner asks Play Console for an upload-key reset (it takes a few days).
 
 ## Before a store release
