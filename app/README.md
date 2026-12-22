@@ -21,6 +21,14 @@ The iPhone project builds for the simulator; it waits for an Apple account.
 
 ## What is different inside the app
 
+- **The app is the clean edition** (Robert's rule, 22 December 2026): songs for adults stay on the website only.
+  `build-www.mjs` writes the app's own catalogue, settings, microphone words and upload lists without them, so
+  nothing is merely hidden: no song marked adult or explicit, no adult category, no artist left without a song, no
+  mood words for them, and the app's own radio schedule (`config.js`: `app.radio`) in place of the website's. The
+  build reads the finished folder back and stops if anything of a removed song is still inside. The pages have a
+  second lock (`app.js`: `CLEAN`): inside the app they also refuse such a song when the server sends one later, and
+  Settings has no "Explicit songs" switch. Checks: `python3 tests/app_clean.py`; and `ci/bundle_facts.py` stops the
+  store build if a song for adults is inside the bundle. Today the app carries 10 of the 25 songs.
 - **No shop.** No prices, no License buttons, no Premium, no pricing page (`config.js`: `app.sales`). People listen in the
   app and license on the website. Reason: both stores have their own payment rules for digital goods, and a web
   checkout inside the app is a common reason for rejection. Whether licenses for use outside the app may be sold in
@@ -33,10 +41,12 @@ The iPhone project builds for the simulator; it waits for an Apple account.
   `AndroidManifest.xml`. iPhone: the two usage texts in `Info.plist`. The site calls it through the app's bridge
   (`voice.js`, "hearNative"); see `docs/VOICE.md`.
 - No preview banner. The page keeps clear of the status bar and the home indicator.
+- The page "Open-source software and fonts" also lists the shell's own parts (Capacitor, the two Capgo plug-ins,
+  AndroidX, Apache Cordova) with their licence texts; the build adds them from the installed packages.
 - iPhone: music keeps playing with the screen locked (background audio is switched on).
 
-Checked in a phone-size browser with the app's bridge played by a stand-in: `python3 tests/app_mode.py` (10 checks),
-and the voice part in `python3 tests/voice.py`.
+Checked in a phone-size browser with the app's bridge played by a stand-in: `python3 tests/app_mode.py`,
+`python3 tests/app_clean.py` (the clean edition), and the voice part in `python3 tests/voice.py`.
 
 **A look on a real Android, after every build.** GitHub opens the test file on an Android emulator (Android 14 and
 16), first puts the build before on it and installs the new one on top (the way a phone that already has the app
@@ -94,5 +104,6 @@ key is lost, the account owner asks Play Console for an upload-key reset (it tak
    application for production access. Google's pre-launch report runs the bundle on real phones during testing.
 4. **Apple may see a wrapped website** (guideline 4.2, "minimum functionality"). Name the native parts in the review
    notes (lock-screen controls, background play, voice search, sharing). No promise can be made here.
-5. **Age rating:** explicit lyrics and sensual themes, answered honestly; expect a mature rating. The store pictures
-   hide explicit songs.
+5. **Age rating:** the app is the clean edition, so the questionnaire is answered for the 10 songs it carries: no
+   sexual content, no strong language. The exact answers are in `store/LISTING.md`. The website is not part of
+   the app's rating.

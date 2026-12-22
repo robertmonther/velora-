@@ -1,7 +1,75 @@
 # HANDOFF: publish readiness (Canzify, formerly "Velora")
 
 This file is the memory of the publish-readiness work. A session that knows nothing reads this first and goes on
-from "What is left, in order". Do not redo what is listed under "Done". Last written: 10 Dec 2026, 09:00 (Amsterdam). Part 1 (the website) is DONE. Part 2 (the app for Google Play) is DONE as far as it can go without Robert's accounts and money (10 Dec, Robert asked to finish everything before closing the chat).
+from "The finishing pass of 22 Dec 2026" (the next section): it says what is done and what is next. Do not redo what
+is listed under "Done". Last written: 22 Dec 2026 (Amsterdam), after stage 1 of the finishing pass.
+
+## The finishing pass of 22 Dec 2026 (read this first)
+
+Robert sent his publish-readiness message again on 22 Dec 2026, with one new rule in it: **"if the project has
+content for adults, it stays on the website only, and the Android file is a clean version without it."** That rule
+replaces his answer of 3 Dec (explicit songs in the Play version with an "E" mark). The session first inspected
+everything without changing a file (400 of 400 checks passed, the built site equal to the branch `site`, 98 pictures
+on nine screen sizes clean, the server healthy, no secret in the code or its history, build 12 signed and correct but
+carrying all 25 songs, 15 of them for adults). It gave Robert the result and a plan in eight stages; he answered
+"finish everything, do not stop until every detail is done" and, a little later, "everything: website and app".
+The inspection, the findings and the plan are on the Notion page
+https://app.notion.com/p/43eb248bc67f8108841ad0621a973528 (inside the project page).
+
+**The eight stages** (save after each one: this file, a push, Notion):
+
+1. **The clean app, in code: DONE (22 Dec).** See "Done (22 Dec 2026)" below.
+2. **Build 13:** build on GitHub (`app.yml`), sign with the upload key, read the emulator results (Android 14, 15,
+   16; phone and tablet) and the iPhone simulator build once, publish the signed file as a GitHub Release and in Drive.
+3. **Store page:** new real pictures from the clean app (phone, 7 and 10 inch, three for foldables), English and Dutch
+   texts without the "E" line, every Play Console answer from the new code (content rating, target audience, Data
+   safety, the trader declaration), the closed-test kit in Arabic, English and Dutch with a feedback form.
+4. **iPhone in code:** the build number comes from `app/BUILD` (done in stage 1), `arm64` (done in stage 1), the list
+   of what is left for upload day (Apple account, Xcode 27 and Capacitor 9 from April 2027, trader status, the new
+   age-rating questions).
+5. **Protection:** no personal address in this file (done in stage 1), the Suno stamp in five films (decision
+   below), open-source notices of the app's own parts (done in stage 1), an OWASP read of what changed, Strix when
+   Robert allows its cost (Docker does not run in this session).
+6. **Website and Hostinger:** rebuild, redeploy the preview, check every link, bring `docs/GO-LIVE.md` and the
+   publish-day page up to date (prices, the email trial, the name search, the trader declaration, new file names).
+7. **One version everywhere:** GitHub (code, README, this file, the Release), Notion (the project page renamed to
+   Canzify, "where we are", the links), Drive (a copy of the page, the Android file, the built site), the old
+   Velora-named material out of the way only with Robert's OK, the secrets confirmed in their three places.
+8. **Final check and hand-over:** all checks, every screen size again with pictures, every link, no "coming soon",
+   a secrets scan, the self-check against the pitfalls page, the publish-day page, a short report, and the fresh-eyes
+   message for Robert.
+
+**Rules of this session that a later session must know:**
+
+- The session may push only to the branch `claude/laughing-meitner-bisunz`. `main`, `site` and `store-files` are
+  not touched without Robert saying so. Until he does, `main` still holds the state of 10 Dec and the branch `site`
+  the website built from it. Bringing the work to `main` is ONE question for Robert (asked on 22 Dec).
+- No pull request unless he asks. No force-push. Deleting anything on Drive or GitHub needs his OK.
+- Nothing that costs money without his OK: the domain, the two developer accounts, Strix.
+
+**Decided by Claude on 22 Dec (Robert can change any of them; they go into Notion with stage 7):**
+
+- The clean app leaves out all 15 songs marked adult (7 of them also explicit), not only the explicit ones: 10
+  songs stay (about 32 minutes). Reason: Google Play's policy of 9 Dec 2026 allows no sexual content or profanity and
+  has no exception for music; "sensual" songs and their covers are a risk too. Robert was asked (all 15, or only the
+  7 explicit) and answered "everything"; the safer reading was taken.
+- The iPhone app is the same clean edition (Apple: no hidden or dormant features, an honest age rating).
+- VOLUPTRA stays in the app (one song that is not for adults, a face-and-candle picture); LUCID LAVA has only songs
+  for adults and is not in the app.
+- The app has its own radio schedule (`config.js`: `app.radio`): same names by day, "Night Drive" instead of "After
+  Dark" at night. The website's schedule is unchanged.
+- When fewer than four categories have three songs (the app's small catalogue), categories with two songs join the
+  home page's shelves and stations. The website is not affected.
+- A lost connection is said in one quiet line above the player, on the website and in the app, and the song that was
+  waiting starts again by itself.
+- The terms and the privacy policy got one sentence about what the app carries; `termsVersion` is now 2026-12-22.
+- The Suno provenance stamp inside five short films (`media/shorts/song-01` to `song-05`) is left in place: it is
+  the AI provenance mark of the tool that made the music, and taking such marks off is the wrong direction (EU AI
+  Act, article 50). It names the content on Suno, so the rule "no Suno song IDs in the public repo" is kept the
+  other way round: Robert sets those five songs to private on Suno (a step on the publish-day page).
+- The website's age question stays off (Robert's decision of 11 Nov), and the public test key stays (it is the
+  debug key of the test app, public on purpose).
+- No Google billing library in the app: nothing is sold there (`app.sales` false, checked by the build).
 
 ## The job, and the rules
 
@@ -19,7 +87,9 @@ from "What is left, in order". Do not redo what is listed under "Done". Last wri
   section "Publish readiness: Robert's answers (3 Dec 2026)"): name **Canzify**, domain **canzify.com**, package
   **com.canzify.app**, support **support@canzify.com**, ordinary Hostinger web hosting, Google Play on his personal
   account first, free at launch, payments built and switched off. By voice on 3 Dec: explicit songs stay in the Play
-  version with the "E" mark and the switch in Settings; the content rating is answered honestly.
+  version with the "E" mark and the switch in Settings. **Replaced on 22 Dec 2026** by the rule in his message: content
+  for adults stays on the website only, and the app is a clean version without it. The content rating is answered
+  honestly, for what the app carries.
 - **Rules:** talk to Robert in Lebanese Arabic, short, one thing at a time. English only on screen and in this repo
   (the checks fail on Arabic text in files here, except data/voice-words.js). No key, password or setup code in this
   public repo, ever. Say the cost before spending anything; never publish, upload, register or pay without his OK.
@@ -35,7 +105,7 @@ from "What is left, in order". Do not redo what is listed under "Done". Last wri
 
 | What | Where |
 | --- | --- |
-| Code | github.com/robertmonther/velora- , branch `main` (the repo keeps its old name). Clone here: `/home/claude/velora-` |
+| Code | github.com/robertmonther/velora- (the repo keeps its old name). `main` = the state of 10 Dec. The finishing pass of 22 Dec is on the branch `claude/laughing-meitner-bisunz` until Robert says it may go to `main`. Clone in the session of 22 Dec: `/home/user/velora-` |
 | Built app files | GitHub pre-release `android-test`: test APK, unsigned store bundle `canzify-<v>-build<n>-unsigned.aab`, `canzify-store-check.apk`, `facts.txt`, emulator pictures and notes `look-<run>-*`, `iphone-build-check.txt` |
 | Built website | branch `site` (made by `.github/workflows/site.yml` on every push to main) |
 | Preview link | https://canzify-preview-robertmonther.vercel.app (Vercel project `canzify-preview`, id prj_yLFEWIfjw9YbXaqKwfYzvagdSJ6e, team team_mzzdlIF4yhLwPBP1dA2UGaeu; build: `python3 scripts/build_site.py --preview --out dist/site`, output `dist/site`). Git pushes do NOT deploy it by themselves: after a push, call the Vercel connector's create_deployment (gitSource github robertmonther/velora- main, target production). |
@@ -85,7 +155,7 @@ from "What is left, in order". Do not redo what is listed under "Done". Last wri
 
 ## Done (8 Dec 2026)
 
-- **The keys email is sent** (from raafatmonther@gmail.com to thanksuniverse963@gmail.com, subject = the title of
+- **The keys email is sent** (from Robert's second Gmail account to his main one; the addresses are not written here because this repo is public, subject = the title of
   the secrets page, the key file and the Arabic text attached) and read back: both attachments are byte for byte the
   originals. The Notion secrets page says so. The Drive read-me doc was read back too: complete.
 - **The website is finished for its host** (commits e757c25, c932c09). The final check went through the pitfalls page
@@ -152,7 +222,36 @@ and done on a lighter model. Commit ee36a0f.
 - All suites pass at ee36a0f: run 70, launch 36, site_build 25, hosting 18, accounts 19, app_mode 19, upload 50
   (voice and payments were not touched).
 
-## What is left, in order
+## Done (22 Dec 2026): stage 1 of the finishing pass, the clean app in code
+
+- **The clean edition, two locks.** (1) `app/build-www.mjs` writes the app's own catalogue, settings, microphone
+  words and upload lists without anything for adults: every song marked `adult` or `explicit`, or whose genre, mood
+  or a tag is a category marked `adult`; the adult categories; artists left without a song; the mood words; the
+  website's radio (the app carries its own, `config.js` `app.radio`). It reads the finished folder back and stops if
+  a removed song's number, name, lyric line or media address is still in any file. (2) `app.js`, `CLEAN` (= inside
+  the app): the pages drop such songs themselves, also the ones the server sends later, show no "Explicit songs"
+  switch and never ask an age. Today: 10 songs inside, 15 left out, the category "Sensual" and one voice mood out.
+- **Checks:** `tests/app_clean.py` (36 checks: the built folder, the built app in a phone-size browser, the second
+  lock alone, and that the website still has everything). `app/ci/bundle_facts.py` now also reads the finished store
+  bundle and stops the build if a song for adults is inside, or if the open-source notices of the app's parts are
+  missing. `tests/run.py` has a check for the lost-connection line; `tests/app_mode.py` two iPhone checks.
+- **Rules pages:** inside the app they say "The phone app has no songs with explicit lyrics and no songs made for
+  adults."; on the website they say how explicit songs are marked there, and the same sentence about the app.
+  `legal.js` date 22 December 2026; `config.js` `termsVersion` 2026-12-22.
+- **Open-source notices of the app's own parts** (Capacitor MIT, the two Capgo plug-ins MPL-2.0, AndroidX and
+  Apache Cordova Apache-2.0): the build adds them, with versions and licence texts from the installed packages, to
+  the app's page "Open-source software and fonts"; Settings > About names them and links to that page.
+- **A lost connection:** one line above the player (`#offline`), no skipping from song to song, the waiting song
+  starts again when the connection is back. Website and app.
+- **iPhone:** `build-www.mjs` writes `app/VERSION` and `app/BUILD` into the Xcode project (it stood at build 1);
+  `Info.plist` asks for `arm64` instead of the old `armv7`.
+- **Small catalogue:** categories with two songs join the home shelves when fewer than four have three.
+- `app/BUILD` is 13. The page files carry `?v=20261222a`.
+- No personal email address is in this file any more (two lines named Robert's Gmail accounts; they are still in
+  the history of the commits 46c5f9d and cc4039a: taking them out of history would need a forced rewrite of `main`,
+  which is Robert's call).
+
+## What was left on 10 Dec (kept for the record; the list above replaces it)
 
 ### Part 1: the website (Robert's first priority): only the writing-up is left (a lighter model is enough)
 
@@ -344,7 +443,7 @@ Chrome; no secret goes on the host.
 - The Hostinger connector needs him to sign in again; nothing was done on Hostinger.
 - The database had been paused by Supabase; it is restored and now kept awake.
 - The app is the website inside a native shell: fine for Google Play with his own content; for Apple a risk (4.2).
-- The keys email went out on 8 Dec from raafatmonther@gmail.com (that is the account the connector has).
+- The keys email went out on 8 Dec from Robert's second Gmail account (the one the connector has) to his main one.
 - What was decided alone (the list above), and which open questions remain.
 
 ## What this machine can and cannot do

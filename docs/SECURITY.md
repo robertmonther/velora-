@@ -1,4 +1,4 @@
-# Security check, 12 November 2026
+# Security checks: 12 November 2026 and 22 December 2026
 
 Robert's rule: every product gets a Strix security test before launch.
 
@@ -7,6 +7,36 @@ app, along the OWASP Top 10 (2025). What it found is fixed and listed below.
 **What was not done:** the Strix run itself. Strix needs either Docker plus a paid AI key, or an account on its
 cloud service. Neither exists here, and both cost money or need a sign-up, so that step waits for Robert's OK. It
 is the last line of this page.
+
+## Second look, 22 December 2026 (the finishing pass)
+
+A second review by hand, along the OWASP Top 10, of everything that changed since the first one, plus a fresh
+look at the server and the secrets. Nothing serious was found. What was looked at:
+
+- **Secrets.** A scan of all 63 commits and of the working files: the only key is the publishable Supabase key in
+  `config.js`, which is meant to be public. The upload key and every password are outside the repo (Robert's
+  secrets page in Notion, his secrets folder in Drive, his email).
+- **Personal data in the repo.** Two lines of `HANDOFF.md` named Robert's Gmail addresses. They are out of the file.
+  They remain in the history of two old commits: removing them from history would mean rewriting `main` by force,
+  which is Robert's call (an address is not a secret; the risk is spam).
+- **The server.** The project is healthy; every table has its row rules switched on; Supabase's advisor shows no
+  error. The warnings are the ones that were already known (functions that are meant to be public; leaked-password
+  protection, a paid-plan feature).
+- **The clean app edition** (new). It is enforced where a user cannot reach it: at build time, in the app's own
+  files, and again by the pages for songs that come from the server. A song for adults that the server sends is
+  dropped before it reaches any list, player or search (`app.js`, `mergeRemote`). The build and the store-bundle
+  check both stop when such a song is inside.
+- **The app's build script** reads the site's data files by running them in an empty sandbox (`node:vm`) and writes
+  them out again as plain data, so nothing but data can travel into the app's files that way.
+- **The open-source notices page** shows a text file with `textContent`, never as HTML.
+- **The lost-connection line** is fixed text in the page.
+- **Packages.** The packages that are shipped inside the app: 0 known vulnerabilities (`npm audit --omit=dev`). The
+  build tools had 15 findings; 5 are fixed by newer versions in `package-lock.json`. The 10 left (all from the
+  `plist` reader inside Capacitor's command-line tool and its icon tool; "uncontrolled recursion" when reading a
+  hostile file) have no fixed version yet. They run only on the build machine, on this repo's own files, and are
+  not part of the app.
+- **Still open:** the table "Open, with an owner" below is unchanged, and the Strix run still waits for Robert's OK
+  (Docker does not run in the cloud session; the command is at the end of this page).
 
 ## Found and fixed
 

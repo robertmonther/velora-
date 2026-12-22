@@ -5,9 +5,10 @@ later, **licenses for creators, like Artlist** (rent a song, buy the rights, or 
 **voice control in English and Arabic** and the owner's **upload studio**. One code base runs as a website
 (canzify.com) and as a phone app (Android and iPhone). The repository keeps its old name, `velora-`.
 
-**Status on 10 December 2026: the website is finished in code and ready for its host.** Robert's order (8 Dec): the
-website first; the phone app last, only when he says so. `HANDOFF.md` is the memory of this work: a new session
-reads it first.
+**Status on 22 December 2026: the website and the phone app are finished in code and wait for Robert's accounts.**
+The website is ready for its host (canzify.com on Hostinger). The Android app is ready for Google Play as the
+**clean edition**: songs for adults stay on the website only (Robert's rule of 22 Dec 2026). The iPhone app is ready
+in code and waits for an Apple account. `HANDOFF.md` is the memory of this work: a new session reads it first.
 
 - **Live at launch, free:** listening, search, radio, lyrics, videos, sharing, voice, accounts (optional, 16+), a
   "break" and deleting an account, Report on every song, the owner's upload studio.
@@ -38,7 +39,9 @@ reads it first.
   stations, a row per genre and mood, videos.
 - Search like Spotify: titles, artists, genres, moods, lyrics, "explicit", "video"; Browse tiles for every genre and mood.
 - Share in one tap: a song card, or a lyrics card with the lines you pick, to WhatsApp, Stories or a contact.
-- Explicit songs carry an "E" mark, like Spotify; one switch in Settings hides them on a device.
+- On the website, explicit songs carry an "E" mark, like Spotify; one switch in Settings hides them on a device.
+  The phone app has no explicit songs and no songs made for adults at all.
+- Without a connection the page says so in one quiet line; the music starts again when the connection is back.
 
 **Canzify Radio**
 - One non-stop station for everyone: the schedule comes from the station clock (Amsterdam), so every listener hears
@@ -73,9 +76,11 @@ reads it first.
   live at once, with a dated ownership record (file fingerprints) that cannot be changed. `docs/UPLOAD-STUDIO.md`.
 
 **Phone app**
-- The same pages in a native shell for Android and iPhone (Capacitor 8), without the shop (store rules). Voice uses
-  the phone's own speech service. Every Android test build is opened on Android 14 and 16 emulators on GitHub before
-  it reaches a phone. `app/README.md`.
+- The same pages in a native shell for Android and iPhone (Capacitor 8), without the shop (store rules) and without
+  any song for adults: the app's build writes its own catalogue, radio schedule and microphone words without them,
+  and stops if anything of such a song is still inside (`app/build-www.mjs`, `tests/app_clean.py`). Voice uses the
+  phone's own speech service. Every Android build is opened on Android 14, 15 and 16 emulators (phone and tablet)
+  on GitHub before it reaches a phone. `app/README.md`.
 - One layout for every screen: phones, tablets (iPad and Android, upright or sideways) and computers. Upright tablets
   use the phone layout with the song cover beside its details; sideways tablets get the computer layout with a
   one-line header.
@@ -93,9 +98,11 @@ reads it first.
 1. **The website's publish day** (Robert, when the money is there): the domain canzify.com, the site on Hostinger
    from the branch `site`, the mailbox support@canzify.com, Supabase's email settings, Search Console. Step by step on
    the Notion page "Canzify · publish-day steps"; before it, a fresh-eyes review and the Strix run.
-2. **The phone app**, only when Robert says so: a new build (12), signing, the store page and the 12-tester kit for
-   Google Play (`HANDOFF.md`, part 2).
-3. Later: the company, real payments (`docs/PAYMENTS.md`), other people's uploads, the presentation, funders.
+2. **Google Play** (Robert, $25 once): the developer account, the signed bundle, the store page from
+   `app/store/LISTING.md`, the closed test with 12 testers for 14 days (`app/store/TESTERS.md`), then production.
+3. **The iPhone app** (Apple Developer Program, EUR 99 a year): signing and upload from a Mac or a cloud Mac; what is
+   left is listed in `app/README.md`.
+4. Later: the company, real payments (`docs/PAYMENTS.md`), other people's uploads, the presentation, funders.
 
 Before other people may upload songs: blocking an uploader and a takedown route for rights holders (both stores
 require this; Report on every song and the owner's switch that hides a song already exist).
@@ -130,12 +137,13 @@ require this; Report on every song and the owner's switch that hides a song alre
 
 ```bash
 python3 tests/server.py . 4173      # then open http://localhost:4173
-python3 tests/run.py                # the site on phone, tablet and desktop sizes: 70 checks (needs playwright, pillow, Chrome)
+python3 tests/run.py                # the site on phone, tablet and desktop sizes: 71 checks (needs playwright, pillow, Chrome)
 python3 tests/upload.py             # the upload: 50 (also needs ffmpeg)
 python3 tests/accounts.py           # accounts: 19
 python3 tests/payments.py           # payments, with a stand-in payment page: 27
 node --experimental-strip-types tests/payments_server.mjs   # the payment functions' own code: 32
-python3 tests/app_mode.py           # the site inside the phone app, the Android shell: 19
+python3 tests/app_mode.py           # the site inside the phone app, the Android shell, the iPhone project: 21
+python3 tests/app_clean.py          # the phone app is the clean edition, no song for adults inside (needs node): 36
 python3 tests/launch.py             # what a store reviewer and a first visitor meet: 36
 python3 tests/site_build.py         # the built folder for the host, with and without scripts: 25
 python3 tests/hosting.py            # the host's settings on a real Apache (needs apache2): 18
@@ -158,6 +166,8 @@ songs) · `#/account` Account · `#/settings` Settings · `#/legal` Terms and pr
 ## Working on it (Claude and Grok take turns)
 
 1. One at a time. Pull `main` before starting; work on `main`; GitHub keeps every earlier version in its history.
+   (A cloud session that may only push to its own branch says so in `HANDOFF.md`; its work goes to `main` when
+   Robert says so.)
 2. Run the checks under "Run it" before pushing.
 3. After changing a script or style file, raise the `?v=` number on their lines in `index.html`, so phones don't keep
    an old copy. For a new Android test build, raise the number in `app/BUILD`.

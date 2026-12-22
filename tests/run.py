@@ -332,6 +332,24 @@ async def main():
                 up.append((w, m)); await tb.context.close()
             check("tablets held upright: the song page puts its cover (at most 280 px) beside the details",
                   all(m["cover"] <= 280 and m["beside"] and m["over"] <= 0 for _, m in up), str(up))
+            # No connection (22 Dec 2026): one quiet line instead of song after song failing; it leaves when the connection is back
+            off = await new_page(b)
+            await off.goto(BASE); await off.wait_for_selector(".feat"); await off.wait_for_timeout(400)
+            before = await off.evaluate("document.querySelector('#offline').hidden")
+            await off.context.set_offline(True); await off.wait_for_timeout(400)
+            shown = await off.evaluate("""() => { const n = document.querySelector('#offline'), r = n.getBoundingClientRect();
+                return { hidden: n.hidden, text: n.textContent, inView: r.width > 0 && r.left >= 0 && r.right <= innerWidth && r.bottom <= innerHeight, cls: document.documentElement.classList.contains('offline') }; }""")
+            await off.click(".feat-cover"); await off.wait_for_timeout(2600)
+            waiting = await off.evaluate("""() => ({ toast: document.querySelector('#toast').classList.contains('show') ? document.querySelector('#toast').textContent : '',
+                title: document.querySelector('#npTitle') ? document.querySelector('#npTitle').textContent : '', note: !document.querySelector('#offline').hidden })""")
+            first = waiting["title"]
+            await off.context.set_offline(False); await off.wait_for_timeout(1800)
+            back = await off.evaluate("""() => ({ hidden: document.querySelector('#offline').hidden, cls: document.documentElement.classList.contains('offline'),
+                title: document.querySelector('#npTitle') ? document.querySelector('#npTitle').textContent : '', err: !!document.querySelector('audio').error, src: !!document.querySelector('audio').src })""")
+            check("no connection: the page says so in one line that stays in view, does not skip from song to song, and when the connection is back the line leaves and the same song loads",
+                  before and not shown["hidden"] and shown["inView"] and shown["cls"] and "offline" in shown["text"].lower() and waiting["note"] and "Trying the next one" not in waiting["toast"]
+                  and back["hidden"] and not back["cls"] and back["title"] == first and back["src"] and not back["err"], str((shown, waiting, back))[:400])
+            await off.context.close()
             await b.close()
     finally:
         server.terminate()

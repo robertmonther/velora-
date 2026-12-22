@@ -29,8 +29,24 @@ window.VELORA_CONFIG = {
   sales: false,
 
   /* The phone app (the app/ folder). sales:false = licensing and Premium are never offered inside the app, also
-     when the website's shop is open. The stores have their own payment rules: see app/README.md. */
-  app: { sales: false },
+     when the website's shop is open. The stores have their own payment rules: see app/README.md.
+     THE APP IS THE CLEAN EDITION (Robert's rule, 22 Dec 2026): songs for adults stay on the website only. The app's
+     build leaves every song marked adult or explicit, and the adult categories, out of the app's files
+     (app/build-www.mjs), and the app refuses such a song from the server as well (app.js: CLEAN).
+     radio: the app's own radio schedule, written like "radio" further down. It may only name categories that are
+     not for adults; the build stops if a slot names one or would have no song. about: the words shown beside the
+     slot (without it, the categories are listed). */
+  app: {
+    sales: false,
+    radio: [
+      { from: 6,  to: 10, name: "Morning Light",  cats: ["Pop"], about: "Pop to start the day" },
+      { from: 10, to: 14, name: "Rise Up",        cats: ["Arena Anthems", "Empowering"] },
+      { from: 14, to: 18, name: "Afternoon Fire", cats: ["Arena Anthems", "Pop"] },
+      { from: 18, to: 22, name: "Golden Evening", cats: ["Romantic", "Hopeful", "Dramatic", "Epic", "Uplifting"], about: "Romantic and hopeful" },
+      { from: 22, to: 26, name: "Night Drive",    cats: ["Arena Anthems", "Defiant", "Energetic", "Playful"], about: "Anthems for the road" },
+      { from: 2,  to: 6,  name: "Late Night",     cats: ["Slowed", "Tender", "Melancholic", "Romantic", "Hopeful", "Dramatic", "Epic"], about: "Slow and quiet" }
+    ]
+  },
 
   /* true = prices and checkout are examples: a preview banner and "(demo)" labels, and a checkout that charges
      nothing. Only for trying the shop before it opens; it needs sales:true as well. */
@@ -47,7 +63,7 @@ window.VELORA_CONFIG = {
   /* Canzify Radio: one station, the same for every listener. It follows the clock of stationTimeZone.
      Each slot plays songs from the listed categories (a genre, a mood or a collection from data/catalogue.json).
      adult: false leaves out adult (sensual) songs in that slot; explicit: false leaves out explicit lyrics.
-     Hours run 2 to 26 (26 = 2 at night). */
+     Hours run 2 to 26 (26 = 2 at night). This is the WEBSITE's schedule; the phone app has its own (app.radio, above). */
   stationTimeZone: "Europe/Amsterdam",
   radio: [
     { from: 6,  to: 10, name: "Morning Light",  cats: ["Pop", "R&B / Soul"], adult: false },
@@ -102,7 +118,8 @@ window.VELORA_CONFIG = {
      false (Robert's choice, 11 Nov 2026): like Spotify. Explicit songs carry an E badge and play like every other song;
      Settings has one switch to hide them on a device.
      true = sensual and explicit songs ask the visitor's age the first time one is opened; until then they carry an
-     "18+" mark and never start by themselves, and after "No" they are hidden. */
+     "18+" mark and never start by themselves, and after "No" they are hidden.
+     This is about the WEBSITE. The phone app carries no such song at all (see "app" above), so it never asks. */
   ageGate: false,
 
   /* Accounts for visitors (Menu → Sign in). signup false = nobody new can create an account from the site
@@ -112,7 +129,7 @@ window.VELORA_CONFIG = {
 
   /* The date of the terms of use and privacy policy a new account agrees to. The server keeps it with the time of
      the agreement. Change it whenever those two texts change in a way that matters (legal.js). */
-  termsVersion: "2026-12-03",
+  termsVersion: "2026-12-22",
 
   /* The business behind the site, shown on the legal pages (Menu → Terms and privacy). Fill these in when the
      business is registered; until then the pages say "listed here before sales open". */

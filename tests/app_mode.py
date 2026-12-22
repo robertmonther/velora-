@@ -171,6 +171,18 @@ async def main():
         perms = sorted(re.findall(r'<uses-permission android:name="([^"]+)"', manifest))
         check("Android: the app asks only for the internet and the microphone itself, and no backup of its storage",
               perms == ["android.permission.INTERNET", "android.permission.RECORD_AUDIO"] and 'android:allowBackup="false"' in manifest and "screenOrientation" not in manifest, str(perms))
+        # iPhone: the Xcode project must carry the same numbers as Android, and what Apple's review reads first
+        ios = os.path.join(ROOT, "app", "ios", "App")
+        pbx = open(os.path.join(ios, "App.xcodeproj", "project.pbxproj"), encoding="utf-8").read()
+        plist = open(os.path.join(ios, "App", "Info.plist"), encoding="utf-8").read()
+        version = open(os.path.join(ROOT, "app", "VERSION"), encoding="utf-8").read().strip()
+        check("iPhone: the Xcode project carries the app's version and build number (app/VERSION, app/BUILD), the permanent app ID, iPhone and iPad, iOS 15 or newer",
+              set(re.findall(r"CURRENT_PROJECT_VERSION = ([^;]+);", pbx)) == {build} and set(re.findall(r"MARKETING_VERSION = ([^;]+);", pbx)) == {version}
+              and set(re.findall(r"PRODUCT_BUNDLE_IDENTIFIER = ([^;]+);", pbx)) == {"com.canzify.app"} and set(re.findall(r'TARGETED_DEVICE_FAMILY = "([^"]+)";', pbx)) == {"1,2"}
+              and all(float(v) >= 15 for v in re.findall(r"IPHONEOS_DEPLOYMENT_TARGET = ([0-9.]+);", pbx)), str(set(re.findall(r"CURRENT_PROJECT_VERSION = ([^;]+);", pbx))))
+        check("iPhone: the app says why it wants the microphone and speech recognition, plays on with the screen locked, declares no special encryption, asks for a 64-bit phone, and carries its privacy manifest",
+              all(k in plist for k in ["NSMicrophoneUsageDescription", "NSSpeechRecognitionUsageDescription", "ITSAppUsesNonExemptEncryption"]) and "<string>audio</string>" in plist
+              and "<string>arm64</string>" in plist and "armv7" not in plist and os.path.isfile(os.path.join(ios, "App", "PrivacyInfo.xcprivacy")) and "PrivacyInfo.xcprivacy" in pbx)
         await b.close()
     print(f"\n{sum(results)} of {len(results)} app checks passed")
     sys.exit(0 if all(results) else 1)

@@ -73,7 +73,8 @@ if(NATIVE && SITE){
 }
 const CREATOR = "Robert Monther"; // rights holder (lyrics and song design); never shown as a singer
 const PAL = [["#5b7a99","#2a3646"],["#b0524a","#3b1f1d"],["#e0a9b0","#5a3a40"]];
-const PRICES = CFG.prices, RADIO = CFG.radio, DEMO = CFG.demo!==false;
+// The radio schedule. The phone app has its own (config.js app.radio): it never plays a song for adults.
+const PRICES = CFG.prices, RADIO = NATIVE && CFG.app && Array.isArray(CFG.app.radio) && CFG.app.radio.length ? CFG.app.radio : CFG.radio, DEMO = CFG.demo!==false;
 // The shop: null until the server says it is open (Backend.shop). While it is closed, paying is a demo (demo:true) or off.
 let SHOP = null;
 const shopOpen = () => !!(SHOP && SHOP.open===true), payDemo = () => DEMO && !shopOpen(), dTag = () => payDemo() ? " (demo)" : "";
@@ -97,7 +98,8 @@ const catsOf = s => CATS.filter(c=>inCat(s,c));
 const catLink = c => `#/genre/${encodeURIComponent(c.id)}`;
 const kindLabel = c => c.kind==="mood" ? "Mood" : c.kind==="collection" ? "Collection" : "Genre";
 // Every genre and every tag (a mood, or a collection such as "Slowed") is a category.
-// USED: categories that have songs (search). BROWSE: 2 songs or more (Browse all). HOME: 3 or more (shelves, stations, pills).
+// USED: categories that have songs (search). BROWSE: 2 songs or more (Browse all). HOME: 3 or more (shelves, stations, pills);
+// when fewer than four categories have three songs, HOME is the same as BROWSE.
 // Moods and collections come first, then genres; inside each group the biggest first.
 let USED = [], BROWSE = [], HOME = [];
 // A genre or tag that is not in the list yet (it can arrive with an uploaded song) becomes a category of its own.
@@ -113,6 +115,7 @@ function sortCats(){
   const n = new Map(CATS.map(c=>[c,songsIn(c).length])), rank = c => c.kind==="genre" ? 1 : 0;
   USED = CATS.filter(c=>n.get(c)>0).map((c,i)=>[c,i]).sort((a,b)=>rank(a[0])-rank(b[0]) || n.get(b[0])-n.get(a[0]) || a[1]-b[1]).map(x=>x[0]);
   BROWSE = USED.filter(c=>n.get(c)>=2); HOME = USED.filter(c=>n.get(c)>=3);
+  if(HOME.length<4) HOME = BROWSE.slice();      // a small catalogue (the phone app's): categories with two songs join the shelves
   if(!HOME.length) HOME = USED.slice(0,6);
 }
 
@@ -125,6 +128,18 @@ const isAdult = s => !!(s && (s.adult || s.explicit));
 const eb = s => s.explicit ? '<span class="e-badge" title="Explicit lyrics" aria-label="Explicit">E</span>' : "";
 // In lists: "18+" on adult songs until the visitor has confirmed their age, afterwards the usual E for explicit lyrics.
 const badge = s => !adultOK() && isAdult(s) ? '<span class="a18" title="For adults" aria-label="For adults">18+</span>' : eb(s);
+// The phone app is the clean edition (Robert's rule, 22 Dec 2026): songs for adults stay on the website only.
+// The app's build already leaves them out of the app's own files (app/build-www.mjs). This is the second lock: it
+// also holds for songs that arrive from the server, and for a copy of the app built without that step.
+// A song is for adults when it says so (adult, explicit), or when its genre, its mood or one of its tags is an
+// adult category (the catalogue marks those; the app's catalogue keeps only their names, as "adultCats").
+const CLEAN = NATIVE;
+const ADULT_CATS = new Set([...(Array.isArray(D.adultCats) ? D.adultCats : []), ...CATS.filter(c=>c.adult).map(c=>c.name)]);
+const forAdults = s => isAdult(s) || [s.genre, s.mood, ...(Array.isArray(s.tags) ? s.tags : [])].some(n=>ADULT_CATS.has(n));
+if(CLEAN){
+  for(let i=ALL.length-1;i>=0;i--) if(forAdults(ALL[i])) ALL.splice(i,1);
+  for(let i=CATS.length-1;i>=0;i--) if(CATS[i].adult || ADULT_CATS.has(CATS[i].name)) CATS.splice(i,1);
+}
 // ---------- Artists and credits ----------
 // A song may name an artist (catalogue "artists"). Without one, the line under the title shows the genre.
 const ARTISTS = D.artists || [];
@@ -173,8 +188,9 @@ function reindex(){ IDX = S.map(s=>{ const a=artistOf(s); return {s, title:norm(
 // Settings has one switch that hides them on this device.
 // With ageGate true: the first time someone opens a sensual or explicit song the site asks their age. Until then those
 // songs are listed with an "18+" mark and never start by themselves; after "No" they are hidden.
-const AGE_GATE = CFG.ageGate === true;
-const hideExplicit = () => !AGE_GATE && store.get("velora_explicit","")==="hide";
+// Inside the phone app neither exists: the app carries no such song (CLEAN, above).
+const AGE_GATE = !CLEAN && CFG.ageGate === true;
+const hideExplicit = () => !CLEAN && !AGE_GATE && store.get("velora_explicit","")==="hide";
 const age = () => { if(!AGE_GATE) return "adult"; const v=store.get("velora_age",""); return v==="adult"||v==="minor" ? v : ""; };
 const adultOK = () => age()==="adult";
 const playable = s => adultOK() || !isAdult(s);
@@ -376,10 +392,22 @@ audio.addEventListener("error",()=>{
   document.body.classList.remove("buffering");
   if(adState){ finishAd(); return; }
   if(!current) return;
-  setPlayIcons(); loadErrors++;
+  setPlayIcons();
+  // No connection: the next song would only fail too. Wait, and start this one again when the connection is back.
+  if(navigator.onLine===false){ waitingOnline={song:current, at:audio.currentTime||0}; paintOnline(); return; }
+  loadErrors++;
   toast(loadErrors<3 ? "This song didn't load. Trying the next one…" : "The music isn't loading. Check your connection and try again.");
   if(loadErrors<3) setTimeout(()=>{ if(audio.error) next(); },1200);
 });
+// ---------- No connection ----------
+// The songs come from the internet. Without a connection the page says so in one quiet line (index.html: #offline)
+// instead of letting song after song fail; the line leaves by itself, and the song that was waiting starts again.
+let waitingOnline = null;
+function paintOnline(){ const off = navigator.onLine===false, n=$("#offline"); if(n) n.hidden=!off; document.documentElement.classList.toggle("offline", off); }
+window.addEventListener("offline", paintOnline);
+window.addEventListener("online", ()=>{ paintOnline(); loadErrors=0; const w=waitingOnline; waitingOnline=null;
+  if(w && current===w.song && !adState){ if(mode==="radio") radioTuneIn(); else load(w.song,true,w.at); } });
+paintOnline();
 audio.addEventListener("loadedmetadata",()=>{ paintBars(); setPosition(); });
 audio.addEventListener("timeupdate",()=>{ paintBars(); if(adState) return; syncVideo(false); markSection(); markLyric(); const now=Date.now(); if(now-lastPos>4000){ lastPos=now; setPosition(); } });
 
@@ -1088,7 +1116,7 @@ function drawSearch(){
 }
 const artistTile = a => `<a class="atile" href="${artistLink(a)}"><span class="atile-img" style="${artistArt(a)}"></span><b>${esc(a.name)}</b><small>Artist</small></a>`;
 function artistView(id){
-  const a=artistById(id); if(!a){ notFound("Artist"); return; }
+  const a=artistById(id); if(!a || (CLEAN && !songsBy(a).length)){ notFound("Artist"); return; }   // the app shows no artist whose songs it does not carry
   const list=songsBy(a), cats=[...new Set(list.map(s=>s.genre))], latest=list.slice().sort((x,y)=>String(y.created||y.published||"").localeCompare(String(x.created||x.published||"")));
   main.innerHTML=`<section class="ahead" style="${artistArt(a)}"><div class="ahead-in"><h1>${esc(a.name)}</h1>${a.tagline?`<div class="ahead-tag">${esc(a.tagline)}</div>`:""}</div></section>
   <div class="muted small" style="margin-top:12px">${plural(list.length,"song")} · ${cats.map(esc).join(", ")}</div>
@@ -1152,7 +1180,7 @@ function radioView(){
   ${onAirHTML()}
   ${tl.length>1?`<section>${head("Coming up")}<div class="rows">${tl.slice(1).map(e=>`<div class="srow static"><span class="srow-n wide">${fmtClock(e.startsAt)}</span>${srowMeta(e.song)}</div>`).join("")}</div></section>`:""}
   <section>${head("Today on the radio",`Station time: ${esc(TZ.split("/").pop().replace(/_/g," "))}`)}
-  <div class="schedule" style="max-width:640px">${RADIO.map(r=>`<div class="slot ${r===now?"live":""}"><span>${String(r.from%24).padStart(2,"0")}:00–${String(r.to%24).padStart(2,"0")}:00 · <b>${esc(r.name)}</b>${r===now?' <em class="livetag">on air</em>':""}</span><span class="muted">${r.cats.map(esc).join(" + ")}</span></div>`).join("")}</div></section>
+  <div class="schedule" style="max-width:640px">${RADIO.map(r=>`<div class="slot ${r===now?"live":""}"><span>${String(r.from%24).padStart(2,"0")}:00–${String(r.to%24).padStart(2,"0")}:00 · <b>${esc(r.name)}</b>${r===now?' <em class="livetag">on air</em>':""}</span><span class="muted">${esc(r.about || r.cats.join(" + "))}</span></div>`).join("")}</div></section>
   <section>${head("Stations","Pick a mood. These play just for you.")}<div class="hrow st-row">${HOME.map(station).join("")}</div></section>`;
 }
 function videosView(){
@@ -1295,7 +1323,12 @@ function authPanel(box, done, opts){
   };
   if(opts.start==="join" && canJoin) join(); else signIn();
 }
-const privacyPanel = () => `<div class="panel"><h2>Your privacy</h2><p class="small">${esc(BRAND)} uses no tracking and no advertising cookies. This ${NATIVE?"app":"browser"} only remembers the songs you played recently, the songs you hid, ${AGE_GATE?"your answer to the age question":"your choice about explicit songs"}${payDemo()?" and the demo licenses you made":shopOpen()?" and the numbers of the licenses bought on it":""}, on this device. <a href="#/privacy">Privacy policy</a></p><button type="button" class="btn ghost sm" id="wipe">Clear what this ${NATIVE?"app":"browser"} remembers</button></div>`;
+// What this device keeps, as one plain list (the phone app has no choice about explicit songs: it carries none).
+const remembered = () => { const a=["the songs you played recently","the songs you hid"];
+  if(!CLEAN) a.push(AGE_GATE?"your answer to the age question":"your choice about explicit songs");
+  if(payDemo()) a.push("the demo licenses you made"); else if(shopOpen()) a.push("the numbers of the licenses bought on it");
+  return a.slice(0,-1).join(", ")+" and "+a[a.length-1]; };
+const privacyPanel = () => `<div class="panel"><h2>Your privacy</h2><p class="small">${esc(BRAND)} uses no tracking and no advertising cookies. This ${NATIVE?"app":"browser"} only remembers ${remembered()}, on this device. <a href="#/privacy">Privacy policy</a></p><button type="button" class="btn ghost sm" id="wipe">Clear what this ${NATIVE?"app":"browser"} remembers</button></div>`;
 const wireWipe = () => { const w=$("#wipe"); if(w) w.onclick=()=>{ store.wipe(); applyAge(); toast("Cleared."); route(true); }; };
 function accountView(){
   if(!Backend.enabled){
@@ -1369,7 +1402,7 @@ function accountView(){
 function settingsView(){
   const a=age(), u=Backend.user;
   main.innerHTML=`<h1 class="pagetitle">Settings</h1>
-  ${AGE_GATE?`<div class="panel"><h2>Adult songs</h2>
+  ${CLEAN?"":AGE_GATE?`<div class="panel"><h2>Adult songs</h2>
     <p class="small">${a==="adult"?"You confirmed that you are 18 or older. Sensual songs play like every other song.":a==="minor"?"Adult songs are hidden on this device.":"Sensual songs are for adults. The site asks your age the first time you open one."}</p>
     ${a==="adult"?`<button type="button" class="btn ghost sm" id="ageHide">Hide adult songs on this device</button>`:`<button type="button" class="btn sm" data-age>I'm 18 or older</button>`}</div>`
   :`<div class="panel"><h2>Explicit songs</h2>
@@ -1383,7 +1416,7 @@ function settingsView(){
   ${privacyPanel()}
   <div class="panel"><h2>About</h2><p class="small" style="margin:0">${esc(BRAND)}${DEMO&&SALES?", test version":""}. Lyrics, concepts and song design by ${esc(CREATOR)}; music made with Suno (AI-assisted).${VER?` Build ${esc(VER)}.`:""}</p>
    <p class="small" style="margin:8px 0 0"><a href="#/support">Help and contact</a> · <a href="#/legal">Terms and privacy</a></p>
-   <p class="muted small" style="margin:8px 0 0">Open-source parts: MP3 files are made in your browser with lamejs 1.2.1, which uses the LAME encoder (<a href="https://lame.sourceforge.io" target="_blank" rel="noopener noreferrer">lame.sourceforge.io</a>), under the LGPL licence; accounts use supabase-js (MIT). Both are in the site's vendor folder, unchanged.</p></div>`;
+   <p class="muted small" style="margin:8px 0 0">Open-source parts: MP3 files are made in your browser with lamejs 1.2.1, which uses the LAME encoder (<a href="https://lame.sourceforge.io" target="_blank" rel="noopener noreferrer">lame.sourceforge.io</a>), under the LGPL licence; accounts use supabase-js (MIT). Both are in the site's vendor folder, unchanged.${NATIVE?" The app's shell is Capacitor (MIT) with two plug-ins by Capgo (MPL-2.0), on AndroidX and Apache Cordova (Apache-2.0).":""} <a href="#/notices">All notices and licence texts</a></p></div>`;
   wireWipe(); if(Voice) Voice.wireSettings(()=>route(true));
   const h=$("#ageHide"); if(h) h.onclick=()=>{ setAge("minor"); if(current && isAdult(current)) audio.pause(); toast("Adult songs are hidden on this device."); route(true); };
   const x=$("#exToggle"); if(x) x.onclick=()=>{
@@ -1421,7 +1454,7 @@ function mergeRemote(d, quiet){
     const i=ARTISTS.findIndex(x=>x.id===clean.id); if(i<0) ARTISTS.push(clean); else if(!ARTISTS[i].bundled) Object.assign(ARTISTS[i], clean);
   }
   for(const r of Array.isArray(d.songs)?d.songs:[]){
-    const c=cleanRemoteSong(r); if(!c) continue;
+    const c=cleanRemoteSong(r); if(!c || (CLEAN && forAdults(c))) continue;
     const i=ALL.findIndex(x=>x.id===c.id);
     if(i<0){ ALL.unshift(c); added.push(c); } else if(ALL[i].uploaded){ if(ALL[i]===current){ Object.assign(ALL[i], c); } else ALL[i]=c; }
   }
@@ -1523,7 +1556,7 @@ document.addEventListener("click",e=>{
 });
 $("#q").addEventListener("input",e=>{ searchQ=e.target.value; if(!/^#\/(search|library)/.test(location.hash)) location.hash="#/search"; else { const lq=$("#libq"); if(lq) lq.value=searchQ; drawSearch(); } });
 
-// ---------- Router (addresses look like #/song/rm-0006) ----------
+// ---------- Router (addresses look like #/song/rm-0001) ----------
 const decode = s => { try{ return decodeURIComponent(s||""); }catch(e){ return ""; } };
 let lastPath="";
 function route(keep){

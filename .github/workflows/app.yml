@@ -2,7 +2,8 @@
 #  - Android, the store bundle: the release bundle (AAB) of com.canzify.app, UNSIGNED. The upload key for Google Play
 #    is never on GitHub (Robert's rule): the bundle is signed afterwards with scripts/sign-aab.sh on a machine that
 #    has the key. The job reads the bundle back and stops if its facts are wrong (package, version, target level,
-#    permissions, native libraries).
+#    permissions, native libraries), or if it is not the clean edition (a song for adults inside: those stay on the
+#    website, Robert's rule of 22 Dec 2026), or if the open-source notices of the app's own parts are missing.
 #  - Android, the same bundle as an installable file, signed with the public TEST key, so the emulator can open
 #    exactly what the store will get.
 #  - Android, the test app (com.canzify.app.test): installs on any phone by hand, beside the store app.
@@ -185,7 +186,9 @@ jobs:
           app="$(find ~/Library/Developer/Xcode/DerivedData -name App.app -path '*Debug-iphonesimulator*' | head -n 1)"
           echo "built: $app" | tee -a "$RUNNER_TEMP/ios-build.txt"
           test -f "$app/PrivacyInfo.xcprivacy" && echo "the privacy manifest is inside the app" | tee -a "$RUNNER_TEMP/ios-build.txt"
-          /usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" -c "Print :CFBundleDisplayName" -c "Print :CFBundleShortVersionString" -c "Print :UIDeviceFamily" "$app/Info.plist" | tee -a "$RUNNER_TEMP/ios-build.txt"
+          # the clean edition: the pages inside the finished app pass the same lock as app/www (no song for adults)
+          (cd ../.. && node build-www.mjs --check "$app/public") | tail -n 1 | tee -a "$RUNNER_TEMP/ios-build.txt"
+          /usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" -c "Print :CFBundleDisplayName" -c "Print :CFBundleShortVersionString" -c "Print :CFBundleVersion" -c "Print :UIDeviceFamily" "$app/Info.plist" | tee -a "$RUNNER_TEMP/ios-build.txt"
       - name: Put the build note next to the Android files
         if: always()
         env:

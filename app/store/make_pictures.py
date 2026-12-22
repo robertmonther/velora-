@@ -2,8 +2,9 @@
 
     python3 app/store/make_pictures.py        (from the repo folder; needs: pip install playwright pillow numpy fonttools brotli, Chrome)
 
-The screenshots show the real pages as they look inside the app (no shop, no preview banner), with explicit songs
-hidden, because store pictures must suit every age. Written to app/store/pictures/."""
+The screenshots show the real pages as they look inside the app (no shop, no preview banner). The app is the clean
+edition (no songs for adults: app/build-www.mjs, app.js CLEAN), so the pictures show only songs that suit every age.
+Written to app/store/pictures/."""
 import asyncio, os, sys
 from PIL import Image, ImageDraw
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(os.path.dirname(HERE))
@@ -15,7 +16,7 @@ from playwright.async_api import async_playwright
 OUT = os.path.join(HERE, "pictures")
 SIZES = {"play-phone-1080x1920": (360, 640, 3), "play-tablet-7in-1200x1920": (600, 960, 2), "play-tablet-10in-1600x2560": (800, 1280, 2),
          "apple-iphone-6.9in-1320x2868": (440, 956, 3), "apple-ipad-13in-2064x2752": (1032, 1376, 2)}
-CLEAN = "try{ localStorage.setItem('velora_explicit', JSON.stringify('hide')); localStorage.setItem('velora_intro_seen', 'true'); }catch(e){}"
+CLEAN = "try{ localStorage.setItem('velora_intro_seen', 'true'); }catch(e){}"
 
 async def shots(b, name, w, h, scale):
     folder = os.path.join(OUT, name); os.makedirs(folder, exist_ok=True)
