@@ -1,10 +1,11 @@
 # The phone app (Android and iPhone)
 
-Status on 10 December 2026: **ready for Google Play, not uploaded.** The website is wrapped with Capacitor 8 as
-`com.canzify.app` ("Canzify"), version 1.0.0, build 12, target Android 16 (API 36). The store bundle is built
-unsigned on GitHub and signed with the upload key away from GitHub (below). Store texts, answers and pictures are in
-`store/LISTING.md` and `store/pictures/`; the closed-test kit is `store/TESTERS.md`. No developer account exists yet.
-The iPhone project builds for the simulator; it waits for an Apple account.
+Status on 22 December 2026: **ready for Google Play, not uploaded.** The website is wrapped with Capacitor 8 as
+`com.canzify.app` ("Canzify"), version 1.0.0, build 13, target Android 16 (API 36). Build 13 is the **clean
+edition**: no song for adults inside (below). The store bundle is built unsigned on GitHub and signed with the upload
+key away from GitHub (below). Store texts, answers and pictures are in `store/LISTING.md` and `store/pictures/`; the
+closed-test kit is `store/TESTERS.md`. No developer account exists yet. The iPhone project builds for the simulator
+and carries the same clean pages; it waits for an Apple account ("iPhone: what is left", at the end).
 
 ## What is here
 
@@ -85,7 +86,7 @@ GitHub builds `canzify-<version>-build<number>-unsigned.aab` and attaches it to 
 signed with the upload key where the key is (never on GitHub, never in this repo):
 
 ```bash
-CANZIFY_UPLOAD_STORE_PASSWORD='<from the secrets page>' scripts/sign-aab.sh canzify-1.0.0-build12-unsigned.aab canzify-upload.p12 canzify-1.0.0-build12.aab
+CANZIFY_UPLOAD_STORE_PASSWORD='<from the secrets page>' scripts/sign-aab.sh canzify-1.0.0-build13-unsigned.aab canzify-upload.p12 canzify-1.0.0-build13.aab
 ```
 
 The certificate's SHA-256 starts with `1D:CC:65:55`. The signed bundle, the store pictures and the playback film are on the branch
@@ -94,10 +95,11 @@ key is lost, the account owner asks Play Console for an upload-key reset (it tak
 
 ## Before a store release
 
-1. **Done:** the name and the permanent app ID (`com.canzify.app`); background play with lock-screen controls (a
-   media-playback foreground service); account deletion inside the app and on the web; store texts, pictures and
-   form answers (`store/LISTING.md`); the closed-test kit (`store/TESTERS.md`); emulator checks on Android 14, 15
-   and 16, phone and tablet.
+1. **Done:** the name and the permanent app ID (`com.canzify.app`); the clean edition; background play with
+   lock-screen controls (a media-playback foreground service); account deletion inside the app and on the web; a
+   plain line when the connection is lost; the open-source notices of the app's own parts; store texts, pictures
+   and form answers (`store/LISTING.md`); the closed-test kit (`store/TESTERS.md`); emulator checks on Android 14,
+   15 and 16, phone and tablet.
 2. **Developer accounts (cost, Robert's OK first):** Google Play Console $25 once; Apple Developer Program EUR 99 a
    year (check both before paying).
 3. **Google Play's closed test** for new personal accounts: 12 testers opted in for 14 days in a row, then an
@@ -107,3 +109,36 @@ key is lost, the account owner asks Play Console for an upload-key reset (it tak
 5. **Age rating:** the app is the clean edition, so the questionnaire is answered for the 10 songs it carries: no
    sexual content, no strong language. The exact answers are in `store/LISTING.md`. The website is not part of
    the app's rating.
+
+## iPhone: what is left
+
+Ready in code (22 December 2026): the Xcode project builds for the simulator on GitHub with the current Xcode; it
+carries the same clean pages as Android, and the build checks that inside the finished app; version and build number
+come from `VERSION` and `BUILD`; iPhone upright, iPad in every direction; iOS 15 or newer; the two permission texts
+(microphone, speech recognition); music goes on with the screen locked; the privacy manifest
+(`ios/App/App/PrivacyInfo.xcprivacy`); "no special encryption" declared; account deletion inside the app; no
+sign-in with other companies' accounts (so "Sign in with Apple" is not required); nothing sold inside the app;
+screenshots for the 6.9 inch iPhone and the 13 inch iPad in `store/pictures/`.
+
+Left for the upload day, in order. Each needs Robert's account or his OK:
+
+1. **Apple Developer Program:** EUR 99 a year, as a person. Apple checks the identity.
+2. **The app's record:** register the app ID `com.canzify.app` and make the app in App Store Connect (name "Canzify",
+   primary language English).
+3. **Signing and upload need a Mac with Xcode,** or Apple's own Xcode Cloud. Signing keys stay off GitHub, as for
+   Android. There: `npm ci`, `npm run sync`, open `ios/App/App.xcodeproj`, choose the team, Archive, upload.
+4. **From April 2027 Apple takes only uploads built with Xcode 27 (the iOS 27 kit).** Capacitor 8 is fine until then.
+   After that the project moves to Capacitor 9 first (it needs Xcode 27 and iOS 16 or newer): a small, known step,
+   to be done only when the upload day is near.
+5. **App Privacy answers** (the same facts as Play's Data safety form in `store/LISTING.md`): email address and name,
+   only with an account, linked to the person, for the app's own function; a report about a song (other user
+   content), not linked; no tracking; nothing else.
+6. **Age rating questions:** answered for the ten songs the app carries: nothing to declare. Apple changed these
+   questions in 2026; read them again on the day.
+7. **Trader statement for the European Union** (the same decision as on Google Play, see `store/LISTING.md`).
+8. **Review notes** (rule 4.2, "minimum functionality", is a real risk for a website in a native shell; no promise
+   can be made). Say plainly what the app is and name its native parts: lock-screen and Control Centre controls,
+   music in the background, voice search with the phone's own speech service, the share sheet, pages that are inside
+   the app and open without a connection. Give the reviewer account (Notion secrets page) and say: "Listening needs
+   no account. Nothing is sold in the app. The Upload button appears only for the catalogue's owner."
+9. **TestFlight first:** a few testers on real iPhones before sending the app to review.

@@ -1,10 +1,18 @@
 # Store listing: Canzify (ready to paste)
 
-Last written: 10 December 2026. Nothing has been submitted. Every answer below was taken from the code as it is at
-build 12 (`com.canzify.app`, version 1.0.0). Store rules change: read each form again on the day.
-Checked on 10 Dec 2026: new apps target Android 16 (API 36) or higher (this one does: `targetSdkVersion = 36`), and a
-personal developer account made after 13 Nov 2023 needs a closed test with 12 or more testers who stay in for 14
-days in a row before it may apply for production.
+Last written: 22 December 2026. Nothing has been submitted. Every answer below was taken from the code as it is at
+build 13 (`com.canzify.app`, version 1.0.0), which is the **clean edition**: the app carries no song with explicit
+lyrics and no song made for adults (Robert's rule of 22 Dec 2026; those songs stay on the website). Today the app
+carries 10 songs. Store rules change: read each form again on the day.
+
+Checked on 22 Dec 2026:
+- New apps must target Android 16 (API 36). This one does (`targetSdkVersion = 36`).
+- A personal developer account made after 13 Nov 2023 needs a closed test with 12 or more testers who stay opted in
+  for 14 days in a row before it may apply for production (`TESTERS.md`).
+- Google Play's policy on sexual content and profanity (in force since 9 Dec 2026) allows neither in the app nor on
+  the store page, and makes no exception for music. That is why the app is the clean edition, and why the texts and
+  pictures below show nothing else.
+- The developer account costs $25 once.
 
 Limits: app name 30 characters; Play short description 80; full description 4,000.
 
@@ -19,13 +27,13 @@ No "free", "best", "new" or "#1" in the name, and no other company's name in it:
 
 ### Full description, English
 
-Canzify is a catalogue of original songs, played whole and free.
+Canzify is a growing catalogue of original songs, played whole and free.
 
 LISTEN
 - Every song from start to finish, never a clip.
 - Lyrics that move with the music. Tap a line and the song jumps there.
 - Jump to a song's parts: intro, verse, chorus.
-- Genres, moods and collections: Pop, R&B / Soul, Romantic, Arena Anthems, Slowed and more.
+- Moods and collections: Arena Anthems, Romantic, Hopeful, Defiant, Slowed and more.
 
 RADIO
 - One station that never stops. Everyone hears the same song at the same moment, like a radio in the car.
@@ -35,9 +43,8 @@ ASK FOR A SONG
 - Tap the microphone and say a title, a line of the lyrics or a mood ("something romantic"), in English or Arabic.
 
 YOURS
-- No account needed to listen. Nothing to buy.
+- No account needed to listen. Nothing to buy. No ads.
 - Share a song as a card, or pick the lyric lines you want to show.
-- Songs with explicit lyrics carry an "E" mark, and one switch hides them on your device.
 - Report any song from the player or its page.
 
 ABOUT THE MUSIC
@@ -45,13 +52,13 @@ The lyrics, the ideas and the design of the songs are written by Canzify's creat
 
 ### Full description, Dutch (translated with DeepL)
 
-Canzify is een catalogus met originele nummers, die in hun geheel en gratis worden afgespeeld.
+Canzify is een steeds groter wordende catalogus met originele nummers, die in hun geheel en gratis te beluisteren zijn.
 
 LUISTEREN
 - Elk nummer van begin tot eind, nooit een fragment.
 - Songteksten die meebewegen met de muziek. Tik op een regel en het nummer springt daarheen.
 - Spring naar verschillende delen van een nummer: intro, couplet, refrein.
-- Genres, sferen en verzamelingen: pop, R&B/soul, romantisch, arena-anthems, vertraagde nummers en meer.
+- Sferen en verzamelingen: arena-anthems, romantisch, hoopvol, uitdagend, vertraagde nummers en meer.
 
 RADIO
 - Eén zender die nooit stopt. Iedereen hoort op hetzelfde moment hetzelfde nummer, net als bij de autoradio.
@@ -61,9 +68,8 @@ EEN NUMMER AANVRAGEN
 - Tik op de microfoon en zeg een titel, een regel uit de songtekst of een sfeer („iets romantisch"), in het Engels of Arabisch.
 
 VAN JOU
-- Geen account nodig om te luisteren. Je hoeft niets te kopen.
+- Geen account nodig om te luisteren. Je hoeft niets te kopen. Geen advertenties.
 - Deel een nummer als een kaartje, of kies de regels uit de songtekst die je wilt laten zien.
-- Nummers met expliciete teksten zijn gemarkeerd met een „E"-teken, en met één schakelaar kun je ze op je apparaat verbergen.
 - Meld elk nummer vanuit de speler of via de bijbehorende pagina.
 
 OVER DE MUZIEK
@@ -78,9 +84,16 @@ De songteksten, de ideeën en het ontwerp van de nummers zijn geschreven door de
 | Phone screenshots (2 to 8) | `play-phone-1080x1920/` (6) |
 | 7-inch tablet screenshots | `play-tablet-7in-1200x1920/` (6) |
 | 10-inch tablet screenshots | `play-tablet-10in-1600x2560/` (6) |
+| Foldable screenshots (an opened fold, upright; Play asks for 3 from April 2027) | `play-foldable-1840x2208/` (6) |
 | (Apple, later) iPhone 6.9" and iPad 13" | `apple-iphone-6.9in-1320x2868/`, `apple-ipad-13in-2064x2752/` |
 
-Real screens of the app (no shop, explicit songs hidden), made on 10 Dec 2026 with `python3 app/store/make_pictures.py`.
+Real screens, made on 22 Dec 2026 with `python3 app/store/make_pictures.py`: the script builds the app's own pages
+and photographs exactly that folder, so the pictures show what is inside build 13 (the ten songs, the app's own radio
+schedule, no shop). In each folder: 1 home, 2 the player, 3 lyrics, 4 radio, 5 search and browse, 6 a song's page.
+
+If the form asks whether the store pictures were made with AI: the icon and the feature graphic are drawn by a small
+script (`make_icons.py`), not by an image generator; the screenshots are real screens, and the song covers that are
+visible in them were made with AI tools. Answer what the form asks, truthfully: yes, AI-made covers are visible.
 
 ### Contact details and links
 
@@ -89,9 +102,24 @@ Real screens of the app (no shop, explicit songs hidden), made on 10 Dec 2026 wi
 - Privacy policy: https://canzify.com/privacy/
 - Account deletion (web link Play asks for): https://canzify.com/delete-account/
 
+The website must be live before the store page is sent in: Play opens these three addresses.
+
 ### App category
 
 Category: **Music & Audio**. Tags: music player, radio, lyrics.
+
+## The developer account (before anything else)
+
+- **Account type:** personal (Robert's answer of 3 Dec 2026). Identity check with a passport or ID card, and a phone
+  with Android to confirm the account.
+- **Trader or not (EU law, asked when the account is made).** Robert decides; this page only gives the facts. A
+  "trader" is someone who offers the app as part of a business or a profession. A person who gives away a free app
+  with no ads and no sales, as a private project, is "not a trader". For a personal account that says "trader",
+  Google shows the address and the phone number on the store page (for everyone, from 1 March 2027); for "not a
+  trader" it shows the email address and the country only. A wrong statement can get the app removed. At launch the
+  app is free, without ads, and nothing is sold in it, and no business is registered; the day licenses are sold on
+  the website, or a business is registered, the statement must be changed to "trader" (and an organisation account
+  becomes the better home for the app).
 
 ## App content (the "Policy" section of Play Console)
 
@@ -106,20 +134,23 @@ this repo). Instructions for the reviewer:
 Account. The Upload button only appears for the catalogue's owner; the reviewer account is a listener. Nothing is sold
 in the app."
 
-**Content rating (IARC questionnaire), honest answers:**
-- Category: "All other app types" (music streaming).
+**Content rating (IARC questionnaire), honest answers for what the app carries:**
+- Category: "All other app types" (a music player with its own catalogue). If the form offers a closer one for
+  music streaming, take that and answer the same.
 - Violence, blood, fear: none.
-- Sexuality: song lyrics with sensual and suggestive themes, no nudity in pictures. Answer yes to suggestive or sexual
-  references in the content.
-- Language: some songs have explicit lyrics (marked "E"). Answer yes to strong language.
-- Drugs, alcohol, tobacco, gambling: no gambling; mentions in lyrics, if the form asks, yes only where true.
+- Sexuality and nudity: none. The app has no song made for adults; covers show no nudity.
+- Language: none. The app has no song with explicit lyrics (checked: no profanity in the lyrics of the ten songs).
+- Drugs, alcohol, tobacco: none. Gambling: none.
 - User interaction: users cannot talk to each other. Users cannot share content with each other in the app (Share
   hands a link to the phone's own share sheet). No location sharing. No purchases.
-- Expected result: a mature rating (PEGI 16 or 18, "Mature 17+" in the US).
+- Does the app give unrestricted access to the internet? No: it shows only its own catalogue.
+- Expected result: the lowest ratings (PEGI 3, "Everyone" in the US). If the result is higher, read the questions
+  again before accepting it.
+- The rating is for the app. The website is not part of it.
 
 **Target audience and content:** 18 and over only. The app is not designed for children, and the store page shows
-nothing that appeals to them. (The site lets people make an account from 16; the Play target audience is set to 18+
-so the Families rules do not apply.)
+nothing that appeals to them. (Accounts are for people of 16 and older; listening needs no account. With no age group
+under 13 chosen, the Families rules do not apply.) "Could the store page appeal to children by mistake?": No.
 
 **News app:** No.
 
@@ -141,20 +172,29 @@ so the Families rules do not apply.)
   collected by the app. To check on the day: Google's form help on system speech recognition.
 - Shared with third parties: **No** (Supabase and Hostinger are processors that work for us, which the form does not
   count as sharing).
+- What stays on the phone only (not "collected"): the songs played recently, hidden songs, the voice language.
 
-**Government apps, Financial features, Health:** No, none.
+**Government apps:** No. **Financial features:** none (the form must be filled in even so: "My app doesn't provide
+any financial features"). **Health:** none (the form must be filled in even so: no health features).
 
 **Foreground service (Android 14+ declaration):** The app uses a foreground service of type **media playback**, so
 a song or the radio keeps playing when the screen is off or another app is open, with play, pause, next and previous
-on the lock screen. The user starts it by pressing Play; it stops when playback stops. Video for the form: the film
-`playback-film.mp4` on the branch `store-files` (or record one: play a song, lock the
-phone, show the controls).
+on the lock screen. The user starts it by pressing Play; it stops when playback stops. The form asks for a
+description (the two sentences above) and a link to a video: the film `look-a34-store-playback-film.mp4`, made by
+the emulator check of build 13, is among the files of the GitHub pre-release "android-test" (or record one on a
+phone: play a song, lock the phone, show the controls). The publish-day page says where to put the film so that it
+has a link.
 
 **Permissions:** INTERNET; RECORD_AUDIO (voice search, asked the first time the microphone is tapped);
-FOREGROUND_SERVICE and FOREGROUND_SERVICE_MEDIA_PLAYBACK (playback in the background).
+FOREGROUND_SERVICE and FOREGROUND_SERVICE_MEDIA_PLAYBACK (playback in the background). Nothing else: no location, no
+contacts, no storage, no notifications permission, no advertising ID.
 
 **AI-generated content:** The songs are the developer's own catalogue, made with an AI music tool; users cannot make
-AI content in the app. Every song has a Report button in the player and on its page.
+AI content in the app. Every song has a Report button in the player and on its page, and its credits say what the AI
+made.
+
+**App signing:** Play App Signing (Google keeps the app signing key). The bundle is signed with our upload key; its
+certificate's SHA-256 starts with `1D:CC:65:55`.
 
 ## Production access (after the closed test; Play asks these)
 
@@ -163,7 +203,7 @@ Drafts, to be changed to what really happened in the 14 days:
   link to the closed test.
 - How easy was it to recruit them? Fairly easy; they were invited one by one.
 - How did testers use the app? They played songs, the radio and voice search over 14 days on their own phones.
-- What feedback did you get, and what did you change? (Fill in from the testers' answers.)
+- What feedback did you get, and what did you change? (Fill in from the testers' answers, `TESTERS.md`.)
 - Who is the app for? Adults who listen to music on their phone and like full songs with lyrics.
 - How is the app valuable to them? Full original songs with lyrics in sync, a radio that never stops, no account
   and nothing to buy.
@@ -172,6 +212,9 @@ Drafts, to be changed to what really happened in the 14 days:
 
 ## iPhone (later, not now)
 
-Apple asks EUR 99 a year for the developer account. The app is the website inside a native shell, so Apple's rule
-4.2 (minimum functionality) is a real risk; its own features (lock-screen controls, voice search, sharing) must be
-named in the review notes. Apple's age rating questions changed on 16 Nov 2026 and must be answered by 12 Jan 2027.
+The iPhone app is ready in code and is the same clean edition. What is left for its upload day is listed in
+`../README.md` ("iPhone: what is left"). In short: the Apple Developer Program (EUR 99 a year), signing and upload
+from a Mac or a cloud Mac, the App Privacy answers (the same facts as the Data safety form above), the age rating
+questions (answered for the ten songs: nothing to declare), the trader statement for the EU, and review notes that
+name the native parts (lock-screen controls, background play, voice search, sharing), because the app is the website
+inside a native shell and Apple's rule 4.2 (minimum functionality) is a real risk.
