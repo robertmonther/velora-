@@ -2,7 +2,7 @@
 
 This file is the memory of the publish-readiness work. A session that knows nothing reads this first and goes on
 from "The finishing pass of 22 Dec 2026" (the next section): it says what is done and what is next. Do not redo what
-is listed under "Done". Last written: 22 Dec 2026 (Amsterdam), after stage 1 of the finishing pass.
+is listed under "Done". Last written: 22 Dec 2026 (Amsterdam), after stages 1 to 4 of the finishing pass.
 
 ## The finishing pass of 22 Dec 2026 (read this first)
 
@@ -19,14 +19,15 @@ https://app.notion.com/p/43eb248bc67f8108841ad0621a973528 (inside the project pa
 **The eight stages** (save after each one: this file, a push, Notion):
 
 1. **The clean app, in code: DONE (22 Dec).** See "Done (22 Dec 2026)" below.
-2. **Build 13:** build on GitHub (`app.yml`), sign with the upload key, read the emulator results (Android 14, 15,
-   16; phone and tablet) and the iPhone simulator build once, publish the signed file as a GitHub Release and in Drive.
-3. **Store page:** new real pictures from the clean app (phone, 7 and 10 inch, three for foldables), English and Dutch
-   texts without the "E" line, every Play Console answer from the new code (content rating, target audience, Data
-   safety, the trader declaration), the closed-test kit in Arabic, English and Dutch with a feedback form.
-4. **iPhone in code:** the build number comes from `app/BUILD` (done in stage 1), `arm64` (done in stage 1), the list
-   of what is left for upload day (Apple account, Xcode 27 and Capacitor 9 from April 2027, trader status, the new
-   age-rating questions).
+2. **Build 13: DONE (22 Dec),** but for one thing only Robert can allow: the signed file is in Drive and was sent
+   to him, not on GitHub (this kind of session may not create a GitHub Release, and the branch `store-files` needs
+   his OK). See "Done (22 Dec 2026): stages 2 to 4".
+3. **Store page: DONE (22 Dec).** New real pictures from the clean app (phone, 7 and 10 inch, an opened foldable,
+   iPhone, iPad), English and Dutch texts without the "E" line, every Play Console answer from the new code, the
+   closed-test kit with a day-by-day plan and a feedback sheet. The Arabic invitation and questions go on the
+   publish-day page (stage 6): this repo holds English only.
+4. **iPhone in code: DONE (22 Dec).** The simulator build passed on GitHub with the clean pages inside; the list of
+   what is left for the upload day is in `app/README.md` ("iPhone: what is left").
 5. **Protection:** no personal address in this file (done in stage 1), the Suno stamp in five films (decision
    below), open-source notices of the app's own parts (done in stage 1), an OWASP read of what changed, Strix when
    Robert allows its cost (Docker does not run in this session).
@@ -70,6 +71,13 @@ https://app.notion.com/p/43eb248bc67f8108841ad0621a973528 (inside the project pa
 - The website's age question stays off (Robert's decision of 11 Nov), and the public test key stays (it is the
   debug key of the test app, public on purpose).
 - No Google billing library in the app: nothing is sold there (`app.sales` false, checked by the build).
+- Build 13 was started by hand from the session branch; that replaced the test files of the pre-release
+  `android-test` (the workflow's own way). The older files there belonged to build 12.
+- Store form, target audience: "18 and over" stays (the careful choice: no Families rules, nothing aimed at
+  children), while the content rating is answered for what the app carries, which gives the lowest rating.
+- Trader or not (EU law): not decided for Robert. `app/store/LISTING.md` gives him the facts; at launch nothing is
+  sold and there are no ads.
+- The Arabic texts for testers are kept on the Notion publish-day page and its Drive twin, not in this repo.
 
 ## The job, and the rules
 
@@ -250,6 +258,46 @@ and done on a lighter model. Commit ee36a0f.
 - No personal email address is in this file any more (two lines named Robert's Gmail accounts; they are still in
   the history of the commits 46c5f9d and cc4039a: taking them out of history would need a forced rewrite of `main`,
   which is Robert's call).
+
+## Done (22 Dec 2026): stages 2 to 4 (build 13, the store kit, iPhone)
+
+- **Build 13 on GitHub:** run 18 of "App builds" (id 51069275711), started by hand on the session branch at commit
+  `abadf95`. The Android job passed and its facts are right: `com.canzify.app`, 1.0.0, build 13, API 24 and newer,
+  made for API 36, four permissions, no native library, **10 songs inside, none for adults, no adult category, radio
+  slot or voice mood**, the open-source notices complete. The run replaced the files of the pre-release
+  `android-test` (that is how the workflow is made): the unsigned bundle, the test app, the store-check app, the
+  facts, and each emulator's notes, pictures and film.
+- **Emulators (the same run):** Android 14 with the newer drawing mode 12 of 12; Android 15 12 of 12; Android 16
+  phone 12 of 12, with the Play image 12 of 12, the test app 12 of 12, the tablet 13 of 13. Two lines on Android 14
+  with the old drawing mode are the emulator, not the app, exactly as on 10 Dec: on `a34-store` the Back check
+  failed because the tap that opens Settings missed (11 of 12; the same check passed on `a34-swangle`, the same
+  Android 14 image and the same file), and on `a34-test` the emulator's own process ended while the app opened (the
+  update over build 12 was checked first and is fine; nothing in the phone's log; the same test app passed on
+  Android 16).
+- **The signed bundle:** `canzify-1.0.0-build13.aab`, 4,216,175 bytes, SHA-256
+  `cb03d055e207365dad2eedb22d816722a4238039c456c5e72f90161d621b3a0f`. Signed here with `scripts/sign-aab.sh` and the
+  upload key from the Drive secrets folder ("jar verified", certificate SHA-256 `1D:CC:65:55...`); signing added only
+  the three signature files. Read again after signing: the ten songs, no song for adults, the app's own radio, no
+  shop. The key and its password were deleted from this machine afterwards.
+- **Where the signed bundle is:** in the Drive folder "Velora" (file id `1gVtdqXzxrmdaPjswlUajCQq5d6Lx0C35`) and sent
+  to Robert in the chat. **Not on GitHub:** creating a release answered "not permitted for this session type" (a
+  deliberate limit, not worked around), and the branch `store-files` may not be pushed without Robert's OK.
+  **Careful: `store-files` still holds build 12, which carries all 25 songs. Build 12 must never be uploaded to a
+  store.** Replacing it there with build 13 (and the new pictures, facts and film) is a question for Robert.
+- **iPhone:** the same run built the Xcode project for the simulator with Xcode 26.6; the build's note says "the
+  privacy manifest is inside the app", "10 songs inside, none for adults", `com.canzify.app`, "Canzify", 1.0.0,
+  build 13, iPhone and iPad. What is left for the upload day: `app/README.md`, "iPhone: what is left".
+- **Store kit (commit `4f2cdb0`):** `app/store/pictures/` made again from the app's own built pages by
+  `app/store/make_pictures.py` (six sizes, six pictures each, the icon and the feature graphic; every sheet looked
+  at: only the ten songs are in them); `app/store/LISTING.md` rewritten (texts, content rating answered for what the
+  app carries, 18 and over as the audience, Data safety from the code, the trader statement as facts for Robert's
+  decision, the forms that must be filled in even when the answer is "none", the film for the foreground-service
+  form); `app/store/TESTERS.md` (the 14 days day by day, six questions, the answer sheet). The sheet for the
+  testers' answers is a Google Sheet in the Drive folder "Velora" (id `1dZkHiTK19Qtjk8DzYRWqih5qBTIceh51Si7wWxpRGEk`).
+- **To do the signing again** (a later build): download the unsigned bundle from the pre-release, take
+  `canzify-upload.p12` from the Drive secrets folder and the password from the Notion secrets page, run
+  `scripts/sign-aab.sh`, then delete the key and the password from the machine. Never type the password into a file
+  of this repo or into a command that is saved.
 
 ## What was left on 10 Dec (kept for the record; the list above replaces it)
 
@@ -445,6 +493,10 @@ Chrome; no secret goes on the host.
 - The app is the website inside a native shell: fine for Google Play with his own content; for Apple a risk (4.2).
 - The keys email went out on 8 Dec from Robert's second Gmail account (the one the connector has) to his main one.
 - What was decided alone (the list above), and which open questions remain.
+- 22 Dec: three things wait for his word. (1) Bring the work to `main` (a plain fast-forward; it rebuilds the branch
+  `site`, and the app builds again on GitHub). (2) Put build 13 on the branch `store-files` in place of build 12, or
+  he adds the file to a GitHub Release by hand. (3) Old material named Velora on Drive, and the branches
+  `before-claude-player`, `upload-studio` and `ci-perm-test`: keep or delete.
 
 ## What this machine can and cannot do
 
@@ -453,8 +505,9 @@ Chrome; no secret goes on the host.
   Notion, Drive and Gmail connectors, sign files (JDK 21).
 - Cannot: build Android here, download GitHub Actions artifacts, reach canzify.com, Vercel or Supabase with curl
   (use the connectors; Vercel has web_fetch_vercel_url: it returns the whole page, so ask for small pages), run
-  Docker or Strix, reach Hostinger, install Playwright's WebKit (the Safari-engine check runs on GitHub), upload
-  files over about 3 MB to Drive.
+  Docker or Strix, reach Hostinger, install Playwright's WebKit (the Safari-engine check runs on GitHub), create,
+  change or delete a GitHub release (refused for this kind of session, 22 Dec).
+- Drive takes large files when the upload names the file instead of carrying its text (22 Dec: the 4 MB bundle).
 - Lighthouse runs here: `npx -y lighthouse http://localhost:<port>/ --extra-headers '{"X-Forwarded-Proto":"https"}' --chrome-flags="--headless=new --no-sandbox"` against a local Apache that serves `dist/site` (the config used on 8 Dec is in tests/hosting.py).
 - `rm -f *` is blocked: write to new folders instead.
 
@@ -488,3 +541,9 @@ Chrome; no secret goes on the host.
   under app/store or Markdown files.
   Left for Robert, one at a time: the Google Play account ($25, identity check), his 15 to 20 testers, his channel
   links, and the publish day of the website first. iPhone: waits for an Apple account (EUR 99 a year).
+- 22 Dec, 11:00-14:50 (Amsterdam time is one hour later; times here are UTC): Robert sent the publish-readiness
+  message again with the new rule (content for adults stays on the website; the Android file is clean). Inspection
+  without changes, then the plan; his answer: finish everything. Stage 1 (commit `abadf95`): the clean edition with
+  two locks, 10 songs in the app. Stage 2: build 13 on GitHub, signed here, checked, in Drive and sent to Robert.
+  Stage 3 (commit `4f2cdb0`): pictures, listing, testers kit. Stage 4: the iPhone build passed with the clean pages.
+  Releases cannot be made from this kind of session; `store-files` and `main` wait for Robert's word.
