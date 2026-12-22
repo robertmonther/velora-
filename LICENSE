@@ -1,0 +1,14 @@
+Canzify (formerly "Velora")
+Copyright (c) 2026 Robert Monther. All rights reserved.
+
+This repository is public so that the website can be built and hosted from it. It is not open source.
+
+The code, the words, the songs (lyrics, recordings, covers, films) and the pictures in this repository belong to
+Robert Monther. No permission is given to copy, change, publish, sell or reuse them, in whole or in part, without
+his written permission. Listening to the songs on the website and in the app is allowed under the website's terms.
+
+Works by other people that this repository carries (a database client, an MP3 encoder, two fonts, and the parts of
+the phone app) stay under their own open licences. Their notices and licence texts are in
+vendor/THIRD-PARTY-NOTICES.txt and, for the phone app, on the app's page "Open-source software and fonts".
+
+Questions and permissions: support@canzify.com

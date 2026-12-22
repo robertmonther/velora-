@@ -35,6 +35,19 @@ look at the server and the secrets. Nothing serious was found. What was looked a
   `plist` reader inside Capacitor's command-line tool and its icon tool; "uncontrolled recursion" when reading a
   hostile file) have no fixed version yet. They run only on the build machine, on this repo's own files, and are
   not part of the app.
+- **The owner set-up door** (`supabase/functions/owner-setup`) is shut: the owner account exists, so the function
+  answers "the owner account already exists" to any code (looked at on the server, 22 Dec). It stays deployed and
+  does nothing; its code is stored only as a fingerprint.
+- **Rights.** The repository now says in plain words that it is not open source (`LICENSE`, and a line in
+  `README.md`); the open parts by other people stay listed in `vendor/THIRD-PARTY-NOTICES.txt`.
+- **The old name inside six song files.** The tags of `media/audio/song-06` to `song-11` named an album "Velora"
+  and "a Velora license". They now say Canzify. Only those two tag fields changed: the sound is the same, byte for
+  byte, and so is each file's size. The tags hold no private ID of the music tool (looked at, 22 Dec), only the
+  sentence that the music was made with it.
+- **The provenance stamp in five short films** (`media/shorts/song-01` to `song-05`) is left in place on purpose:
+  it is the mark that says the music was made by an AI tool, and taking such marks off would be the wrong
+  direction (EU AI Act, article 50). It names those songs on the tool's website, so Robert sets those five songs
+  to private there (a step on the publish-day page).
 - **Still open:** the table "Open, with an owner" below is unchanged, and the Strix run still waits for Robert's OK
   (Docker does not run in the cloud session; the command is at the end of this page).
 

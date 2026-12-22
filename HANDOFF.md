@@ -2,7 +2,7 @@
 
 This file is the memory of the publish-readiness work. A session that knows nothing reads this first and goes on
 from "The finishing pass of 22 Dec 2026" (the next section): it says what is done and what is next. Do not redo what
-is listed under "Done". Last written: 22 Dec 2026 (Amsterdam), after stages 1 to 4 of the finishing pass.
+is listed under "Done". Last written: 22 Dec 2026 (Amsterdam), after stages 1 to 5 of the finishing pass.
 
 ## The finishing pass of 22 Dec 2026 (read this first)
 
@@ -28,9 +28,8 @@ https://app.notion.com/p/43eb248bc67f8108841ad0621a973528 (inside the project pa
    publish-day page (stage 6): this repo holds English only.
 4. **iPhone in code: DONE (22 Dec).** The simulator build passed on GitHub with the clean pages inside; the list of
    what is left for the upload day is in `app/README.md` ("iPhone: what is left").
-5. **Protection:** no personal address in this file (done in stage 1), the Suno stamp in five films (decision
-   below), open-source notices of the app's own parts (done in stage 1), an OWASP read of what changed, Strix when
-   Robert allows its cost (Docker does not run in this session).
+5. **Protection: DONE (22 Dec),** but for Strix, which waits for Robert's OK on its cost and for a machine with
+   Docker. See "Done (22 Dec 2026): stage 5".
 6. **Website and Hostinger:** rebuild, redeploy the preview, check every link, bring `docs/GO-LIVE.md` and the
    publish-day page up to date (prices, the email trial, the name search, the trader declaration, new file names).
 7. **One version everywhere:** GitHub (code, README, this file, the Release), Notion (the project page renamed to
@@ -78,6 +77,14 @@ https://app.notion.com/p/43eb248bc67f8108841ad0621a973528 (inside the project pa
 - Trader or not (EU law): not decided for Robert. `app/store/LISTING.md` gives him the facts; at launch nothing is
   sold and there are no ads.
 - The Arabic texts for testers are kept on the Notion publish-day page and its Drive twin, not in this repo.
+- Six song files (`media/audio/song-06` to `song-11`) carried the old name in their tags (album "Velora", and a
+  copyright line naming a "Velora license"). The tags now say Canzify; the artist tag and the sound are untouched.
+- The repo has a `LICENSE` file: all rights reserved, with the open-source parts under their own licences. The repo
+  is public so the site can be built from it; that is not a grant to reuse the songs, lyrics, pictures or code.
+- The server's `owner-setup` function stays deployed: its one-time code is used up (`private.owner_setup`: used,
+  an owner exists), so it answers nothing useful. Removing it is not needed.
+- The two Android 14 emulator lines that did not finish (see "stages 2 to 4") are judged to be the emulator, and
+  `app/android-emulator/look.py` was left as it is.
 
 ## The job, and the rules
 
@@ -299,6 +306,27 @@ and done on a lighter model. Commit ee36a0f.
   `scripts/sign-aab.sh`, then delete the key and the password from the machine. Never type the password into a file
   of this repo or into a command that is saved.
 
+## Done (22 Dec 2026): stage 5 (protection)
+
+- **Personal data:** no personal email address, phone number or street address in any tracked text file (searched
+  on 22 Dec). The two Gmail addresses remain only in the history of two old commits (a question for Robert).
+- **Suno:** no Suno link or song ID in any text file. The five short films keep their provenance stamp (decision
+  above). The song files' tags say only that the music was made with Suno.
+- **The old name:** "Velora" is left only in names the visitor never sees (the repo, `window.VELORA_CONFIG`,
+  storage keys). Pictures and films were scanned: none carries it. Six song files had it in their tags: fixed (same
+  tag frames as before, the sound byte for byte the same, file sizes unchanged).
+- **Rights:** `LICENSE` at the root and a "Rights" paragraph in `README.md`. `vendor/THIRD-PARTY-NOTICES.txt`
+  lists every open-source part the site and the app carry.
+- **The server, looked at again through the connector:** the security adviser shows what it showed on 10 Dec, all
+  known and written down in `docs/SECURITY.md` (private tables locked by row-level security with no policy, on
+  purpose; functions that are meant to be public; leaked-password protection is a paid feature). The owner set-up
+  door is shut.
+- **Secrets scan:** gitleaks over every commit of the branch: only the publishable key, which is public by design.
+- **All checks again after these changes:** 439 of 439 in the twelve suites (accounts 19, app 21, clean edition 36,
+  launch 36, payments 27, payment server 32, the main run 71, Safari-engine dry run 43, site build 25, upload 50,
+  voice 31, voice understanding 48).
+- **Not done here: Strix.** It needs Docker and a paid AI key (cap USD 10). It is a step on the publish-day page.
+
 ## What was left on 10 Dec (kept for the record; the list above replaces it)
 
 ### Part 1: the website (Robert's first priority): only the writing-up is left (a lighter model is enough)
@@ -507,7 +535,9 @@ Chrome; no secret goes on the host.
   (use the connectors; Vercel has web_fetch_vercel_url: it returns the whole page, so ask for small pages), run
   Docker or Strix, reach Hostinger, install Playwright's WebKit (the Safari-engine check runs on GitHub), create,
   change or delete a GitHub release (refused for this kind of session, 22 Dec).
-- Drive takes large files when the upload names the file instead of carrying its text (22 Dec: the 4 MB bundle).
+- Drive takes a file when the upload names the file instead of carrying its text, up to about 7.5 MB a call
+  (22 Dec: the 4 MB bundle and the playback film went; a 10 MB zip of the store pictures was refused, and the
+  134 MB site zip cannot go that way).
 - Lighthouse runs here: `npx -y lighthouse http://localhost:<port>/ --extra-headers '{"X-Forwarded-Proto":"https"}' --chrome-flags="--headless=new --no-sandbox"` against a local Apache that serves `dist/site` (the config used on 8 Dec is in tests/hosting.py).
 - `rm -f *` is blocked: write to new folders instead.
 

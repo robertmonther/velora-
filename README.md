@@ -17,6 +17,10 @@ in code and waits for an Apple account. `HANDOFF.md` is the memory of this work:
 - **Open before going live:** the Strix security run (a cost), a lawyer's read of the rules pages, the footer's
   channel links.
 
+**Rights:** this repository is public so that the website can be built from it; it is not open source. The code, the
+songs and the pictures belong to Robert Monther (`LICENSE`). Other people's open-source parts are listed in
+`vendor/THIRD-PARTY-NOTICES.txt`.
+
 ## Where everything is (three copies)
 
 | Place | What is there |
