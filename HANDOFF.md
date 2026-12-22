@@ -2,7 +2,7 @@
 
 This file is the memory of the publish-readiness work. A session that knows nothing reads this first and goes on
 from "The finishing pass of 22 Dec 2026" (the next section): it says what is done and what is next. Do not redo what
-is listed under "Done". Last written: 22 Dec 2026 (Amsterdam), after stages 1 to 6 of the finishing pass.
+is listed under "Done". Last written: 22 Dec 2026 (Amsterdam), after stages 1 to 7 of the finishing pass.
 
 ## The finishing pass of 22 Dec 2026 (read this first)
 
@@ -31,9 +31,9 @@ https://app.notion.com/p/43eb248bc67f8108841ad0621a973528 (inside the project pa
 5. **Protection: DONE (22 Dec),** but for Strix, which waits for Robert's OK on its cost and for a machine with
    Docker. See "Done (22 Dec 2026): stage 5".
 6. **Website and Hostinger: DONE (22 Dec).** See "Done (22 Dec 2026): stage 6".
-7. **One version everywhere:** GitHub (code, README, this file, the Release), Notion (the project page renamed to
-   Canzify, "where we are", the links), Drive (a copy of the page, the Android file, the built site), the old
-   Velora-named material out of the way only with Robert's OK, the secrets confirmed in their three places.
+7. **One version everywhere: DONE (22 Dec),** but for what only Robert can allow or do: the work on `main`, the
+   signed file on GitHub, deleting old material, and two zips too big for the Drive connector. See "Done (22 Dec
+   2026): stage 7".
 8. **Final check and hand-over:** all checks, every screen size again with pictures, every link, no "coming soon",
    a secrets scan, the self-check against the pitfalls page, the publish-day page, a short report, and the fresh-eyes
    message for Robert.
@@ -46,7 +46,7 @@ https://app.notion.com/p/43eb248bc67f8108841ad0621a973528 (inside the project pa
 - No pull request unless he asks. No force-push. Deleting anything on Drive or GitHub needs his OK.
 - Nothing that costs money without his OK: the domain, the two developer accounts, Strix.
 
-**Decided by Claude on 22 Dec (Robert can change any of them; they go into Notion with stage 7):**
+**Decided by Claude on 22 Dec (Robert can change any of them; all of them are on the Notion project page):**
 
 - The clean app leaves out all 15 songs marked adult (7 of them also explicit), not only the explicit ones: 10
   songs stay (about 32 minutes). Reason: Google Play's policy of 9 Dec 2026 allows no sexual content or profanity and
@@ -84,6 +84,16 @@ https://app.notion.com/p/43eb248bc67f8108841ad0621a973528 (inside the project pa
   an owner exists), so it answers nothing useful. Removing it is not needed.
 - The two Android 14 emulator lines that did not finish (see "stages 2 to 4") are judged to be the emulator, and
   `app/android-emulator/look.py` was left as it is.
+- The Android 16 playback film from the emulator run was copied to Drive under a plain name: Google's form for the
+  playback service asks for a film, and Robert should not have to look for it on GitHub.
+- The preview was deployed from the session branch, not from `main`: it is a test address closed to search engines,
+  and `main` may not be touched without Robert's word.
+- The publish-day page was written again as one sheet that stands by itself, instead of patching the sheet of 10
+  Dec: half of that one described build 12 and the old store answers.
+- The Drive folder and the repo keep the name "Velora": renaming them breaks links, and no visitor sees them.
+- Two old Drive documents were renamed "old" (the connector cannot change a document's text, and nothing is
+  deleted without Robert's word).
+- The Suno song records stay on the Notion project page only: the Drive copy of that page leaves them out.
 
 ## The job, and the rules
 
@@ -97,7 +107,7 @@ https://app.notion.com/p/43eb248bc67f8108841ad0621a973528 (inside the project pa
   the 12-tester closed test; (5) keys and secrets saved in Drive, Notion and email, never in the code or on GitHub;
   (6) GitHub, Notion and Drive updated, one version, no drafts; (7) "publish-day steps": what he does by hand, every
   text he types in its own copy block.
-- **His answers** (Notion "Velora: song library site", https://app.notion.com/p/413b248bc67f81ee9477c8d463737ffb ,
+- **His answers** (Notion "Canzify: song app and website (formerly Velora)", https://app.notion.com/p/413b248bc67f81ee9477c8d463737ffb ,
   section "Publish readiness: Robert's answers (3 Dec 2026)"): name **Canzify**, domain **canzify.com**, package
   **com.canzify.app**, support **support@canzify.com**, ordinary Hostinger web hosting, Google Play on his personal
   account first, free at launch, payments built and switched off. By voice on 3 Dec: explicit songs stay in the Play
@@ -123,12 +133,14 @@ https://app.notion.com/p/43eb248bc67f8108841ad0621a973528 (inside the project pa
 | Built app files | GitHub pre-release `android-test`: test APK, unsigned store bundle `canzify-<v>-build<n>-unsigned.aab`, `canzify-store-check.apk`, `facts.txt`, emulator pictures and notes `look-<run>-*`, `iphone-build-check.txt` |
 | Built website | branch `site` (made by `.github/workflows/site.yml` on every push to main) |
 | Preview link | https://canzify-preview-robertmonther.vercel.app (Vercel project `canzify-preview`, id prj_yLFEWIfjw9YbXaqKwfYzvagdSJ6e, team team_mzzdlIF4yhLwPBP1dA2UGaeu; build: `python3 scripts/build_site.py --preview --out dist/site`, output `dist/site`). Git pushes do NOT deploy it by themselves: after a push, call the Vercel connector's create_deployment (gitSource github robertmonther/velora-, the branch as ref, target production). On 22 Dec it shows the session branch at `9d6bf78`. |
-| Project page | Notion "Velora: song library site" (link above) |
+| Project page | Notion "Canzify: song app and website (formerly Velora)" (link above; renamed on 22 Dec). The inspection of 22 Dec, the plan and what happened to each finding: its sub-page, https://app.notion.com/p/43eb248bc67f8108841ad0621a973528 |
 | Secrets | Notion page "Canzify · [Arabic: keys and secrets] · [do not delete]" inside the project page: https://app.notion.com/p/42bb248bc67f81d79a68f00da7e81d26 ; Drive folder of the same title, id 14TI6Hpeq-NSww5sgKza-lb03I5xIyBWf, inside the project folder "Velora" (id 1AIikZCO1OX5y8YV2HC1ZV5MoqSD2-99Y) |
 | Server | Supabase project "velora" (jbnburfenipnpruhqyst, Frankfurt, free plan) |
 | Pictures from the Safari-engine check | GitHub pre-release `site-look` (summary.txt and three sheets), made by `.github/workflows/safari-look.yml` |
 | Publish-day steps for Robert | Notion page "Canzify · [Arabic: publish-day steps]" inside the project page (Arabic; written again on 22 Dec: before the day, part 1 the website, part 2 Google Play, part 3 the iPhone): https://app.notion.com/p/430b248bc67f8142825bf970cd863b4e ; its twin is a Google Doc of the same title in the Drive folder "Velora" |
-| Signed store bundle, build 13 | Drive folder "Velora": `canzify-1.0.0-build13.aab` (id 1gVtdqXzxrmdaPjswlUajCQq5d6Lx0C35); sent to Robert in the chat of 22 Dec |
+| Signed store bundle, build 13 | Drive folder "Velora": `canzify-1.0.0-build13.aab` (id 1gVtdqXzxrmdaPjswlUajCQq5d6Lx0C35); sent to Robert in the chat of 22 Dec. 4,216,175 bytes, sha256 `cb03d055e207365dad2eedb22d816722a4238039c456c5e72f90161d621b3a0f`, made from commit `abadf95`; no file that goes into the app changed after that commit (checked on 22 Dec with `git diff --stat abadf95..HEAD`) |
+| Drive folder "Velora", what is current | the signed bundle; `canzify-playback-film-build13.mp4` (id 1Mrgiv2_8sseZ_I6oZtvhTOC8AIfUUt9Y); the twin of the publish-day page (Google Doc, id 1-E8g6gjvt98iTnH0EW9rdvT1mQnfWUGKbzHunly_D44); the testers' answer sheet (id 1dZkHiTK19Qtjk8DzYRWqih5qBTIceh51Si7wWxpRGEk); the secrets folder |
+| Drive folder "Velora", what is old (waits for Robert: keep or delete) | the twin of 10 Dec, renamed "old, do not use" (id 1-IpuLNcFeYllpE5Bzo0fa7FcjeN-vHhAdMtV-45Yr70); the start-here document of 15 Nov, renamed "old" (id 1qcygz_0_b7xIS4qxhj2NhqNJP8Xj7tRVz8QfxmfvPFw); folder `velora-full-2026-11-15`; `velora-screens-2026-11-15.jpg`; `velora-code-2026-11-15.zip` |
 
 ## Done (3 Dec 2026)
 
@@ -353,6 +365,27 @@ and done on a lighter model. Commit ee36a0f.
   `1Mrgiv2_8sseZ_I6oZtvhTOC8AIfUUt9Y`). **Not in Drive:** the zip of the store pictures (10 MB) and the zip of the
   built site (134 MB): the connector takes about 7.5 MB a call and said not to try another way. Robert was told.
 
+## Done (22 Dec 2026): stage 7 (one version everywhere)
+
+- **GitHub:** the branch `claude/laughing-meitner-bisunz` holds everything: the code, `README.md`, this file, the
+  store kit, the docs. `main` waits for Robert's word. The signed bundle is not on GitHub: a Release cannot be made
+  from this kind of session, and the branch `store-files` needs his OK. **Careful:** `store-files` still holds the
+  signed build 12 with all 25 songs. It must never be uploaded to a store.
+- **Notion, the project page** was renamed "Canzify: song app and website (formerly Velora)" and brought up to
+  date: a short note in Arabic at the top for Robert, "Where we are (22 Dec 2026)", what Canzify is today, the
+  links, "The app against the pitfalls page (22 Dec 2026)", the decisions of 22 Dec, the day log. Its sub-pages: the
+  inspection page (renamed; it now says what happened to each finding), the secrets page, the publish-day page.
+- **Drive, the folder "Velora":** what is current and what is old is in the table "Where things are". Two old
+  documents could not be rewritten in place (the connector changes names, not text), so they were renamed and now
+  say in their name and description that they are old. Nothing was deleted.
+- **The copy of the project page for Drive** is made at the very end of stage 8: a Drive document cannot be
+  changed after it is made, so it is made once, from the final page.
+- **The secrets, their three places, checked on 22 Dec without reading a value:** the Drive secrets folder holds
+  the read-me document and `canzify-upload.p12`; the Notion secrets page is a sub-page of the project page; the
+  email of 8 Dec is in Robert's main mailbox. No secret is in the code or its history (gitleaks).
+- **The store pictures as one zip** (44 files, 10 MB) went to Robert in the chat: Drive did not take it. The same
+  pictures are in `app/store/pictures`.
+
 ## What was left on 10 Dec (kept for the record; the list above replaces it)
 
 ### Part 1: the website (Robert's first priority): only the writing-up is left (a lighter model is enough)
@@ -547,10 +580,14 @@ Chrome; no secret goes on the host.
 - The app is the website inside a native shell: fine for Google Play with his own content; for Apple a risk (4.2).
 - The keys email went out on 8 Dec from Robert's second Gmail account (the one the connector has) to his main one.
 - What was decided alone (the list above), and which open questions remain.
-- 22 Dec: three things wait for his word. (1) Bring the work to `main` (a plain fast-forward; it rebuilds the branch
+- 22 Dec: these wait for his word. (1) Bring the work to `main` (a plain fast-forward; it rebuilds the branch
   `site`, and the app builds again on GitHub). (2) Put build 13 on the branch `store-files` in place of build 12, or
   he adds the file to a GitHub Release by hand. (3) Old material named Velora on Drive, and the branches
-  `before-claude-player`, `upload-studio` and `ci-perm-test`: keep or delete.
+  `before-claude-player`, `upload-studio` and `ci-perm-test`: keep or delete. (4) The two Gmail addresses in the
+  history of two old commits: taking them out means rewriting `main` by force. (5) The footer's channel links
+  (empty today, so not shown). (6) Strix on publish day, with a spending cap. (7) Trader or not, for the two stores.
+  (8) The five songs set to private on Suno. (9) The two zips Drive did not take (the store pictures, sent in the
+  chat; the built site, which is also the branch `site` once the work is on `main`).
 
 ## What this machine can and cannot do
 
