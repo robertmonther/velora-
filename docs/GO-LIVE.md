@@ -1,9 +1,11 @@
 # Going live: Canzify on canzify.com (Hostinger)
 
-Written on 8 December 2026. The website is finished and waits for its domain. This page is the technical list of
+Written on 8 December 2026, brought up to date on 22 December 2026. The website is finished and waits for its
+domain. This page is the technical list of
 what happens on the day Robert puts it online. The same steps, in Arabic and with every typed text in its own copy
-block, are in Notion: the page "Canzify · [Arabic: publish-day steps]" inside the project page, part 1. That sheet is written so that
-Claude in Chrome can carry it out in Robert's browser; this page is for whoever works on the code.
+block, are in Notion: the page "Canzify · [Arabic: publish-day steps]" inside the project page, part 1 (part 2 is
+the Android app on Google Play, part 3 the iPhone). That sheet is written so that Claude in Chrome can carry it out in
+Robert's browser; this page is for whoever works on the code.
 
 Nothing here has been done yet: no domain is bought, nothing is on Hostinger. Every step that costs money stops for
 Robert's OK.
@@ -28,19 +30,35 @@ Robert's OK.
 | `python3 tests/site_build.py` (25) | The built folder: no stray file, no secret, every song's page, the share card, no word of the switched-off shop, the pages with and without scripts, a mistyped address |
 | `python3 tests/hosting.py` (18) | `hosting/.htaccess` on a real Apache: https only, no www, safety headers, no folder listings, nothing hidden served (also not `.git`), file types, songs playable from the middle, the 404 page. Needs `apt-get install apache2`; without it, it says so |
 | `python3 tests/launch.py` (36) | The site as visitors get it at launch: free, no shop, accounts, reports, the rules pages |
-| `python3 tests/run.py` (70) | The player, the layout on phones, tablets and computers |
+| `python3 tests/run.py` (71) | The player, the layout on phones, tablets and computers |
+| `python3 tests/app_clean.py` (36) | The phone app's edition: no song for adults reaches it, by two locks; the website still shows all of them |
 
 Measured on 8 Dec 2026 with Lighthouse (phone, slow network), on the built site behind Apache: home page 94 for
 speed, a song's page 98, the privacy page 95; accessibility 100 on eight pages; the page no longer jumps while it
 loads (layout shift 0.005).
 
+## Before the day
+
+1. **The work on `main`.** The branch `site` is built from `main`. The finishing pass of 22 Dec is on the branch
+   `claude/laughing-meitner-bisunz` until Robert says it may go to `main` (a plain fast-forward). After that push,
+   check that the workflow "Site build" ran and that `site` carries the new `config.js` (`termsVersion: "2026-12-22"`).
+2. **The name.** A web search on 22 Dec found no app, company or trademark called Canzify; the official registers
+   could not be reached from the build machine. Before the domain is paid for, Robert searches the name in TMview,
+   EUIPO, BOIP and USPTO (free; the addresses are on the Notion sheet). `kanzify.com` was registered on 18 Oct 2026
+   and shows no website.
+3. **Five songs on Suno.** The short films of songs 1 to 5 carry Suno's provenance stamp, which names the song's
+   page there. The stamp stays (it is the mark that says the music is AI-made); Robert sets those five songs to
+   private in his Suno account.
+4. **Strix** (optional, costs money: a paid AI key, cap USD 10, and a machine with Docker). Not run so far.
+
 ## The day itself
 
 ### 1. The domain (costs money: Robert's OK at the checkout)
 
-canzify.com was free to register on 8 Dec 2026. Hostinger showed on 4 Dec 2026: a .com renews at $19.99 a year;
-the first year is cheaper (the price depends on the term chosen and is shown before paying). Register it in the
-same Hostinger account as the hosting plan, so the name points to the plan without any DNS work.
+canzify.com was free to register on 22 Dec 2026 (so was canzify.app). Hostinger showed on 22 Dec 2026, in US
+dollars and before tax: a .com costs $9.99 for the first year plus a $0.20 fee, and renews at $19.99 plus $0.20 a
+year. The final price is shown before paying. Register it in the same Hostinger account as the hosting plan, so the
+name points to the plan without any DNS work.
 
 ### 2. The website on the hosting plan
 
@@ -67,8 +85,8 @@ the certificate.
 
 ### 5. The mailbox support@canzify.com
 
-Emails > canzify.com: the free email that comes with the hosting plan (free for the first year; the number of
-mailboxes depends on the plan) > Mailboxes > create `support`. Its password is a new secret: it goes to the three
+Emails > canzify.com: the free email that comes with the hosting plan (a one-year trial with a 1 GB mailbox;
+after that year it is paid) > Mailboxes > create `support`. Its password is a new secret: it goes to the three
 places for secrets (Notion, Drive, email), never into this repo. Domain settings: MX, SPF and DKIM connected
 (Custom DKIM > Generate). Add a DMARC record (TXT, name `_dmarc`, value `v=DMARC1; p=none; rua=mailto:support@canzify.com`).
 The free mailbox sends about 100 emails a day: enough for sign-up codes at the start; more than that needs a paid
@@ -101,7 +119,11 @@ Google Search Console: add the domain, confirm it with the TXT record it gives, 
 
 ## After that
 
-- The phone app loads songs and covers from canzify.com and makes its shared links with it: nothing to change.
+- The phone app loads songs and covers from canzify.com as soon as `https://canzify.com/media/ok.png` answers
+  (until then from a pinned copy on a public file network), and makes its shared links with it: nothing to change.
+- The phone app itself: `app/README.md` (builds, signing, what is left for the iPhone) and `app/store/LISTING.md`
+  (every text and answer for Google Play). The file for the store is build 13, the clean edition with ten songs.
+  Build 12 carries all 25 songs and must never be uploaded to a store.
 - Changing the site: push to `main`; GitHub rebuilds `site`; Hostinger takes it.
 - Opening the shop later: `docs/PAYMENTS.md`. The built pages leave the shop's links out while `sales` is false;
   switching it on builds them back in.

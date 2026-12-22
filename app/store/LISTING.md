@@ -180,10 +180,11 @@ any financial features"). **Health:** none (the form must be filled in even so: 
 **Foreground service (Android 14+ declaration):** The app uses a foreground service of type **media playback**, so
 a song or the radio keeps playing when the screen is off or another app is open, with play, pause, next and previous
 on the lock screen. The user starts it by pressing Play; it stops when playback stops. The form asks for a
-description (the two sentences above) and a link to a video: the film `look-a34-store-playback-film.mp4`, made by
-the emulator check of build 13, is among the files of the GitHub pre-release "android-test" (or record one on a
-phone: play a song, lock the phone, show the controls). The publish-day page says where to put the film so that it
-has a link.
+description (the two sentences above) and a link to a video: the film `look-a36-store-playback-film.mp4`, made by
+the emulator check of build 13 on Android 16 (20 seconds: a song plays, the notification shade shows the media
+controls, the song goes on), is among the files of the GitHub pre-release "android-test"; a copy named
+`canzify-playback-film-build13.mp4` is in the Drive folder "Velora". Robert shares that Drive file by link on the day
+and pastes the link into the form (or records one on a phone: play a song, lock the phone, show the controls).
 
 **Permissions:** INTERNET; RECORD_AUDIO (voice search, asked the first time the microphone is tapped);
 FOREGROUND_SERVICE and FOREGROUND_SERVICE_MEDIA_PLAYBACK (playback in the background). Nothing else: no location, no

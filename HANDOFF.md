@@ -2,7 +2,7 @@
 
 This file is the memory of the publish-readiness work. A session that knows nothing reads this first and goes on
 from "The finishing pass of 22 Dec 2026" (the next section): it says what is done and what is next. Do not redo what
-is listed under "Done". Last written: 22 Dec 2026 (Amsterdam), after stages 1 to 5 of the finishing pass.
+is listed under "Done". Last written: 22 Dec 2026 (Amsterdam), after stages 1 to 6 of the finishing pass.
 
 ## The finishing pass of 22 Dec 2026 (read this first)
 
@@ -30,8 +30,7 @@ https://app.notion.com/p/43eb248bc67f8108841ad0621a973528 (inside the project pa
    what is left for the upload day is in `app/README.md` ("iPhone: what is left").
 5. **Protection: DONE (22 Dec),** but for Strix, which waits for Robert's OK on its cost and for a machine with
    Docker. See "Done (22 Dec 2026): stage 5".
-6. **Website and Hostinger:** rebuild, redeploy the preview, check every link, bring `docs/GO-LIVE.md` and the
-   publish-day page up to date (prices, the email trial, the name search, the trader declaration, new file names).
+6. **Website and Hostinger: DONE (22 Dec).** See "Done (22 Dec 2026): stage 6".
 7. **One version everywhere:** GitHub (code, README, this file, the Release), Notion (the project page renamed to
    Canzify, "where we are", the links), Drive (a copy of the page, the Android file, the built site), the old
    Velora-named material out of the way only with Robert's OK, the secrets confirmed in their three places.
@@ -123,12 +122,13 @@ https://app.notion.com/p/43eb248bc67f8108841ad0621a973528 (inside the project pa
 | Code | github.com/robertmonther/velora- (the repo keeps its old name). `main` = the state of 10 Dec. The finishing pass of 22 Dec is on the branch `claude/laughing-meitner-bisunz` until Robert says it may go to `main`. Clone in the session of 22 Dec: `/home/user/velora-` |
 | Built app files | GitHub pre-release `android-test`: test APK, unsigned store bundle `canzify-<v>-build<n>-unsigned.aab`, `canzify-store-check.apk`, `facts.txt`, emulator pictures and notes `look-<run>-*`, `iphone-build-check.txt` |
 | Built website | branch `site` (made by `.github/workflows/site.yml` on every push to main) |
-| Preview link | https://canzify-preview-robertmonther.vercel.app (Vercel project `canzify-preview`, id prj_yLFEWIfjw9YbXaqKwfYzvagdSJ6e, team team_mzzdlIF4yhLwPBP1dA2UGaeu; build: `python3 scripts/build_site.py --preview --out dist/site`, output `dist/site`). Git pushes do NOT deploy it by themselves: after a push, call the Vercel connector's create_deployment (gitSource github robertmonther/velora- main, target production). |
+| Preview link | https://canzify-preview-robertmonther.vercel.app (Vercel project `canzify-preview`, id prj_yLFEWIfjw9YbXaqKwfYzvagdSJ6e, team team_mzzdlIF4yhLwPBP1dA2UGaeu; build: `python3 scripts/build_site.py --preview --out dist/site`, output `dist/site`). Git pushes do NOT deploy it by themselves: after a push, call the Vercel connector's create_deployment (gitSource github robertmonther/velora-, the branch as ref, target production). On 22 Dec it shows the session branch at `9d6bf78`. |
 | Project page | Notion "Velora: song library site" (link above) |
 | Secrets | Notion page "Canzify · [Arabic: keys and secrets] · [do not delete]" inside the project page: https://app.notion.com/p/42bb248bc67f81d79a68f00da7e81d26 ; Drive folder of the same title, id 14TI6Hpeq-NSww5sgKza-lb03I5xIyBWf, inside the project folder "Velora" (id 1AIikZCO1OX5y8YV2HC1ZV5MoqSD2-99Y) |
 | Server | Supabase project "velora" (jbnburfenipnpruhqyst, Frankfurt, free plan) |
 | Pictures from the Safari-engine check | GitHub pre-release `site-look` (summary.txt and three sheets), made by `.github/workflows/safari-look.yml` |
-| Publish-day steps for Robert | Notion page "Canzify · [Arabic: publish-day steps]" inside the project page (Arabic; part 1 is the website on Hostinger) |
+| Publish-day steps for Robert | Notion page "Canzify · [Arabic: publish-day steps]" inside the project page (Arabic; written again on 22 Dec: before the day, part 1 the website, part 2 Google Play, part 3 the iPhone): https://app.notion.com/p/430b248bc67f8142825bf970cd863b4e ; its twin is a Google Doc of the same title in the Drive folder "Velora" |
+| Signed store bundle, build 13 | Drive folder "Velora": `canzify-1.0.0-build13.aab` (id 1gVtdqXzxrmdaPjswlUajCQq5d6Lx0C35); sent to Robert in the chat of 22 Dec |
 
 ## Done (3 Dec 2026)
 
@@ -326,6 +326,32 @@ and done on a lighter model. Commit ee36a0f.
   launch 36, payments 27, payment server 32, the main run 71, Safari-engine dry run 43, site build 25, upload 50,
   voice 31, voice understanding 48).
 - **Not done here: Strix.** It needs Docker and a paid AI key (cap USD 10). It is a step on the publish-day page.
+
+## Done (22 Dec 2026): stage 6 (the website, the preview, the publish-day sheet)
+
+- **Built again** with `scripts/build_site.py --media --zip`: 129 files, 136 MB, the zip 134 MB; 25 song pages,
+  7 help and rules pages, `sitemap.xml` with 33 addresses, `robots.txt`, `404.html`.
+- **Every link:** 2,136 addresses in the 34 built pages lead somewhere inside the folder (none broken); the 33
+  sitemap addresses exist; the 48 inside addresses named in the scripts exist. The pages link to no outside site
+  (the footer's channel links are empty, so they are not shown).
+- **The preview** https://canzify-preview-robertmonther.vercel.app was deployed again from the session branch at
+  commit `9d6bf78` (Vercel deployment `dpl_5RnQmy4BkedxxfeaF9kfKEy2mXxz`, READY). Read back: `robots.txt` keeps
+  search engines out, `config.js` carries `termsVersion: "2026-12-22"` and the app's own radio.
+- **`docs/GO-LIVE.md`** brought up to date: a "Before the day" part (the work on `main`, the name search, five
+  songs private on Suno, Strix), the prices of 22 Dec, the mailbox as a one-year trial, the new check.
+- **The publish-day sheet** (Notion page "Canzify · [Arabic: publish-day steps]") was written again as one version:
+  what to have ready and what it costs; before the day; part 1 the website (steps 1 to 8); part 2 Google Play (steps
+  9 to 15, with build 13, the trader facts, the content-rating answers for the ten songs, the forms that must be
+  filled in, the 14 days day by day, the invitation and the six questions in Arabic, English and Dutch, drafts for
+  the production request); part 3 the iPhone; a short list of what Robert does by hand. 79 copy blocks. The English
+  and Dutch texts on it were compared with `app/store/LISTING.md` and `app/store/TESTERS.md`: the same.
+- **Drive:** the sheet's twin is a new Google Doc in the folder "Velora" (id
+  `1-E8g6gjvt98iTnH0EW9rdvT1mQnfWUGKbzHunly_D44`). The twin of 10 Dec (id
+  `1-IpuLNcFeYllpE5Bzo0fa7FcjeN-vHhAdMtV-45Yr70`) could not be changed in place (the connector changes names, not
+  text), so it was renamed "old, do not use" with a note that it names build 12; deleting it waits for Robert.
+  The playback film for the foreground-service form is there too (`canzify-playback-film-build13.mp4`, id
+  `1Mrgiv2_8sseZ_I6oZtvhTOC8AIfUUt9Y`). **Not in Drive:** the zip of the store pictures (10 MB) and the zip of the
+  built site (134 MB): the connector takes about 7.5 MB a call and said not to try another way. Robert was told.
 
 ## What was left on 10 Dec (kept for the record; the list above replaces it)
 
