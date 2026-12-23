@@ -117,11 +117,15 @@ async def main():
         check("an old or used link says so in plain words", "too old or was already used" in msg and await e.evaluate("location.hash") == "#/account", msg[:120])
 
         # ---- delete the account ----
+        await f2.evaluate("VeloraBackend.report({song: 'rm-0003', reason: 'other', details: 'Sent from my account', contact: 'lina@example.test'})")
+        mine = lambda: [r for r in get("/__state")["reports"] if r["details"] == "Sent from my account"]
+        had = [r["contact"] for r in mine()]
         await f2.click("#delAcc"); await f2.wait_for_selector("#delYes"); await f2.screenshot(path=f"{SHOTS}/06-delete.png")
         await f2.click("#delNo"); await f2.wait_for_timeout(200); kept2 = "lina@example.test" in users()
         await f2.click("#delAcc"); await f2.click("#delYes"); await f2.wait_for_selector("#si")
         await f2.fill("#em", "lina@example.test"); await f2.fill("#pw", "fourth-password-1"); await f2.click("#si button[type=submit]"); gone = await said(f2, "#siMsg")
         check("an account can be deleted by its owner, after one more question", kept2 and "lina@example.test" not in users() and "Wrong email or password" in gone, f"{kept2} {gone}")
+        check("a report the person sent stays after that, without the email address typed into it", had == ["lina@example.test"] and [r["contact"] for r in mine()] == [None], f"{had} {mine()}")
 
         # ---- the owner; sign-up switched off ----
         o = await visitor(); await o.goto(BASE + "#/upload"); await o.wait_for_selector("#si"); await o.click("#toSetup")

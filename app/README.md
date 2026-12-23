@@ -89,8 +89,10 @@ signed with the upload key where the key is (never on GitHub, never in this repo
 CANZIFY_UPLOAD_STORE_PASSWORD='<from the secrets page>' scripts/sign-aab.sh canzify-1.0.0-build13-unsigned.aab canzify-upload.p12 canzify-1.0.0-build13.aab
 ```
 
-The certificate's SHA-256 starts with `1D:CC:65:55`. The signed bundle, the store pictures and the playback film are on the branch
-`store-files` (one version only; GitHub releases cannot be made from the build machine). With Play App Signing, Google keeps the app signing key; we keep the upload key. If the upload
+The certificate's SHA-256 starts with `1D:CC:65:55`. The store bundle is build 13: `canzify-1.0.0-build13.aab` in
+the Drive folder "Velora" (its own SHA-256 starts with `cb03d055`), with the playback film beside it; the store
+pictures are in `store/pictures/`. **The branch `store-files` still holds build 12, which carries all 25 songs: never
+upload that one.** With Play App Signing, Google keeps the app signing key; we keep the upload key. If the upload
 key is lost, the account owner asks Play Console for an upload-key reset (it takes a few days).
 
 ## Before a store release
@@ -130,9 +132,12 @@ Left for the upload day, in order. Each needs Robert's account or his OK:
 4. **From April 2027 Apple takes only uploads built with Xcode 27 (the iOS 27 kit).** Capacitor 8 is fine until then.
    After that the project moves to Capacitor 9 first (it needs Xcode 27 and iOS 16 or newer): a small, known step,
    to be done only when the upload day is near.
-5. **App Privacy answers** (the same facts as Play's Data safety form in `store/LISTING.md`): email address and name,
-   only with an account, linked to the person, for the app's own function; a report about a song (other user
-   content), not linked; no tracking; nothing else.
+5. **App Privacy answers** (the same facts as Play's Data safety form in `store/LISTING.md`, and the same as
+   `ios/App/App/PrivacyInfo.xcprivacy`): email address (with an account, or typed into a report), linked to the
+   person, for the app's own function and, only with its own yes, for news from us (Apple calls that "Developer's
+   Advertising or Marketing"); name, only with an account, linked, for the app's own function; a report about a song
+   (other user content), linked, because a report sent while signed in is kept with the account; no tracking;
+   nothing else.
 6. **Age rating questions:** answered for the ten songs the app carries: nothing to declare. Apple changed these
    questions in 2026; read them again on the day.
 7. **Trader statement for the European Union** (the same decision as on Google Play, see `store/LISTING.md`).
@@ -142,3 +147,38 @@ Left for the upload day, in order. Each needs Robert's account or his OK:
    the app and open without a connection. Give the reviewer account (Notion secrets page) and say: "Listening needs
    no account. Nothing is sold in the app. The Upload button appears only for the catalogue's owner."
 9. **TestFlight first:** a few testers on real iPhones before sending the app to review.
+10. **Fields App Store Connect asks for that Play does not:** Support URL `https://canzify.com/support/` and Privacy
+    Policy URL `https://canzify.com/privacy/` (both need the live website); the content-rights question ("does your
+    app contain, show or access third-party content?"): the songs are our own catalogue, made with an AI tool under
+    its paid plan, and the question about five songs in `store/LISTING.md` ("Open before the listing is sent") must
+    be answered first; Apple's text limits are shorter than Play's (name 30, subtitle 30, keywords 100 characters,
+    no other company's name such as Suno in the keywords, no prices).
+
+Found by the stores review of 23 Dec 2026, to do before the first iPhone build (not now: the first three change
+files that are also inside the Android app, so they wait for the next build):
+
+- **No other platform's name inside the iPhone app** (Apple's rule 2.3.10). Today the pages inside the app say
+  "On Android", "Google Play" and "AndroidX" (`legal.js`: the open-source notices, the help page, the privacy page's
+  list of who handles what; `app.js`: the notices in Settings). On the iPhone they must name the iPhone and the App
+  Store only.
+- **A reason line before the microphone question,** and a launch image that is not a blank screen.
+- **Touch targets:** a few buttons are 40 by 40 points or less (`styles.css`: `.icon-btn`, `.sbox-mic`, `.btn.sm`,
+  `.pill`, `.chip`). Apple asks for 44, Android for 48.
+- **Sound at launch** (`ios/App/App/AppDelegate.swift`): the app switches its audio on when it opens, which stops
+  music that another app is playing before the person has pressed Play here. To try on a real iPhone: set the
+  category at launch and leave the switching-on to the first Play; check that music still goes on with the screen
+  locked, and that voice search gives the sound back to the player.
+- **A real-iPhone test list:** play with the screen locked, the Control Centre buttons, a phone call in the middle
+  of a song, headphones pulled out, voice search (allow and refuse), the share sheet, the app opened with no
+  connection, account made and deleted, the pages on the smallest and the largest iPhone.
+
+## For the next Android build (found by the stores review of 23 Dec 2026)
+
+None of these blocks build 13. They wait for a build that is made for another reason.
+
+- Touch targets of 48 by 48 dp for the small buttons named above (Google's pre-launch report lists them as
+  accessibility warnings).
+- The back gesture's preview ("predictive back"), a themed icon layer for Android 13 and newer, and App Links, so
+  that a canzify.com song link opens in the app.
+- A reason line before the microphone question.
+- A reason to make an account: at launch an account gives a listener only the news by email.

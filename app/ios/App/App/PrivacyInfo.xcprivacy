@@ -2,6 +2,9 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <!-- Apple's privacy manifest. It must say the same as the privacy page (legal.js) and the App Store privacy labels:
      no tracking; with an account, the email address and the name; a report about a song, when someone sends one.
+     The email address is also used for news, only with the person's own yes (Apple: the developer's marketing).
+     A report counts as linked to the person: one sent while signed in is kept with the account, and an email
+     address may be typed into it.
      Voice: the phone's own speech service turns the voice into text for the request; the app keeps no audio. -->
 <plist version="1.0">
 <dict>
@@ -21,6 +24,7 @@
 			<key>NSPrivacyCollectedDataTypePurposes</key>
 			<array>
 				<string>NSPrivacyCollectedDataTypePurposeAppFunctionality</string>
+				<string>NSPrivacyCollectedDataTypePurposeDeveloperAdvertising</string>
 			</array>
 		</dict>
 		<dict>
@@ -39,7 +43,7 @@
 			<key>NSPrivacyCollectedDataType</key>
 			<string>NSPrivacyCollectedDataTypeOtherUserContent</string>
 			<key>NSPrivacyCollectedDataTypeLinked</key>
-			<false/>
+			<true/>
 			<key>NSPrivacyCollectedDataTypeTracking</key>
 			<false/>
 			<key>NSPrivacyCollectedDataTypePurposes</key>

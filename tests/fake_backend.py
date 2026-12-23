@@ -183,7 +183,7 @@ def admin(fn, args, u):
         for k in [k for k, s in DB["songs"].items() if s["owner"] == x["id"]]: del DB["songs"][k]
         for k in [k for k, a in DB["artists"].items() if a["owner"] == x["id"]]: del DB["artists"][k]
         for r in DB["reports"]:
-            if r.get("user") == x["id"]: r["user"] = None           # a report stays, without the account
+            if r.get("user") == x["id"]: r["user"] = None; r["contact"] = None      # a report stays, without the account and the address
         for l in DB["licenses"]:
             if l.get("user") == x["id"]: l["user"] = None           # a paid license stays, without the account
         DB["premium"].pop(x["id"], None); DB["tokens"] = {t: i for t, i in DB["tokens"].items() if i != x["id"]}
@@ -265,6 +265,8 @@ def rpc(fn, args, u):
         if u["role"] == "owner": raise Err("The owner account cannot be deleted from the site.", 400, "42501")
         if any(x["owner"] == u["id"] for x in DB["songs"].values()): raise Err("This account has uploaded songs, so it cannot be deleted from the site. Write to us and we close it for you.", 400, "42501")
         if is_member(u["id"]): raise Err("Premium is still running on this account. Cancel it first (Manage or cancel Premium). When the paid time has ended you can delete the account, or write to us and we do it for you.", 400, "42501")
+        for r in DB["reports"]:
+            if r.get("user") == u["id"]: r["user"] = None; r["contact"] = None      # the report stays, without the account and the address
         for k in [k for k, a in DB["artists"].items() if a["owner"] == u["id"]]: del DB["artists"][k]
         del DB["users"][u["email"]]; return "deleted"
     if fn == "my_artists": return [{"id": a["id"], "name": a["name"], "tagline": a.get("tagline"), "bio": a.get("bio"), "color": a.get("color"), "image": a.get("image_path"), "songs": sum(1 for s in DB["songs"].values() if s.get("artist_id") == a["id"] and s["status"] == "published")} for a in DB["artists"].values() if a["owner"] == u["id"]]

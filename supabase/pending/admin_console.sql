@@ -1,13 +1,16 @@
 -- ============================================================
 -- WAITING: not applied to the live project yet (written 23 Dec 2026).
--- This is the database part of the owner's admin console (the page /admin/ of the website, docs/ADMIN.md).
--- supabase/schema.sql already contains it; the live project "velora" does not, so until it is applied the
+-- This is the database part of the owner's admin console (the page /admin/ of the website, docs/ADMIN.md), and one
+-- line for privacy: an account that is deleted no longer leaves the email address its person typed into a report.
+-- supabase/schema.sql already contains all of it; the live project "velora" does not, so until it is applied the
 -- console opens, lets the owner sign in, and then says that its server part is missing.
 -- How: apply this whole file to the project as the migration "admin_console" (Claude: the Supabase tool's
 -- "apply migration", which asks Robert to confirm; by hand: Supabase dashboard, SQL Editor, paste, Run).
--- It only adds things: one private table, two private helpers, ten functions for the owner, and a log line in
--- close_report and set_bundled_hidden. It deletes nothing. Checked on a local Postgres: the old schema plus this
--- file gives exactly supabase/schema.sql. When it is applied and checked, delete this file and say so in HANDOFF.md.
+-- What it does: adds one private table, two private helpers and ten functions for the owner; adds a log line to
+-- close_report and set_bundled_hidden; adds one line to delete_my_account. It deletes no table, no column and no
+-- row. Checked on a local Postgres: the schema before this change plus this file gives exactly supabase/schema.sql
+-- (the two dumps are equal), and 82 SQL checks pass on both. When it is applied and checked, delete this file and
+-- say so in HANDOFF.md.
 -- ============================================================
 
 create table private.admin_log (
@@ -222,8 +225,9 @@ end $$;
 -- The owner, password typed in the last 30 minutes: delete an account for a person who asked for it. The
 -- account's email must be sent along, so a wrong row cannot be deleted by a slip. Never the owner. Not an
 -- account with songs on record (ownership records cannot be removed), and not while Premium is still being paid.
--- Goes: the sign-in, the profile, Premium, the artist names, unfinished drafts. Stays: licenses that were
--- paid for (without the account) and reports the person sent (without the account), as the privacy page says.
+-- Goes: the sign-in, the profile, Premium, the artist names, unfinished drafts, and the email address typed
+-- into a report. Stays: licenses that were paid for and reports the person sent, both without the account, as
+-- the privacy page says.
 create function public.admin_delete_account(p_user uuid, p_email text) returns text
 language plpgsql security definer set search_path = '' as $$
 declare uid uuid := private.need_owner(true); v_email text;
@@ -237,6 +241,7 @@ begin
     raise exception 'This account has songs on record. Their ownership records cannot be removed, so the account stays. Take its songs off the list (Songs) and set the account back to listener instead.' using errcode = '42501'; end if;
   if exists (select 1 from public.entitlements e where e.user_id = p_user and e.premium_until > now()) then
     raise exception 'Premium is still being paid on this account. Stop it at the payment provider first, then delete the account.' using errcode = '42501'; end if;
+  update private.reports set contact = null where user_id = p_user;
   delete from public.songs s where s.owner_id = p_user and s.status = 'draft';
   delete from public.artists a where a.owner_id = p_user;
   delete from auth.users where id = p_user;
@@ -283,6 +288,28 @@ begin
   return 'shown';
 end $$;
 
+-- An account that is deleted, by its owner (below) or by the catalogue's owner (above), no longer leaves the email
+-- address that the person typed into a report. Nothing else in delete_my_account changed.
+create or replace function public.delete_my_account() returns text
+language plpgsql security definer set search_path = '' as $$
+declare uid uuid := (select auth.uid());
+begin
+  if uid is null then raise exception 'Sign in first.' using errcode = '28000'; end if;
+  if exists (select 1 from public.profiles p where p.id = uid and p.role = 'owner') then
+    raise exception 'The owner account cannot be deleted from the site.' using errcode = '42501'; end if;
+  if exists (select 1 from public.songs s where s.owner_id = uid) then
+    raise exception 'This account has uploaded songs, so it cannot be deleted from the site. Write to us and we close it for you.' using errcode = '42501'; end if;
+  -- Not while Premium is still running: the monthly payment would go on without an account.
+  if exists (select 1 from public.entitlements e where e.user_id = uid and e.premium_until > now()) then
+    raise exception 'Premium is still running on this account. Cancel it first (Manage or cancel Premium). When the paid time has ended you can delete the account, or write to us and we do it for you.' using errcode = '42501'; end if;
+  -- A report this person sent stays (without the account), but not the email address typed into it:
+  -- the account page says the address is gone from the server at once.
+  update private.reports set contact = null where user_id = uid;
+  delete from public.artists a where a.owner_id = uid;
+  delete from auth.users where id = uid;
+  return 'deleted';
+end $$;
+
 -- The admin console: signed-in callers only, and each function itself lets only the owner through.
 revoke all on function public.admin_overview(), public.admin_songs(), public.admin_set_listed(text, boolean, text), public.admin_reopen_report(bigint),
   public.admin_people(text, text, integer, integer), public.admin_news_list(), public.admin_person(uuid), public.admin_set_role(uuid, text),
@@ -293,10 +320,10 @@ grant execute on function public.admin_overview(), public.admin_songs(), public.
 
 -- ---------- After applying: the check ----------
 -- select p.proname, md5(p.prosrc) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
--- where (n.nspname = 'public' and (p.proname like 'admin\_%' or p.proname in ('close_report', 'set_bundled_hidden')))
+-- where (n.nspname = 'public' and (p.proname like 'admin\_%' or p.proname in ('close_report', 'set_bundled_hidden', 'delete_my_account')))
 --    or (n.nspname = 'private' and p.proname in ('admin_note', 'need_owner')) order by 1;
--- must give these 14 lines (the same file loaded on a local Postgres, 23 Dec 2026):
---   admin_delete_account   b29007dffdc3e7dbfd71f862d7465473
+-- must give these 15 lines (the same file loaded on a local Postgres, 23 Dec 2026):
+--   admin_delete_account   c717fcb2cf8056cac4e94e9962f1ce92
 --   admin_history          8556dd771ff85c0ddc637ecadf95f591
 --   admin_news_list        1dff79811caeb3259b022839c29eae45
 --   admin_note             0f9c13416c3949fbdafac4d3d4902728
@@ -308,7 +335,9 @@ grant execute on function public.admin_overview(), public.admin_songs(), public.
 --   admin_set_role         cf69b37e3727a4e153f39517b9ac6a84
 --   admin_songs            0326ebed789c407c3119466bdd4e6e30
 --   close_report           9996ca938d3fcc49d4f53ff933ee0987
+--   delete_my_account      6ace7488b1745218d82814221679f91f
 --   need_owner             185a79c604de0fbcb33a2aa695cf1cf7
 --   set_bundled_hidden     09f01eed3590f092f515ea6bb295ad87
--- Before applying, close_report gives f0458846b7daaa4919132270d61c38e3 and set_bundled_hidden
--- c17bacb8acb70cd2b8a9b66ca7f65092 (the live project on 23 Dec 2026, equal to the schema before this change).
+-- Before applying, the live project gave (23 Dec 2026): close_report f0458846b7daaa4919132270d61c38e3,
+-- set_bundled_hidden c17bacb8acb70cd2b8a9b66ca7f65092 (both equal to the schema before this change), and
+-- delete_my_account b58feed7fcaf3dafbe23ebf09728b11e (the same function as the schema's, without one comment line).

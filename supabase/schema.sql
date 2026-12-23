@@ -427,6 +427,9 @@ begin
   -- Not while Premium is still running: the monthly payment would go on without an account.
   if exists (select 1 from public.entitlements e where e.user_id = uid and e.premium_until > now()) then
     raise exception 'Premium is still running on this account. Cancel it first (Manage or cancel Premium). When the paid time has ended you can delete the account, or write to us and we do it for you.' using errcode = '42501'; end if;
+  -- A report this person sent stays (without the account), but not the email address typed into it:
+  -- the account page says the address is gone from the server at once.
+  update private.reports set contact = null where user_id = uid;
   delete from public.artists a where a.owner_id = uid;
   delete from auth.users where id = uid;
   return 'deleted';
@@ -1154,8 +1157,9 @@ end $$;
 -- The owner, password typed in the last 30 minutes: delete an account for a person who asked for it. The
 -- account's email must be sent along, so a wrong row cannot be deleted by a slip. Never the owner. Not an
 -- account with songs on record (ownership records cannot be removed), and not while Premium is still being paid.
--- Goes: the sign-in, the profile, Premium, the artist names, unfinished drafts. Stays: licenses that were
--- paid for (without the account) and reports the person sent (without the account), as the privacy page says.
+-- Goes: the sign-in, the profile, Premium, the artist names, unfinished drafts, and the email address typed
+-- into a report. Stays: licenses that were paid for and reports the person sent, both without the account, as
+-- the privacy page says.
 create function public.admin_delete_account(p_user uuid, p_email text) returns text
 language plpgsql security definer set search_path = '' as $$
 declare uid uuid := private.need_owner(true); v_email text;
@@ -1169,6 +1173,7 @@ begin
     raise exception 'This account has songs on record. Their ownership records cannot be removed, so the account stays. Take its songs off the list (Songs) and set the account back to listener instead.' using errcode = '42501'; end if;
   if exists (select 1 from public.entitlements e where e.user_id = p_user and e.premium_until > now()) then
     raise exception 'Premium is still being paid on this account. Stop it at the payment provider first, then delete the account.' using errcode = '42501'; end if;
+  update private.reports set contact = null where user_id = p_user;
   delete from public.songs s where s.owner_id = p_user and s.status = 'draft';
   delete from public.artists a where a.owner_id = p_user;
   delete from auth.users where id = p_user;

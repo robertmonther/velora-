@@ -1,6 +1,6 @@
 # Store listing: Canzify (ready to paste)
 
-Last written: 22 December 2026. Nothing has been submitted. Every answer below was taken from the code as it is at
+Last written: 23 December 2026 (corrected after the stores review, see the end). Nothing has been submitted. Every answer below was taken from the code as it is at
 build 13 (`com.canzify.app`, version 1.0.0), which is the **clean edition**: the app carries no song with explicit
 lyrics and no song made for adults (Robert's rule of 22 Dec 2026; those songs stay on the website). Today the app
 carries 10 songs. Store rules change: read each form again on the day.
@@ -33,7 +33,7 @@ LISTEN
 - Every song from start to finish, never a clip.
 - Lyrics that move with the music. Tap a line and the song jumps there.
 - Jump to a song's parts: intro, verse, chorus.
-- Moods and collections: Arena Anthems, Romantic, Hopeful, Defiant, Slowed and more.
+- Collections by mood: Arena Anthems, Romantic, Defiant.
 
 RADIO
 - One station that never stops. Everyone hears the same song at the same moment, like a radio in the car.
@@ -44,7 +44,7 @@ ASK FOR A SONG
 
 YOURS
 - No account needed to listen. Nothing to buy. No ads.
-- Share a song as a card, or pick the lyric lines you want to show.
+- Share a song with a link.
 - Report any song from the player or its page.
 
 ABOUT THE MUSIC
@@ -58,7 +58,7 @@ LUISTEREN
 - Elk nummer van begin tot eind, nooit een fragment.
 - Songteksten die meebewegen met de muziek. Tik op een regel en het nummer springt daarheen.
 - Spring naar verschillende delen van een nummer: intro, couplet, refrein.
-- Sferen en verzamelingen: arena-anthems, romantisch, hoopvol, uitdagend, vertraagde nummers en meer.
+- Verzamelingen per sfeer: arena-anthems, romantisch, uitdagend.
 
 RADIO
 - Eén zender die nooit stopt. Iedereen hoort op hetzelfde moment hetzelfde nummer, net als bij de autoradio.
@@ -69,7 +69,7 @@ EEN NUMMER AANVRAGEN
 
 VAN JOU
 - Geen account nodig om te luisteren. Je hoeft niets te kopen. Geen advertenties.
-- Deel een nummer als een kaartje, of kies de regels uit de songtekst die je wilt laten zien.
+- Deel een nummer via een link.
 - Meld elk nummer vanuit de speler of via de bijbehorende pagina.
 
 OVER DE MUZIEK
@@ -130,22 +130,28 @@ Category: **Music & Audio**. Tags: music player, radio, lyrics.
 **App access:** Most of the app works without an account. To check the account pages, sign in with the reviewer
 account: Menu > Sign in. Its email address and password are on the Notion page "Canzify · keys and secrets" (never in
 this repo). Instructions for the reviewer:
-"Listening needs no account. An account is optional (email address and password); its pages are under Menu, then
-Account. The Upload button only appears for the catalogue's owner; the reviewer account is a listener. Nothing is sold
-in the app."
+"Listening needs no account. An account is optional (email address and password). To sign in: Menu, then Sign in.
+When signed in, the account page is at Menu, then Settings, then Open my account. Deleting the account is on that
+page, under 'Leaving, or a break'. The Upload button only appears for the catalogue's owner; the reviewer account is
+a listener. Nothing is sold in the app."
+
+The reviewer account exists on the server and is confirmed (checked 23 Dec 2026).
 
 **Content rating (IARC questionnaire), honest answers for what the app carries:**
 - Category: "All other app types" (a music player with its own catalogue). If the form offers a closer one for
   music streaming, take that and answer the same.
-- Violence, blood, fear: none.
+- Violence, blood, fear: no pictures and no sounds of violence. A few lyrics mention it in words, not graphic
+  ("Where they burned up a man" in If We Burn, "Where the guns got fed first" in Those Billions). If the form asks
+  about violence that is only mentioned or described in words, answer yes, mild.
 - Sexuality and nudity: none. The app has no song made for adults; covers show no nudity.
 - Language: none. The app has no song with explicit lyrics (checked: no profanity in the lyrics of the ten songs).
 - Drugs, alcohol, tobacco: none. Gambling: none.
 - User interaction: users cannot talk to each other. Users cannot share content with each other in the app (Share
   hands a link to the phone's own share sheet). No location sharing. No purchases.
 - Does the app give unrestricted access to the internet? No: it shows only its own catalogue.
-- Expected result: the lowest ratings (PEGI 3, "Everyone" in the US). If the result is higher, read the questions
-  again before accepting it.
+- Expected result: the lowest rating (PEGI 3, "Everyone" in the US), or one step above it if the form counts
+  violence that is only mentioned in lyrics. If the result is higher than that, read the questions again before
+  accepting it.
 - The rating is for the app. The website is not part of it.
 
 **Target audience and content:** 18 and over only. The app is not designed for children, and the store page shows
@@ -157,14 +163,15 @@ under 13 chosen, the Families rules do not apply.) "Could the store page appeal 
 **Data safety form:**
 - Does the app collect or share user data? **Yes** (only when someone makes an account or sends a report).
 - Is all data encrypted in transit? **Yes** (HTTPS only).
-- Can users ask for their data to be deleted? **Yes**: in the app (Account > Delete my account) and at
-  https://canzify.com/delete-account/.
+- Can users ask for their data to be deleted? **Yes**: in the app (Menu > Settings > Open my account > Delete my
+  account) and at https://canzify.com/delete-account/.
 - Collected, not shared, not processed in the background beyond the service:
-  - **Personal info, Email address:** optional (account). Purpose: account management, app functionality, developer
-    communications (news only with its own yes).
+  - **Personal info, Email address:** optional (an account; or typed into a report by someone who wants an
+    answer). Purpose: account management, app functionality, developer communications (news only with its own yes).
   - **Personal info, Name:** optional (account). Purpose: account management.
   - **App activity, Other user-generated content:** optional (a report about a song: the reason and the words the
-    user writes). Purpose: app functionality (dealing with reports).
+    user writes; a report sent while signed in is kept with the account until the account is deleted). Purpose: app
+    functionality (dealing with reports).
 - Not collected: location, contacts, photos, files, health, financial info, device or other IDs, web history,
   messages, analytics, crash logs.
 - Audio: the microphone is used only while the person taps it, to turn speech into text with the phone's own speech
@@ -179,8 +186,9 @@ any financial features"). **Health:** none (the form must be filled in even so: 
 
 **Foreground service (Android 14+ declaration):** The app uses a foreground service of type **media playback**, so
 a song or the radio keeps playing when the screen is off or another app is open, with play, pause, next and previous
-on the lock screen. The user starts it by pressing Play; it stops when playback stops. The form asks for a
-description (the two sentences above) and a link to a video: the film `look-a36-store-playback-film.mp4`, made by
+on the lock screen. The user starts it by pressing Play. It stays while a song is playing or paused, so the
+lock-screen controls can start the song again, and it ends when the app is closed. The form asks for a
+description (the sentences above) and a link to a video: the film `look-a36-store-playback-film.mp4`, made by
 the emulator check of build 13 on Android 16 (20 seconds: a song plays, the notification shade shows the media
 controls, the song goes on), is among the files of the GitHub pre-release "android-test"; a copy named
 `canzify-playback-film-build13.mp4` is in the Drive folder "Velora". Robert shares that Drive file by link on the day
@@ -196,6 +204,26 @@ made.
 
 **App signing:** Play App Signing (Google keeps the app signing key). The bundle is signed with our upload key; its
 certificate's SHA-256 starts with `1D:CC:65:55`.
+
+## Open before the listing is sent (from the stores review of 23 Dec 2026)
+
+1. **Robert decides: five songs shaped like a well-known song.** `docs/LEGAL.md` (question 3 for the lawyer) names
+   Count to Three, If We Burn, The Skeleton Key and Lose Our Fear as following the shape and some phrases of "The
+   Hanging Tree". Those Billions has the same verse shape. All five are among the ten songs of the app, the text
+   above says "original songs", and the screenshots show The Skeleton Key. Google Play removes apps on a rights
+   complaint. Two ways, both without a new build: get the lawyer's answer for store publishing too and keep them; or
+   take them off for everyone from the owner's admin console (Songs > Take off, see `docs/ADMIN.md`; they come back
+   with Put back), which leaves five songs, and then make the screenshots again (`make_pictures.py`).
+2. **The links on the store page need the live website.** The privacy policy, the delete-account page and
+   support@canzify.com work only after `docs/GO-LIVE.md`, steps 1 to 6.
+3. **Optional, later: a caption on each screenshot.** Suggested: "Every song, whole." / "Tap play. No account." /
+   "Lyrics that move with the music." / "A radio that never stops." / "Ask for a song by voice." / "Share any song
+   with a link."
+
+What the review corrected in this file: the collections the app really shows (a collection appears from two songs
+up), sharing (the Android app shares a title and a link, not a card), the path to the account page and to deleting
+the account, the words about violence in lyrics, the Data safety lines about reports, and when the playback service
+ends.
 
 ## Production access (after the closed test; Play asks these)
 

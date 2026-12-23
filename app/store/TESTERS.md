@@ -14,6 +14,7 @@ and the sheet that collects the answers. The Arabic texts are on the Notion publ
 
 | Day | What Robert does |
 | --- | --- |
+| Before, once | The website, the mailbox and the sign-up emails must work first (`docs/GO-LIVE.md`, steps 1 to 6). Without them no code arrives when a tester makes an account, and the store page's privacy and delete-account links open nothing. Then, on one real Android phone: make an account, type the code from the email, delete the account. The reviewer account already exists and is confirmed (checked 23 Dec 2026). |
 | Before | Collect 15 to 20 Gmail addresses (the ones on the testers' Android phones). Ask each person first. |
 | 0 | Put the addresses on the tester list, roll the release out to the closed track, send the invitation with the link. |
 | 1 to 2 | Play Console shows how many testers have joined. Remind the ones who have not. The 14 days count from the day the 12th has joined. |

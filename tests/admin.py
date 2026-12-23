@@ -217,12 +217,18 @@ async def main():
         await pg.screenshot(path=f"{SHOTS}/08-delete-refused.png")
         await pg.click("dialog button:has-text('Cancel')"); await closed(pg)
         check("an account with published songs is not deleted: the dialog says why and what to do instead", user(OMAR) is not None)
+        token = post("/auth/v1/token?grant_type=password", {"email": LINA, "password": PW})["access_token"]     # Lina, signed in, reports a song and leaves her address
+        urllib.request.urlopen(urllib.request.Request(API + "/rest/v1/rpc/report_song", data=json.dumps({"p_song": "rm-0001", "p_reason": "other", "p_details": "Sent from my account", "p_contact": LINA}).encode(),
+                                                      headers={"Content-Type": "application/json", "Authorization": "Bearer " + token}))
+        hers = lambda: next(x for x in state()["reports"] if x["song_id"] == "rm-0001")
+        with_address = hers()["contact"] == LINA
         await pg.click(lina + " summary") if not await pg.evaluate(f"document.querySelector('{lina}').open") else None
         await pg.click(lina + " button:has-text('Delete the account')"); await pg.fill("dialog input[type=email]", "someone@else.test"); await pg.click("dialog button[type=submit]")
         await until(pg, "/not this account/.test(document.querySelector('dialog .err').textContent)"); still = user(LINA) is not None
         await pg.fill("dialog input[type=email]", LINA.upper()); await pg.click("dialog button[type=submit]"); await closed(pg)
         await until(pg, "document.querySelectorAll('details.person').length === 3")
         check("deleting an account needs its email typed; a wrong one stops it, the right one deletes it", still and user(LINA) is None)
+        check("a report the deleted person had sent stays, but the email address typed into it is gone", with_address and hers()["contact"] is None and hers()["details"] == "Sent from my account", str(hers()))
 
         # ---------- 7. the password again, for people's data ----------
         get("/__age_signin?" + urllib.parse.urlencode({"email": OWNER}))

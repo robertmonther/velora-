@@ -135,7 +135,8 @@ require this; Report on every song and the owner's switch that hides a song alre
 | `hosting/`, `scripts/build_site.py`, `scripts/site_pages.mjs` | Server settings for Hostinger (`.htaccess`), and the scripts that build the folder to host, with a plain page for every song and every rule, the sitemap and the 404 page |
 | `.github/workflows/` | Free builds on GitHub: the Android files with emulator pictures (`app.yml`), the ready-to-host copy on the branch `site` (`site.yml`), the Safari-engine look on a Mac (`safari-look.yml`), and a daily call that keeps the free database awake (`keep-awake.yml`) |
 | `tests/` | The checks (below) and the stand-in servers they use |
-| `docs/` | `GO-LIVE.md` (what is left for the website, in order), `ARCHITECTURE.md`, `UPLOAD-STUDIO.md`, `PAYMENTS.md`, `LEGAL.md` (the lawyer's questions), `SECURITY.md`, `VOICE.md`, `ADDING-SONGS.md`, `upload-flow/` (pictures of the upload) |
+| `admin/` | The owner's admin console: one page of the website (`/admin/`), not inside the phone app. `docs/ADMIN.md` |
+| `docs/` | `GO-LIVE.md` (what is left for the website, in order), `ADMIN.md` (the owner's console), `ARCHITECTURE.md`, `UPLOAD-STUDIO.md`, `PAYMENTS.md`, `LEGAL.md` (the lawyer's questions), `SECURITY.md`, `VOICE.md`, `ADDING-SONGS.md`, `upload-flow/` (pictures of the upload) |
 
 ## Run it
 
@@ -143,13 +144,14 @@ require this; Report on every song and the owner's switch that hides a song alre
 python3 tests/server.py . 4173      # then open http://localhost:4173
 python3 tests/run.py                # the site on phone, tablet and desktop sizes: 71 checks (needs playwright, pillow, Chrome)
 python3 tests/upload.py             # the upload: 50 (also needs ffmpeg)
-python3 tests/accounts.py           # accounts: 19
+python3 tests/accounts.py           # accounts: 20
 python3 tests/payments.py           # payments, with a stand-in payment page: 27
 node --experimental-strip-types tests/payments_server.mjs   # the payment functions' own code: 32
 python3 tests/app_mode.py           # the site inside the phone app, the Android shell, the iPhone project: 21
 python3 tests/app_clean.py          # the phone app is the clean edition, no song for adults inside (needs node): 36
 python3 tests/launch.py             # what a store reviewer and a first visitor meet: 36
-python3 tests/site_build.py         # the built folder for the host, with and without scripts: 25
+python3 tests/site_build.py         # the built folder for the host, with and without scripts: 27
+python3 tests/admin.py              # the owner's admin console (/admin/), on phones and a wide screen: 45
 python3 tests/hosting.py            # the host's settings on a real Apache (needs apache2): 18
 LOOK_ENGINE=chromium python3 tests/safari_look.py   # a dry run of the Safari-engine look (43); the real one runs on GitHub's Macs
 node tests/voice.mjs                # voice: what the sentences mean, English and Arabic: 48

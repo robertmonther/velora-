@@ -2,8 +2,8 @@
 
 This file is the memory of the publish-readiness work. A session that knows nothing reads this first and goes on
 from "The finishing pass of 22 Dec 2026" (the next section): it says what is done and what is next. Do not redo what
-is listed under "Done". Last written: 23 Dec 2026, 05:00 (Amsterdam), in the middle of stages 8 and 9: read
-"Stage 9" below first, one step in it waits for Robert.
+is listed under "Done". Last written: 23 Dec 2026, 05:15 (Amsterdam), in the middle of stages 8 and 9: read
+"Stage 9" and "The stores review" below first. One step waits for Robert (the console's database part).
 
 ## The finishing pass of 22 Dec 2026 (read this first)
 
@@ -38,9 +38,10 @@ https://app.notion.com/p/43eb248bc67f8108841ad0621a973528 (inside the project pa
 8. **Final check and hand-over: the checks are DONE (22 and 23 Dec), the hand-over is being written.** On 22 Dec,
    on commit `b862f7c`: all eight picture sheets looked at (112 pictures, none flagged), 439 of 439 checks, gitleaks
    clean, build 13 equal to the code (no bundled file changed since `abadf95`), the secrets in their three places.
-   On 23 Dec, with the admin console in: 485 of 485 checks in 13 suites. Left: the review with the skills the
-   pitfalls page names (two reviewers, see the log), the screens report and the copy of the project page to Drive,
-   the last Notion touches, the short report and the fresh-eyes message for Robert.
+   On 23 Dec, with the admin console in: 485 of 485 checks in 13 suites. The stores-side review with the skills
+   the pitfalls page names is DONE and taken in (see "The stores review" below). Left: the web and security review
+   (running on 23 Dec, 05:15 Amsterdam; its result must be read and taken in), the screens report and the copy of
+   the project page to Drive, the last Notion touches, the short report and the fresh-eyes message for Robert.
 9. **The owner's admin console (Robert asked on 22 Dec, in the evening): built and checked, but its database part
    WAITS for Robert's yes.** See "Stage 9" below.
 
@@ -414,15 +415,17 @@ that I can be the admin and do everything, and have tools that make it easy. Go 
 - **WAITING, the one open step:** the live Supabase project does not have this server part yet. The Supabase tool
   asks Robert to confirm a change to the database, and no answer came (tried on 22 Dec, 19:50 UTC, and on 23 Dec,
   03:55 UTC). The live database was checked afterwards: unchanged, no `admin_...` function, 10 migrations as before.
-  The change is kept whole in `supabase/pending/admin_console.sql`, with what it does and how to check it.
+  The change is kept whole in `supabase/pending/admin_console.sql`, with what it does and how to check it (15
+  function fingerprints). Since 23 Dec it also carries one privacy line from the stores review: an account that is
+  deleted (by its person, or by the owner) no longer leaves the email address typed into a report.
   **Next session:** ask Robert, apply it as the migration `admin_console`, run the check at the end of that file,
   check that a visitor and a non-owner are refused, run the security advisor, delete the pending file, write it
   here and in `docs/ADMIN.md`. Until then the console lets the owner sign in and then says that its server part is
   missing (in those words).
-- **Checked:** `tests/admin.py` (44 checks: visitor, listener, owner, every section, the password asked again,
+- **Checked:** `tests/admin.py` (45 checks: visitor, listener, owner, every section, the password asked again,
   320 and 390 pixel screens, a wide screen, the keyboard, a server without the database part); two more checks in
   `tests/site_build.py`; `tests/fake_backend.py` answers the admin functions the way the database does. On a local
-  Postgres 16: the new schema loads from nothing, 80 SQL checks pass (who is refused, the password rule, the log
+  Postgres 16: the new schema loads from nothing, 82 SQL checks pass (who is refused, the password rule, the log
   without any email address), and the old schema plus the pending file gives exactly the new schema (dump compared,
   no difference). An accessibility scan (axe-core, 14 views, phone and wide): no finding. The pictures of every
   section were looked at; the phone layout was corrected after the first look.
@@ -433,8 +436,40 @@ that I can be the admin and do everything, and have tools that make it easy. Go 
   steps in `docs/PAYMENTS.md`) and none for a site notice, the footer links or uploads (those live in files of the
   app bundle, so they are a new app version, not a button); `hosting/.htaccess` was not changed (the page keeps
   search engines out by itself).
-- **Still to write for stage 9 (as of this note):** `docs/ADMIN.md`, the lines in `README.md` and
-  `docs/SECURITY.md`, the Notion project page and the publish-day page, a new preview with `/admin/` in it.
+- **Written on 23 Dec:** `docs/ADMIN.md` (how to open it, the five sections, what it does not do on purpose, the
+  one-time database step, how it is protected and checked), the lines in `README.md` and `docs/GO-LIVE.md`.
+- **Still to do for stage 9 (as of this note):** the security lines in `docs/SECURITY.md` (after the web and
+  security review), the Notion project page and the publish-day page, a new preview with `/admin/` in it.
+- **A fact for the owner:** the live server has one owner account (made 11 Nov, confirmed) and one listener (the
+  stores' reviewer account, confirmed). The console opens with that owner account.
+
+## The stores review (23 Dec 2026)
+
+A second pair of eyes read the app and the store kit with four of the skills the pitfalls page names
+(app-launch-kit, android-design-guidelines, apple-hig, onboarding-and-paywall-design). **Result: 18 findings, none
+of them needs a new build for Google Play.** Build 13 stays. (It still never ran on a real phone: Google's
+pre-launch report in the internal test is that proof.) Each finding was checked in the code before anything was
+changed.
+
+- **Corrected in the store kit (no file of the app's bundle was touched):** `app/store/LISTING.md` (the collections
+  the app really shows; sharing is a title and a link on Android, not a card; the real path to the account page and
+  to deleting the account; lyrics that mention violence in words; the Data safety lines about reports; when the
+  playback service ends), `app/store/TESTERS.md` (a "Before, once" row: the website, the mailbox and the sign-up
+  emails must work before testers can make accounts), `app/README.md` (the store bundle is build 13 in Drive, and
+  `store-files` holds build 12 with all 25 songs: never upload it; the iPhone privacy answers; more fields and tests
+  for the iPhone upload day; a list for the next Android build), `app/ios/App/App/PrivacyInfo.xcprivacy` (a report
+  counts as linked to the person; the email address is also used for news, with a yes).
+- **Corrected on the server side, in the waiting database change:** deleting an account now also clears the email
+  address typed into that person's reports (`supabase/schema.sql`: `delete_my_account` and `admin_delete_account`;
+  the stand-in server and one check each in `tests/accounts.py` and `tests/admin.py`).
+- **Open, Robert decides (question 10 in the list below):** five of the app's ten songs follow the shape of a
+  well-known song, "The Hanging Tree": Count to Three, If We Burn, The Skeleton Key, Lose Our Fear (named in
+  `docs/LEGAL.md`, question 3) and Those Billions (same verse shape). The store text says "original songs" and the
+  screenshots show The Skeleton Key. Keep them and get the lawyer's answer for store publishing too, or take them
+  off from the admin console until then (five songs stay; pictures made again). Nothing was hidden: it is his call.
+- **For later builds (written in `app/README.md`):** names of the other platform inside the iPhone app (Apple's
+  rule 2.3.10), small touch targets, the sound switched on at launch on the iPhone, predictive back, App Links, a
+  themed icon, a reason line before the microphone question, a reason to make an account.
 
 ## What was left on 10 Dec (kept for the record; the list above replaces it)
 
@@ -638,6 +673,9 @@ Chrome; no secret goes on the host.
   (empty today, so not shown). (6) Strix on publish day, with a spending cap. (7) Trader or not, for the two stores.
   (8) The five songs set to private on Suno. (9) The two zips Drive did not take (the store pictures, sent in the
   chat; the built site, which is also the branch `site` once the work is on `main`).
+- 23 Dec: two more. (0, first of all) The admin console's database part: Supabase asks him to confirm; he presses
+  approve, or runs the file by hand (`docs/ADMIN.md`). (10) The five songs shaped like "The Hanging Tree": keep
+  them in the app, or take them off until a lawyer has answered ("The stores review" above).
 
 ## What this machine can and cannot do
 
@@ -690,9 +728,15 @@ Chrome; no secret goes on the host.
   two locks, 10 songs in the app. Stage 2: build 13 on GitHub, signed here, checked, in Drive and sent to Robert.
   Stage 3 (commit `4f2cdb0`): pictures, listing, testers kit. Stage 4: the iPhone build passed with the clean pages.
   Releases cannot be made from this kind of session; `store-files` and `main` wait for Robert's word.
-- 22 Dec, 18:00-19:55 and 23 Dec, 03:50-05:00 (UTC): stage 8's checks done on `b862f7c` (439 of 439, pictures,
+- 22 Dec, 18:00-19:55 and 23 Dec, 03:50-04:00 (UTC): stage 8's checks done on `b862f7c` (439 of 439, pictures,
   gitleaks, build 13 equal to the code). Robert asked for an admin console; built as the page `/admin/` of the
   website with its server part in `supabase/schema.sql` (stage 9 above). All 13 suites: 485 of 485. The database
   part is NOT on the live project: Supabase's own question to Robert got no answer twice; the change waits in
   `supabase/pending/admin_console.sql`. The stores-side review (app-launch-kit, android-design-guidelines,
   apple-hig, onboarding-and-paywall-design) was cut off by the usage limit on 22 Dec and taken up again on 23 Dec.
+- 23 Dec, 04:00-04:15 (UTC): the stores review came back (18 findings, no new build needed) and was taken in: the
+  listing, the testers kit, the app's read-me and the iPhone privacy file corrected; account deletion now clears
+  the address typed into a report (schema, stand-in, checks, the waiting database change with 15 fingerprints,
+  checked again on a local Postgres: 82 SQL checks, the two dumps equal). `docs/ADMIN.md` written. Checks after
+  that: accounts 20 of 20, admin 45 of 45, launch 36 of 36, site build 27 of 27. The web and security review is
+  still running.
