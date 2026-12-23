@@ -48,6 +48,9 @@ async def main():
     check("the console's page stays out of search engines and out of the sitemap, and allows no inline script or style",
           'name="robots" content="noindex,nofollow"' in page and "admin" not in open(os.path.join(OUT, "sitemap.xml")).read() and "script-src 'self';" in csp and "style-src 'self';" in csp and "unsafe" not in csp
           and not re.search(r"<script(?![^>]*\bsrc=)|\sstyle=|\son[a-z]+=", page), csp)
+    refs = [m for m in re.findall(r'(?:src|href)="([^"#]+)"', page) if not m.startswith(("http", "data:", "mailto:"))]
+    check("every file the console's page names is found from /admin as well as from /admin/ (a host may serve it without the last slash)",
+          len(refs) >= 9 and all(urllib.parse.urljoin(HOME + "/admin", m) == urllib.parse.urljoin(ADMIN, m) for m in refs), str([m for m in refs if urllib.parse.urljoin(HOME + "/admin", m) != urllib.parse.urljoin(ADMIN, m)]))
     app_list = open(os.path.join(ROOT, "app", "build-www.mjs"), encoding="utf-8").read()
     check("the phone app's bundle does not take the console in", "admin" not in app_list)
     src = "".join(open(os.path.join(ROOT, "admin", f), encoding="utf-8").read() for f in ("admin.js", "index.html"))

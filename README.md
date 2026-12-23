@@ -151,7 +151,7 @@ python3 tests/app_mode.py           # the site inside the phone app, the Android
 python3 tests/app_clean.py          # the phone app is the clean edition, no song for adults inside (needs node): 36
 python3 tests/launch.py             # what a store reviewer and a first visitor meet: 36
 python3 tests/site_build.py         # the built folder for the host, with and without scripts: 27
-python3 tests/admin.py              # the owner's admin console (/admin/), on phones and a wide screen: 45
+python3 tests/admin.py              # the owner's admin console (/admin/), on phones and a wide screen: 46
 python3 tests/hosting.py            # the host's settings on a real Apache (needs apache2): 18
 LOOK_ENGINE=chromium python3 tests/safari_look.py   # a dry run of the Safari-engine look (43); the real one runs on GitHub's Macs
 node tests/voice.mjs                # voice: what the sentences mean, English and Arabic: 48

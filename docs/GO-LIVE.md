@@ -30,7 +30,7 @@ Robert's OK.
 | `python3 tests/site_build.py` (27) | The built folder: no stray file, no secret, every song's page, the share card, no word of the switched-off shop, the pages with and without scripts, a mistyped address |
 | `python3 tests/hosting.py` (18) | `hosting/.htaccess` on a real Apache: https only, no www, safety headers, no folder listings, nothing hidden served (also not `.git`), file types, songs playable from the middle, the 404 page. Needs `apt-get install apache2`; without it, it says so |
 | `python3 tests/launch.py` (36) | The site as visitors get it at launch: free, no shop, accounts, reports, the rules pages |
-| `python3 tests/admin.py` (45) | The owner's console at `/admin/`: who gets in, every section, the password asked again, small and wide screens |
+| `python3 tests/admin.py` (46) | The owner's console at `/admin/`: who gets in, every section, the password asked again, small and wide screens |
 | `python3 tests/run.py` (71) | The player, the layout on phones, tablets and computers |
 | `python3 tests/app_clean.py` (36) | The phone app's edition: no song for adults reaches it, by two locks; the website still shows all of them |
 

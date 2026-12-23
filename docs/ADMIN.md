@@ -9,7 +9,7 @@ build. On a phone it is added to the home screen and opens like an app.
 
 ## Open it
 
-1. Open `/admin/` on the site, on a phone or a computer.
+1. Open `/admin/` on the site, on a phone or a computer. The address also works without the last slash.
 2. Sign in with the owner account: the same email address and password that upload songs on the site.
 3. On a phone: the browser's menu, "Add to Home screen". The console then opens like an app, with the sign-in
    remembered.
@@ -85,7 +85,8 @@ person typed into a report.
 ## How it is checked
 
 - `tests/admin.py`: a visitor, a listener and the owner; every section; the password asked again; phones of 320
-  and 390 pixels, a wide screen, the keyboard; a server that was never given the database part.
+  and 390 pixels, a wide screen, the keyboard; a server that was never given the database part; the page's own
+  files are found from `/admin` as well as from `/admin/`.
 - `tests/site_build.py`: the page is in the website's folder, closed to search engines, and not in the app's bundle.
 - `tests/fake_backend.py` answers the admin functions the way the database does.
 - On a local Postgres: the schema loads from nothing; SQL checks for who is refused, the password rule and the log;
