@@ -2,7 +2,8 @@
 
 This file is the memory of the publish-readiness work. A session that knows nothing reads this first and goes on
 from "The finishing pass of 22 Dec 2026" (the next section): it says what is done and what is next. Do not redo what
-is listed under "Done". Last written: 22 Dec 2026 (Amsterdam), after stages 1 to 7 of the finishing pass.
+is listed under "Done". Last written: 23 Dec 2026, 05:00 (Amsterdam), in the middle of stages 8 and 9: read
+"Stage 9" below first, one step in it waits for Robert.
 
 ## The finishing pass of 22 Dec 2026 (read this first)
 
@@ -34,9 +35,14 @@ https://app.notion.com/p/43eb248bc67f8108841ad0621a973528 (inside the project pa
 7. **One version everywhere: DONE (22 Dec),** but for what only Robert can allow or do: the work on `main`, the
    signed file on GitHub, deleting old material, and two zips too big for the Drive connector. See "Done (22 Dec
    2026): stage 7".
-8. **Final check and hand-over:** all checks, every screen size again with pictures, every link, no "coming soon",
-   a secrets scan, the self-check against the pitfalls page, the publish-day page, a short report, and the fresh-eyes
-   message for Robert.
+8. **Final check and hand-over: the checks are DONE (22 and 23 Dec), the hand-over is being written.** On 22 Dec,
+   on commit `b862f7c`: all eight picture sheets looked at (112 pictures, none flagged), 439 of 439 checks, gitleaks
+   clean, build 13 equal to the code (no bundled file changed since `abadf95`), the secrets in their three places.
+   On 23 Dec, with the admin console in: 485 of 485 checks in 13 suites. Left: the review with the skills the
+   pitfalls page names (two reviewers, see the log), the screens report and the copy of the project page to Drive,
+   the last Notion touches, the short report and the fresh-eyes message for Robert.
+9. **The owner's admin console (Robert asked on 22 Dec, in the evening): built and checked, but its database part
+   WAITS for Robert's yes.** See "Stage 9" below.
 
 **Rules of this session that a later session must know:**
 
@@ -386,6 +392,50 @@ and done on a lighter model. Commit ee36a0f.
 - **The store pictures as one zip** (44 files, 10 MB) went to Robert in the chat: Drive did not take it. The same
   pictures are in `app/store/pictures`.
 
+## Stage 9 (22 and 23 Dec 2026): the owner's admin console
+
+Robert, 22 Dec, evening (his words, in English): "do not forget to build the whole foundation, website and app, so
+that I can be the admin and do everything, and have tools that make it easy. Go on."
+
+- **What it is:** one page of the website, `/admin/` (the folder `admin/`: `index.html`, `admin.js`, `admin.css`,
+  `manifest.json`). It opens only for the owner account; everybody else sees a sign-in form, or "This page is for
+  the owner". Five sections: Today (numbers, what needs the owner, a health check of the server, the song list, a
+  cover and the four pages the stores ask for), Reports (read, take the song off everywhere, close with a note,
+  open again), Songs (all songs, which ones the app carries, take off and put back), People (find, make creator,
+  save a person's data, delete an account, the news list, all accounts as a sheet), Tools (shortcuts, the shop's
+  state, the log of what was changed from here).
+- **It is not in the store app.** `app/build-www.mjs` does not bundle the folder, so build 13 is still the code.
+  Reason: a back room for one person inside a store app is a hidden feature for the reviewers, and every change to
+  it would need a new build. On a phone the page is added to the home screen and opens like an app.
+- **The server part** is in `supabase/schema.sql` (section "The owner's admin console"): ten functions `admin_...`,
+  the helper `private.need_owner`, the log `private.admin_log`, and a log line in `close_report` and
+  `set_bundled_hidden`. Each function checks on the server that the caller is the owner. The ones that show or
+  change other people's accounts also want the password typed in the last 30 minutes.
+- **WAITING, the one open step:** the live Supabase project does not have this server part yet. The Supabase tool
+  asks Robert to confirm a change to the database, and no answer came (tried on 22 Dec, 19:50 UTC, and on 23 Dec,
+  03:55 UTC). The live database was checked afterwards: unchanged, no `admin_...` function, 10 migrations as before.
+  The change is kept whole in `supabase/pending/admin_console.sql`, with what it does and how to check it.
+  **Next session:** ask Robert, apply it as the migration `admin_console`, run the check at the end of that file,
+  check that a visitor and a non-owner are refused, run the security advisor, delete the pending file, write it
+  here and in `docs/ADMIN.md`. Until then the console lets the owner sign in and then says that its server part is
+  missing (in those words).
+- **Checked:** `tests/admin.py` (44 checks: visitor, listener, owner, every section, the password asked again,
+  320 and 390 pixel screens, a wide screen, the keyboard, a server without the database part); two more checks in
+  `tests/site_build.py`; `tests/fake_backend.py` answers the admin functions the way the database does. On a local
+  Postgres 16: the new schema loads from nothing, 80 SQL checks pass (who is refused, the password rule, the log
+  without any email address), and the old schema plus the pending file gives exactly the new schema (dump compared,
+  no difference). An accessibility scan (axe-core, 14 views, phone and wide): no finding. The pictures of every
+  section were looked at; the phone layout was corrected after the first look.
+- **Decided by Claude (Robert can change any of them):** the console is a website page, not part of the app; the
+  30-minute password rule for other people's data; the reason for taking a song off stays in the private log and
+  never goes into a song's public record; an account with songs on record cannot be deleted (its songs are taken
+  off the list and the account set back to listener); the console has no switch for the shop (opening it is the
+  steps in `docs/PAYMENTS.md`) and none for a site notice, the footer links or uploads (those live in files of the
+  app bundle, so they are a new app version, not a button); `hosting/.htaccess` was not changed (the page keeps
+  search engines out by itself).
+- **Still to write for stage 9 (as of this note):** `docs/ADMIN.md`, the lines in `README.md` and
+  `docs/SECURITY.md`, the Notion project page and the publish-day page, a new preview with `/admin/` in it.
+
 ## What was left on 10 Dec (kept for the record; the list above replaces it)
 
 ### Part 1: the website (Robert's first priority): only the writing-up is left (a lighter model is enough)
@@ -640,3 +690,9 @@ Chrome; no secret goes on the host.
   two locks, 10 songs in the app. Stage 2: build 13 on GitHub, signed here, checked, in Drive and sent to Robert.
   Stage 3 (commit `4f2cdb0`): pictures, listing, testers kit. Stage 4: the iPhone build passed with the clean pages.
   Releases cannot be made from this kind of session; `store-files` and `main` wait for Robert's word.
+- 22 Dec, 18:00-19:55 and 23 Dec, 03:50-05:00 (UTC): stage 8's checks done on `b862f7c` (439 of 439, pictures,
+  gitleaks, build 13 equal to the code). Robert asked for an admin console; built as the page `/admin/` of the
+  website with its server part in `supabase/schema.sql` (stage 9 above). All 13 suites: 485 of 485. The database
+  part is NOT on the live project: Supabase's own question to Robert got no answer twice; the change waits in
+  `supabase/pending/admin_console.sql`. The stores-side review (app-launch-kit, android-design-guidelines,
+  apple-hig, onboarding-and-paywall-design) was cut off by the usage limit on 22 Dec and taken up again on 23 Dec.

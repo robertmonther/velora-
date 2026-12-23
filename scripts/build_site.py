@@ -7,8 +7,8 @@
     python3 scripts/build_site.py --out /some/folder --base https://another.address
 
 What it does, in order:
-  1. copies the site's files (the page, its styles and scripts, data, fonts, icons) and, from hosting/, the server
-     settings (.htaccess), plain.js and the icon file (favicon.ico);
+  1. copies the site's files (the page, its styles and scripts, data, fonts, icons, and the owner's console in
+     admin/) and, from hosting/, the server settings (.htaccess), plain.js and the icon file (favicon.ico);
   2. with --media, copies the media folder and tells the page to use it (config.js: mediaFrom "site");
   3. runs scripts/site_pages.mjs (needs Node): the plain pages /song/<id>/, /privacy/, /terms/, /support/,
      /delete-account/, /content/, /imprint/, /legal/, plus sitemap.xml, robots.txt and 404.html; it also takes the
@@ -21,7 +21,7 @@ the web host (Hostinger) takes that branch."""
 import argparse, os, re, shutil, subprocess, sys, zipfile
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FILES = ["index.html", "styles.css", "studio.css", "config.js", "app.js", "backend.js", "voice.js", "studio.js", "studio-audio.js", "encoder-worker.js", "legal.js", "manifest.json"]
-FOLDERS = ["data", "vendor", "assets"]
+FOLDERS = ["data", "vendor", "assets", "admin"]          # admin/: the owner's console (docs/ADMIN.md), a page of the website only
 HOSTING = [".htaccess", "plain.js", "favicon.ico"]
 
 def main():
@@ -46,10 +46,12 @@ def main():
     except FileNotFoundError: sys.exit("Node is needed for the plain pages (scripts/site_pages.mjs) and was not found")
     sys.stdout.write(r.stdout); sys.stderr.write(r.stderr)
     if r.returncode != 0: sys.exit("the plain pages could not be written")
-    # every script and style the home page names must be in the folder
-    html = open(os.path.join(out, "index.html"), encoding="utf-8").read()
-    missing = [m for m in re.findall(r'(?:src|href)="([^"#?:]+)(?:\?[^"]*)?"', html) if not m.startswith(("http", "data:", "mailto:", "/")) and not os.path.exists(os.path.join(out, m))]
-    if missing: sys.exit("the page names files that are not in the build: " + ", ".join(missing))
+    # every script and style the home page and the owner's console name must be in the folder
+    missing = []
+    for page in ("index.html", os.path.join("admin", "index.html")):
+        html = open(os.path.join(out, page), encoding="utf-8").read(); at = os.path.dirname(os.path.join(out, page))
+        missing += [f"{page}: {m}" for m in re.findall(r'(?:src|href)="([^"#?:]+)(?:\?[^"]*)?"', html) if not m.startswith(("http", "data:", "mailto:", "/")) and not os.path.exists(os.path.normpath(os.path.join(at, m)))]
+    if missing: sys.exit("a page names files that are not in the build: " + ", ".join(missing))
     n = sum(len(fs) for _, _, fs in os.walk(out)); size = sum(os.path.getsize(os.path.join(dp, f)) for dp, _, fs in os.walk(out) for f in fs)
     print(f"site built in {out}: {n} files, {size / 1e6:.1f} MB" + (" (with media)" if a.media else " (media from the CDN copy)") + (" (test copy)" if a.preview else ""))
     if a.zip:

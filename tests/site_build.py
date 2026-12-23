@@ -44,6 +44,10 @@ async def main():
     names = sorted(os.listdir(OUT))
     stray = [os.path.join(dp, f) for dp, _, fs in os.walk(OUT) for f in fs if re.search(r"\.(md|sql|py|mjs|ts|sh|yml|yaml|lock|log|env)$", f) or (f.startswith(".") and f != ".htaccess")]
     check("only the site's own files are in the folder: no notes, tests, scripts or database files", not stray and not any(n in names for n in ("tests", "docs", "supabase", "app", "scripts", "HANDOFF.md")), str(stray[:5]))
+    adm = text("admin/index.html")
+    check("the owner's console is in the folder as its own page, closed to search engines, and the phone app's bundle leaves it out",
+          sorted(os.listdir(os.path.join(OUT, "admin"))) == ["admin.css", "admin.js", "index.html", "manifest.json"] and 'name="robots" content="noindex,nofollow"' in adm
+          and "admin" not in text("sitemap.xml") and "admin" not in text("robots.txt") and "admin" not in open(os.path.join(ROOT, "app", "build-www.mjs"), encoding="utf-8").read())
     keys = []
     for dp, _, fs in os.walk(OUT):
         for f in fs:
@@ -120,6 +124,9 @@ async def main():
         check("help and every rules page open inside the app from their plain addresses", all(v == ["/#" + at.rstrip("/"), PAGES[at]] for at, v in seen.items()), str({k: v for k, v in seen.items() if v != ["/#" + k.rstrip("/"), PAGES[k]]}))
         await pg.goto(f"{HOME}/"); await pg.wait_for_selector("#main [data-song]")
         check("the home page shows the songs", len(await pg.query_selector_all("#main [data-song]")) > 5)
+        await pg.goto(f"{HOME}/admin/"); await pg.wait_for_selector("#siEmail")
+        door = await pg.evaluate("({nav: !!document.querySelector('.nav'), words: document.body.innerText, title: document.title})")
+        check("the console's address shows a visitor a sign-in form and nothing of the catalogue's back room", not door["nav"] and "Sign in" in door["words"] and "Reports" not in door["words"] and door["title"].startswith("Admin"), door["words"][:160].replace("\n", " / "))
         check("no script error and no missing file on the way", not problems and not failed, " | ".join((problems + failed)[:4]))
         r = await pg.goto(f"{HOME}/no-such-page/"); gone = await pg.inner_text("body")
         check("a mistyped address gets a small page that leads home", r.status == 404 and "This page is not here" in gone and await pg.evaluate("!!document.querySelector('a[href=\"/\"]')"), gone[:120])

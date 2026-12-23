@@ -23,7 +23,9 @@ DB = {"users": {}, "tokens": {}, "artists": {}, "songs": {}, "records": [], "fil
       # the shop (payments): closed by default, like the real one
       "shop": {"open": False, "currency": "eur", "rent": 900, "buy": 4900, "premium": 1400, "rent_days": 30}, "licenses": [], "premium": {}, "checkouts": {}, "hook_delay": 0.0,
       # reports about songs, and the bundled songs the owner took off every screen
-      "reports": [], "hidden": {}}
+      "reports": [], "hidden": {},
+      # what the owner changed from the admin console
+      "admin_log": []}
 def new_code(): return "%06d" % random.randrange(1000000)
 def send_mail(usr, kind, key):
     usr[key] = new_code(); DB["mail"].append({"to": usr["email"], "kind": kind, "code": usr[key]})
@@ -39,7 +41,7 @@ def session(u):
     t = token_for(u); DB["tokens"][t] = u["id"]
     return {"access_token": t, "token_type": "bearer", "expires_in": 3600, "expires_at": int(time.time()) + 3600, "refresh_token": "rt-" + u["id"], "user": user_json(u)}
 def add_user(email, password, role="listener", name=""):
-    u = {"id": str(uuid.uuid4()), "email": email.lower(), "password": password, "role": role, "name": name}
+    u = {"id": str(uuid.uuid4()), "email": email.lower(), "password": password, "role": role, "name": name, "joined": time.time()}
     DB["users"][u["email"]] = u; return u
 def by_id(uid): return next((u for u in DB["users"].values() if u["id"] == uid), None)
 def song_json(s):
@@ -97,6 +99,98 @@ def page(title, body):
 class Err(Exception):
     def __init__(self, msg, status=400, code="P0001"): self.msg, self.status, self.code = msg, status, code
 
+# ---------- The admin console: what the admin_... functions of supabase/schema.sql do, in memory ----------
+def admin_note(action, target=None, details=None):
+    DB["admin_log"].append({"id": len(DB["admin_log"]) + 1, "at": iso(), "action": action, "target": target, "details": details or {}})
+def full_title(s): return (s.get("title") or "") + (f" ({s['version']})" if s.get("version") else "")
+def admin(fn, args, u):
+    """Only the owner; the functions about other people's accounts also want the password typed in the last 30 minutes
+    (kept per account here; the real server reads it from the sign-in itself)."""
+    if u["role"] != "owner": raise Err("Only the owner can do this.", 400, "42501")
+    if fn in ("admin_people", "admin_news_list", "admin_person", "admin_set_role", "admin_delete_account") and time.time() - u.get("signed_at", 0) > 1800:
+        raise Err("Type your password again to go on.")
+    people = list(DB["users"].values()); now = time.time()
+    paused = lambda x: x.get("paused_until", 0) > now
+    target = lambda: next((x for x in people if x["id"] == str(args.get("p_user") or "")), None)
+    if fn == "admin_overview":
+        st = [s["status"] for s in DB["songs"].values()]
+        return {"now": iso(), "reports": {"open": sum(r["status"] == "open" for r in DB["reports"]), "handled": sum(r["status"] == "handled" for r in DB["reports"])},
+                "songs": {"bundled": len(BUNDLED), "hidden": len(DB["hidden"]), "uploaded": st.count("published"), "unlisted": st.count("unlisted"), "drafts": st.count("draft")},
+                "people": {"all": len(people), "week": sum(x.get("joined", 0) > now - 7 * 86400 for x in people), "month": sum(x.get("joined", 0) > now - 30 * 86400 for x in people),
+                           "creators": sum(x["role"] == "creator" for x in people), "news": sum(bool(x.get("news")) for x in people), "paused": sum(paused(x) for x in people)},
+                "shop": {"open": DB["shop"]["open"], "currency": DB["shop"]["currency"], "rent": DB["shop"]["rent"], "buy": DB["shop"]["buy"], "premium": DB["shop"]["premium"], "rent_days": DB["shop"]["rent_days"]},
+                "money": {"licenses": sum(l["status"] == "active" and l["type"] != "premium" for l in DB["licenses"]), "members": sum(is_member(x["id"]) for x in people)},
+                "last": [{k: r[k] for k in ("at", "action", "target", "details")} for r in reversed(DB["admin_log"][-5:])]}
+    if fn == "admin_songs":
+        return {"bundled": [{"id": k, "title": t, "hidden": k in DB["hidden"], "reason": DB["hidden"].get(k, {}).get("reason"), "at": DB["hidden"].get(k, {}).get("at")} for k, t in sorted(BUNDLED.items())],
+                "uploaded": [{"id": s["id"], "status": s["status"], "title": full_title(s), "artist": DB["artists"].get(s.get("artist_id"), {}).get("name"), "art": s.get("cover_path"), "explicit": bool(s.get("explicit")),
+                              "adult": bool(s.get("adult")), "genre": s.get("genre"), "tags": s.get("moods") or [], "published_at": s.get("published_at"), "owner": s["owner"], "by": (by_id(s["owner"]) or {}).get("name") or None}
+                             for s in sorted(DB["songs"].values(), key=lambda x: x.get("published_at") or "", reverse=True) if s["status"] != "draft"]}
+    if fn == "admin_set_listed":
+        s = DB["songs"].get(str(args.get("p_song") or "")); why = re.sub(r"[<>\x00-\x1f]", " ", str(args.get("p_reason") or "")).strip()[:500]
+        if not s or s["status"] == "draft": raise Err("This song was not found.", 400, "22023")
+        artist = DB["artists"].get(s.get("artist_id"), {}).get("name")
+        if args.get("p_listed") and s["status"] == "unlisted":
+            s["status"] = "published"; add_record(s["id"], "relisted", full_title(s), artist, s.get("holder"), {"by": "catalogue owner"}); admin_note("song_listed", s["id"], {"title": full_title(s)})
+        elif not args.get("p_listed") and s["status"] == "published":
+            s["status"] = "unlisted"; add_record(s["id"], "unlisted", full_title(s), artist, s.get("holder"), {"by": "catalogue owner"})
+            admin_note("song_unlisted", s["id"], dict({"title": full_title(s)}, **({"reason": why} if why else {})))
+        return s["status"]
+    if fn == "admin_reopen_report":
+        r = next((x for x in DB["reports"] if x["id"] == int(args.get("p_id") or 0)), None)
+        if not r: raise Err("No such report.", 400, "22023")
+        r["status"] = "open"; admin_note("report_reopened", str(r["id"]), {"song": r["song_id"]}); return "open"
+    if fn == "admin_people":
+        q = str(args.get("p_search") or "").strip().lower(); f = str(args.get("p_filter") or "all").strip().lower()
+        lim = min(max(int(args.get("p_limit") or 50), 1), 200); skip = max(int(args.get("p_offset") or 0), 0)
+        rows = [x for x in people if (not q or q in x["email"].lower() or q in (x["name"] or "").lower())
+                and (f == "all" or (f == "creators" and x["role"] in ("creator", "owner")) or (f == "news" and x.get("news")) or (f == "paused" and paused(x)) or (f == "unconfirmed" and not x.get("confirmed", True)))]
+        rows.sort(key=lambda x: (-x.get("joined", 0), x["id"]))
+        return {"total": len(rows), "rows": [{"id": x["id"], "email": x["email"], "name": x["name"] or None, "role": x["role"], "joined": iso(x.get("joined")), "confirmed": x.get("confirmed", True),
+                "seen": iso(x["signed_at"]) if x.get("signed_at") else None, "news": bool(x.get("news")), "paused": paused(x), "terms": x.get("terms_version"),
+                "songs": sum(s["owner"] == x["id"] and s["status"] != "draft" for s in DB["songs"].values()), "premium": is_member(x["id"]),
+                "licenses": sum(l.get("user") == x["id"] for l in DB["licenses"])} for x in rows[skip:skip + lim]]}
+    if fn == "admin_news_list":
+        out = [{"email": x["email"], "name": x["name"] or None, "since": x.get("news_at")} for x in sorted(people, key=lambda x: x["email"]) if x.get("news") and x.get("confirmed", True) and not paused(x)]
+        admin_note("news_list_taken", None, {"count": len(out)}); return out
+    if fn == "admin_person":
+        x = target()
+        if not x: raise Err("This account was not found.", 400, "22023")
+        admin_note("person_data_taken", x["id"])
+        return {"taken_at": iso(), "account": {"id": x["id"], "email": x["email"], "created_at": iso(x.get("joined")), "email_confirmed_at": iso(x.get("joined")) if x.get("confirmed", True) else None, "last_sign_in_at": iso(x["signed_at"]) if x.get("signed_at") else None},
+                "profile": {"name": x["name"] or None, "role": x["role"], "created_at": iso(x.get("joined")), "agreed_at": x.get("agreed_at"), "terms_version": x.get("terms_version"), "news": bool(x.get("news")), "news_at": x.get("news_at"),
+                            "paused_until": None if not paused(x) else ("infinity" if x["paused_until"] == float("inf") else iso(x["paused_until"]))},
+                "premium": {"premium_until": iso(DB["premium"][x["id"]]["until"])} if x["id"] in DB["premium"] else None,
+                "licenses": [dict(lic_json(l), buyer_email=l.get("email"), amount_cents=l.get("amount")) for l in DB["licenses"] if l.get("user") == x["id"]],
+                "artists": [{"id": a["id"], "name": a["name"], "tagline": a.get("tagline"), "bio": a.get("bio")} for a in DB["artists"].values() if a["owner"] == x["id"]],
+                "songs": [{"id": s["id"], "title": s.get("title"), "status": s["status"], "published_at": s.get("published_at"), "holder": s.get("holder")} for s in DB["songs"].values() if s["owner"] == x["id"]],
+                "reports_sent": [{k: r[k] for k in ("id", "song_id", "reason", "details", "contact", "at", "status")} for r in DB["reports"] if r.get("user") == x["id"]]}
+    if fn == "admin_set_role":
+        role = str(args.get("p_role") or "").strip().lower(); x = target()
+        if role not in ("listener", "creator"): raise Err("Choose listener or creator.", 400, "22023")
+        if not x: raise Err("This account was not found.", 400, "22023")
+        if x["role"] == "owner": raise Err("The owner account stays the owner.", 400, "42501")
+        if x["role"] != role: admin_note("role_changed", x["id"], {"from": x["role"], "to": role}); x["role"] = role
+        return role
+    if fn == "admin_delete_account":
+        x = target()
+        if not x: raise Err("This account was not found.", 400, "22023")
+        if x["role"] == "owner": raise Err("The owner account cannot be deleted.", 400, "42501")
+        if str(args.get("p_email") or "").strip().lower() != x["email"]: raise Err("The email does not match this account.", 400, "22023")
+        if any(s["owner"] == x["id"] and s["status"] != "draft" for s in DB["songs"].values()):
+            raise Err("This account has songs on record. Their ownership records cannot be removed, so the account stays. Take its songs off the list (Songs) and set the account back to listener instead.", 400, "42501")
+        if is_member(x["id"]): raise Err("Premium is still being paid on this account. Stop it at the payment provider first, then delete the account.", 400, "42501")
+        for k in [k for k, s in DB["songs"].items() if s["owner"] == x["id"]]: del DB["songs"][k]
+        for k in [k for k, a in DB["artists"].items() if a["owner"] == x["id"]]: del DB["artists"][k]
+        for r in DB["reports"]:
+            if r.get("user") == x["id"]: r["user"] = None           # a report stays, without the account
+        for l in DB["licenses"]:
+            if l.get("user") == x["id"]: l["user"] = None           # a paid license stays, without the account
+        DB["premium"].pop(x["id"], None); DB["tokens"] = {t: i for t, i in DB["tokens"].items() if i != x["id"]}
+        del DB["users"][x["email"]]; admin_note("account_deleted", x["id"]); return "deleted"
+    if fn == "admin_history": return [dict(r) for r in reversed(DB["admin_log"][-min(max(int(args.get("p_limit") or 100), 1), 500):])]
+    raise Err("Could not find the function public." + fn, 404, "PGRST202")
+
 def rpc(fn, args, u):
     """The server functions. u is the signed-in user or None."""
     can = bool(u) and u["role"] in ("owner", "creator")
@@ -141,11 +235,16 @@ def rpc(fn, args, u):
         if fn == "close_report":
             r = next((x for x in DB["reports"] if x["id"] == int(args.get("p_id") or 0)), None)
             if not r: raise Err("No such report.", 400, "22023")
-            r["status"] = "handled"; r["note"] = str(args.get("p_note") or "")[:1000] or None; return "handled"
+            r["status"] = "handled"; r["note"] = str(args.get("p_note") or "")[:1000] or None; admin_note("report_closed", str(r["id"]), {"song": r["song_id"]}); return "handled"
         sid = str(args.get("p_song") or "")
         if not re.fullmatch(r"rm-[0-9]{4,}", sid): raise Err("Unknown song.", 400, "22023")
-        if args.get("p_hidden"): DB["hidden"][sid] = {"reason": str(args.get("p_reason") or "")[:500] or None, "at": iso(), "title": song_title(sid)}; return "hidden"
-        DB["hidden"].pop(sid, None); return "shown"
+        if sid not in BUNDLED: raise Err("Unknown song.", 400, "22023")
+        if args.get("p_hidden"):
+            why = re.sub(r"[<>\x00-\x1f]", " ", str(args.get("p_reason") or "")).strip()[:500] or None
+            DB["hidden"][sid] = {"reason": why, "at": iso(), "title": BUNDLED[sid]}; admin_note("song_hidden", sid, {"reason": why} if why else {}); return "hidden"
+        if DB["hidden"].pop(sid, None): admin_note("song_shown", sid)
+        return "shown"
+    if fn.startswith("admin_"): return admin(fn, args, u)
     if fn == "my_licenses": return [lic_json(l) for l in reversed(DB["licenses"]) if l.get("user") == u["id"]]
     if fn == "link_my_purchases":
         mine = [l for l in DB["licenses"] if not l.get("user") and l.get("email") == u["email"] and u.get("confirmed", True)]
@@ -336,6 +435,7 @@ class Fake(H):
                     usr = DB["users"].get((b.get("email") or "").lower())
                     if not usr or usr["password"] != b.get("password"): return self._send(400, {"code": 400, "error_code": "invalid_credentials", "msg": "Invalid login credentials"})
                     if not usr.get("confirmed", True): return self._send(400, {"code": 400, "error_code": "email_not_confirmed", "msg": "Email not confirmed"})
+                    usr["signed_at"] = time.time()            # when the password was typed: the admin console asks for it again after 30 minutes
                     return self._send(200, session(usr))
                 if grant == "refresh_token":
                     usr = by_id((b.get("refresh_token") or "")[3:])
@@ -406,7 +506,7 @@ class Fake(H):
             if path == "/__state":       # for the checks only
                 return self._send(200, {"songs": [{k: v for k, v in s.items() if k != "payload"} | {"payload": s.get("payload")} for s in DB["songs"].values()], "artists": list(DB["artists"].values()), "records": DB["records"],
                                         "files": {k: [len(v[0]), v[1]] for k, v in DB["files"].items()}, "users": [{"email": x["email"], "role": x["role"], "name": x["name"], "id": x["id"], "terms_version": x.get("terms_version"), "agreed_at": x.get("agreed_at"), "news": bool(x.get("news")), "paused": x.get("paused_until", 0) > time.time()} for x in DB["users"].values()],
-                                        "reports": [{k: r[k] for k in ("id", "song_id", "reason", "details", "contact", "status")} for r in DB["reports"]], "hidden": sorted(DB["hidden"]),
+                                        "reports": [{k: r[k] for k in ("id", "song_id", "reason", "details", "contact", "status")} for r in DB["reports"]], "hidden": sorted(DB["hidden"]), "admin_log": DB["admin_log"],
                                         "licenses": DB["licenses"], "checkouts": list(DB["checkouts"].values()), "premium": {k: v["until"] > time.time() for k, v in DB["premium"].items()}})
             if path == "/__file":
                 f = DB["files"].get((q.get("name") or [""])[0]); return self._send(200, f[0], f[1]) if f else self._send(404, {"message": "no"})
@@ -417,8 +517,28 @@ class Fake(H):
                 if not usr: return self._send(404, {"message": "no"})
                 usr["confirmed"] = True; se = session(usr)
                 return self._send(200, {"hash": f"#access_token={se['access_token']}&expires_in=3600&refresh_token={se['refresh_token']}&token_type=bearer&type={kind}"})
-            if path == "/__add_user":       # for the checks only: an account that is already confirmed
-                add_user((q.get("email") or [""])[0], (q.get("password") or ["a-good-password"])[0], "listener", (q.get("name") or [""])[0]); return self._send(200, {"ok": True})
+            if path == "/__add_user":       # for the checks only: an account that is already confirmed (news=1: on the news list)
+                usr = add_user((q.get("email") or [""])[0], (q.get("password") or ["a-good-password"])[0], "listener", (q.get("name") or [""])[0])
+                if (q.get("news") or [""])[0] == "1": usr["news"] = True; usr["news_at"] = iso()
+                return self._send(200, {"ok": True})
+            if path == "/__age_signin":     # for the checks only: as if the password had been typed two hours ago
+                usr = DB["users"].get((q.get("email") or [""])[0].lower())
+                if not usr: return self._send(404, {"message": "no"})
+                usr["signed_at"] = time.time() - 7200; return self._send(200, {"ok": True})
+            if path == "/__add_song":       # for the checks only: a published song uploaded by an account (which becomes a creator)
+                usr = DB["users"].get((q.get("email") or [""])[0].lower())
+                if not usr: return self._send(404, {"message": "no"})
+                if usr["role"] == "listener": usr["role"] = "creator"
+                sid = f"vs-{DB['next']:04d}"; DB["next"] += 1; title = (q.get("title") or ["A Test Song"])[0]; aid = "artist-" + sid[3:]
+                DB["artists"][aid] = {"id": aid, "owner": usr["id"], "name": (q.get("artist") or ["Test Artist"])[0], "tagline": None, "bio": None}
+                cover = f"{usr['id']}/{sid}/cover-{'0' * 16}.jpg"
+                DB["files"][cover] = (open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "assets", "icons", "icon-192.png"), "rb").read(), "image/png")
+                bad = (q.get("explicit") or [""])[0] == "1"
+                DB["songs"][sid] = {"id": sid, "owner": usr["id"], "status": "published", "artist_id": aid, "title": title, "version": None, "genre": "Pop", "subgenre": None, "moods": ["Hopeful"], "language": "English",
+                                    "explicit": bad, "adult": bad, "lyrics": None, "lyrics_synced": True, "sections": [], "best_part": 0, "duration": 120.0, "audio_path": f"{usr['id']}/{sid}/audio-{'0' * 16}.mp3",
+                                    "cover_path": cover, "color": None, "created_on": None, "published_at": iso(), "credits": {}, "ai": {}, "holder": usr["name"] or "Test Holder", "release_info": {}}
+                add_record(sid, "published", title, DB["artists"][aid]["name"], DB["songs"][sid]["holder"], {})
+                return self._send(200, {"ok": True, "id": sid})
             if path == "/__add_listener":
                 add_user("listener@example.test", "listener-pass-123", "listener", "A Listener"); return self._send(200, {"ok": True})
             return self._send(404, {"message": "not found: " + path})
