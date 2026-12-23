@@ -196,7 +196,7 @@
   function songRows(s) {
     const state = new Map((s.bundled || []).map(x => [x.id, x])), rows = [];
     (s.uploaded || []).forEach(x => rows.push({ id: x.id, title: x.title || x.id, bundled: false, src: x.art ? B.mediaUrl(x.art) : "", sub: [x.artist, x.genre].filter(Boolean).join(", "),
-      explicit: !!x.explicit, adult: forAdults(x), off: x.status !== "published", by: x.by || "", known: true }));
+      explicit: !!x.explicit, adult: forAdults(x), off: x.status !== "published", theirs: x.off_by === "uploader", by: x.by || "", known: true }));
     BUNDLED.forEach(x => { const st = state.get(x.id); rows.push({ id: x.id, title: x.title || x.id, bundled: true, path: artPath(x), sub: x.genre || "",
       explicit: !!x.explicit, adult: forAdults(x), off: !!(st && st.hidden), reason: (st && st.reason) || "", known: !!st }); });
     return rows;
@@ -207,7 +207,7 @@
     const v = await ask({
       title: 'Take "' + song.title + '" off every screen?',
       text: ["It disappears from the website and the app for everyone, the next time they open Canzify. You can put it back any time (Songs, Put back).",
-             song.bundled ? "" : "The song's record gets a line saying the catalogue owner took it off the list."],
+             song.bundled ? "" : "The song's record gets a line saying the catalogue owner took it off the list. Its uploader cannot put it back."],
       fields: [{ name: "reason", label: "Why (only you see this, in the log)", rows: 2, max: 500 }],
       tick: report ? { name: "close", label: "Also mark this report as dealt with", on: true } : null,
       ok: "Take it off", danger: true,
@@ -458,10 +458,11 @@
         h("div", { class: "ttl" }, songLink(r.id, r.title)),
         h("div", { class: "meta" }, [r.sub, r.id, r.by && "by " + r.by].filter(Boolean).join(DOT)),
         h("div", { class: "badges" },
-          r.off ? badge("Taken off", "off") : r.adult ? badge("Website only", "adult") : badge("In the app", "app"),
+          r.off ? badge(r.theirs ? "Taken off by its uploader" : "Taken off", "off") : r.adult ? badge("Website only", "adult") : badge("In the app", "app"),
           r.explicit && badge("Explicit"), !r.bundled && badge("Uploaded"), !r.known && badge("Not on the server's list", "new")),
-        r.off && r.reason && h("div", { class: "meta" }, "Why: " + r.reason)),
-      h("div", { class: "act" }, !r.known ? null : r.off ? button("Put back", () => putBack(r, again)) : button("Take off", () => takeOff(r, again))));
+        r.off && r.reason && h("div", { class: "meta" }, "Why: " + r.reason),
+        r.theirs && h("div", { class: "meta" }, "Only its uploader puts it back. If it comes back and should not be there, take it off then: that stays.")),
+      h("div", { class: "act" }, !r.known || r.theirs ? null : r.off ? button("Put back", () => putBack(r, again)) : button("Take off", () => takeOff(r, again))));
   }
 
   /* ---------- People ---------- */
@@ -532,7 +533,7 @@
           }),
           p.role !== "owner" && button("Delete the account", async () => {
             const v = await ask({ title: "Delete this account for good?",
-              text: [who, "This removes the sign-in, the name, the record of what the person agreed to and the news choice. Drafts and artist names go too. A report the person sent stays, without the account, and paid licenses stay for the tax records.", "It cannot be undone."],
+              text: [who, "This removes the sign-in, the name, the record of what the person agreed to and the news choice. Drafts and artist names go too (a draft's files stay in the storage until they are removed in Supabase, Storage). A report the person sent stays, without the account, and paid licenses stay for the tax records.", "It cannot be undone."],
               fields: [{ name: "email", label: "Type the account's email to confirm", type: "email" }], ok: "Delete the account", danger: true,
               check: x => (x.email.toLowerCase() === String(p.email).toLowerCase() ? "" : "That is not this account's email."),
               work: x => call("admin_delete_account", { p_user: p.id, p_email: x.email }) });

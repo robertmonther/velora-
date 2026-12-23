@@ -1,9 +1,11 @@
 # HANDOFF: publish readiness (Canzify, formerly "Velora")
 
-This file is the memory of the publish-readiness work. A session that knows nothing reads this first and goes on
-from "The finishing pass of 22 Dec 2026" (the next section): it says what is done and what is next. Do not redo what
-is listed under "Done". Last written: 23 Dec 2026, 05:15 (Amsterdam), in the middle of stages 8 and 9: read
-"Stage 9" and "The stores review" below first. One step waits for Robert (the console's database part).
+This file is the memory of the publish-readiness work. A session that knows nothing reads this first and goes on from
+"The finishing pass of 22 Dec 2026" (the next section): it says what is done and what is next. Do not redo what is
+listed under "Done". Last written: 23 Dec 2026, 13:34 (Amsterdam). Stages 1 to 9 are done but for the last hand-over
+steps (stage 8 says which) and what only Robert can allow: read "Stage 9", "The stores review" and "The web and
+security review" below first. One step waits for Robert before the admin console works (its database part), and ten
+questions wait for his word ("To tell Robert").
 
 ## The finishing pass of 22 Dec 2026 (read this first)
 
@@ -35,13 +37,14 @@ https://app.notion.com/p/43eb248bc67f8108841ad0621a973528 (inside the project pa
 7. **One version everywhere: DONE (22 Dec),** but for what only Robert can allow or do: the work on `main`, the
    signed file on GitHub, deleting old material, and two zips too big for the Drive connector. See "Done (22 Dec
    2026): stage 7".
-8. **Final check and hand-over: the checks are DONE (22 and 23 Dec), the hand-over is being written.** On 22 Dec,
-   on commit `b862f7c`: all eight picture sheets looked at (112 pictures, none flagged), 439 of 439 checks, gitleaks
-   clean, build 13 equal to the code (no bundled file changed since `abadf95`), the secrets in their three places.
-   On 23 Dec, with the admin console in: 485 of 485 checks in 13 suites. The stores-side review with the skills
-   the pitfalls page names is DONE and taken in (see "The stores review" below). Left: the web and security review
-   (running on 23 Dec, 05:15 Amsterdam; its result must be read and taken in), the screens report and the copy of
-   the project page to Drive, the last Notion touches, the short report and the fresh-eyes message for Robert.
+8. **Final check and hand-over: the checks are DONE (22 and 23 Dec), the hand-over is being finished.** On 22 Dec, on commit `b862f7c`: all eight picture sheets
+   looked at (112 pictures, none flagged), 439 of 439 checks, gitleaks clean, build 13 equal to the code (no
+   bundled file changed since `abadf95`), the secrets in their three places. On 23 Dec, with the admin console and
+   the security fixes in: 490 of 490 checks in 13 suites, and 110 SQL checks on a local Postgres. Both reviews
+   with the skills the pitfalls page names are DONE and taken in ("The stores review" and "The web and security
+   review" below). The screens report and the publish-day page's twin are in Drive ("Where things are"). LEFT at
+   this note: the last touch on the Notion project page, its copy to Drive, a new preview from the last commit, the
+   short report with the open questions and the fresh-eyes message for Robert.
 9. **The owner's admin console (Robert asked on 22 Dec, in the evening): built and checked, but its database part
    WAITS for Robert's yes.** See "Stage 9" below.
 
@@ -146,8 +149,8 @@ https://app.notion.com/p/43eb248bc67f8108841ad0621a973528 (inside the project pa
 | Pictures from the Safari-engine check | GitHub pre-release `site-look` (summary.txt and three sheets), made by `.github/workflows/safari-look.yml` |
 | Publish-day steps for Robert | Notion page "Canzify · [Arabic: publish-day steps]" inside the project page (Arabic; written again on 22 Dec: before the day, part 1 the website, part 2 Google Play, part 3 the iPhone): https://app.notion.com/p/430b248bc67f8142825bf970cd863b4e ; its twin is a Google Doc of the same title in the Drive folder "Velora" |
 | Signed store bundle, build 13 | Drive folder "Velora": `canzify-1.0.0-build13.aab` (id 1gVtdqXzxrmdaPjswlUajCQq5d6Lx0C35); sent to Robert in the chat of 22 Dec. 4,216,175 bytes, sha256 `cb03d055e207365dad2eedb22d816722a4238039c456c5e72f90161d621b3a0f`, made from commit `abadf95`; no file that goes into the app changed after that commit (checked on 22 Dec with `git diff --stat abadf95..HEAD`) |
-| Drive folder "Velora", what is current | the signed bundle; `canzify-playback-film-build13.mp4` (id 1Mrgiv2_8sseZ_I6oZtvhTOC8AIfUUt9Y); the twin of the publish-day page (Google Doc, id 1-E8g6gjvt98iTnH0EW9rdvT1mQnfWUGKbzHunly_D44); the testers' answer sheet (id 1dZkHiTK19Qtjk8DzYRWqih5qBTIceh51Si7wWxpRGEk); the secrets folder |
-| Drive folder "Velora", what is old (waits for Robert: keep or delete) | the twin of 10 Dec, renamed "old, do not use" (id 1-IpuLNcFeYllpE5Bzo0fa7FcjeN-vHhAdMtV-45Yr70); the start-here document of 15 Nov, renamed "old" (id 1qcygz_0_b7xIS4qxhj2NhqNJP8Xj7tRVz8QfxmfvPFw); folder `velora-full-2026-11-15`; `velora-screens-2026-11-15.jpg`; `velora-code-2026-11-15.zip` |
+| Drive folder "Velora", what is current | the signed bundle; `canzify-playback-film-build13.mp4` (id 1Mrgiv2_8sseZ_I6oZtvhTOC8AIfUUt9Y); the twin of the publish-day page (Google Doc of the same title, made again on 23 Dec, id 1D68BTgfGD7Umal-TBbdvzBIyLhlfzY5Olw6SBufbON4); the report with the pictures of every screen size (PDF, id 1qKitWB2NR4jW75kPbon6xGkdKnJi2nPb); the testers' answer sheet (id 1dZkHiTK19Qtjk8DzYRWqih5qBTIceh51Si7wWxpRGEk); the secrets folder |
+| Drive folder "Velora", what is old (waits for Robert: keep or delete) | the twins of 10 Dec and 22 Dec, both renamed "old, do not use" (ids 1-IpuLNcFeYllpE5Bzo0fa7FcjeN-vHhAdMtV-45Yr70 and 1-E8g6gjvt98iTnH0EW9rdvT1mQnfWUGKbzHunly_D44); the start-here document of 15 Nov, renamed "old" (id 1qcygz_0_b7xIS4qxhj2NhqNJP8Xj7tRVz8QfxmfvPFw); folder `velora-full-2026-11-15`; `velora-screens-2026-11-15.jpg`; `velora-code-2026-11-15.zip` |
 
 ## Done (3 Dec 2026)
 
@@ -365,7 +368,7 @@ and done on a lighter model. Commit ee36a0f.
   the production request); part 3 the iPhone; a short list of what Robert does by hand. 79 copy blocks. The English
   and Dutch texts on it were compared with `app/store/LISTING.md` and `app/store/TESTERS.md`: the same.
 - **Drive:** the sheet's twin is a new Google Doc in the folder "Velora" (id
-  `1-E8g6gjvt98iTnH0EW9rdvT1mQnfWUGKbzHunly_D44`). The twin of 10 Dec (id
+  `1-E8g6gjvt98iTnH0EW9rdvT1mQnfWUGKbzHunly_D44`; replaced on 23 Dec, see "Where things are"). The twin of 10 Dec (id
   `1-IpuLNcFeYllpE5Bzo0fa7FcjeN-vHhAdMtV-45Yr70`) could not be changed in place (the connector changes names, not
   text), so it was renamed "old, do not use" with a note that it names build 12; deleting it waits for Robert.
   The playback film for the foreground-service form is there too (`canzify-playback-film-build13.mp4`, id
@@ -409,25 +412,34 @@ that I can be the admin and do everything, and have tools that make it easy. Go 
   Reason: a back room for one person inside a store app is a hidden feature for the reviewers, and every change to
   it would need a new build. On a phone the page is added to the home screen and opens like an app.
 - **The server part** is in `supabase/schema.sql` (section "The owner's admin console"): ten functions `admin_...`,
-  the helper `private.need_owner`, the log `private.admin_log`, and a log line in `close_report` and
-  `set_bundled_hidden`. Each function checks on the server that the caller is the owner. The ones that show or
-  change other people's accounts also want the password typed in the last 30 minutes.
+  the helpers `private.need_owner`, `private.admin_note`, `private.no_address` and `private.off_by_owner`, the log
+  `private.admin_log`,
+  and a log line in `close_report` and `set_bundled_hidden`. Each function checks on the server that the caller is
+  the owner. The ones that show or change other people's accounts also want the password typed in the last 30
+  minutes; a sign-in token that does not say when the password was typed is refused.
+- **Who took a song off puts it back (23 Dec, after the security review).** An uploaded song that the owner took
+  off stays off: `set_song_listed` (the uploader's own switch) refuses it. A song its uploader took off shows as
+  "Taken off by its uploader" in the console and has no "Put back" there.
 - **WAITING, the one open step:** the live Supabase project does not have this server part yet. The Supabase tool
   asks Robert to confirm a change to the database, and no answer came (tried on 22 Dec, 19:50 UTC, and on 23 Dec,
   03:55 UTC). The live database was checked afterwards: unchanged, no `admin_...` function, 10 migrations as before.
-  The change is kept whole in `supabase/pending/admin_console.sql`, with what it does and how to check it (15
-  function fingerprints). Since 23 Dec it also carries one privacy line from the stores review: an account that is
-  deleted (by its person, or by the owner) no longer leaves the email address typed into a report.
+  The change is kept whole in `supabase/pending/admin_console.sql`, with what it does and how to check it (18
+  function fingerprints). Since 23 Dec it also carries one privacy line from the stores review (an account that is
+  deleted, by its person or by the owner, no longer leaves the email address typed into a report) and the fixes
+  of the security review (below). The live project was read again on 23 Dec, about 12:20 UTC: still unchanged,
+  its four older functions have the fingerprints written at the end of that file, and the ten tables and three
+  helpers the change relies on are the same there as in the schema before the change (read-only comparison).
   **Next session:** ask Robert, apply it as the migration `admin_console`, run the check at the end of that file,
   check that a visitor and a non-owner are refused, run the security advisor, delete the pending file, write it
   here and in `docs/ADMIN.md`. Until then the console lets the owner sign in and then says that its server part is
   missing (in those words).
-- **Checked:** `tests/admin.py` (45 checks: visitor, listener, owner, every section, the password asked again,
-  320 and 390 pixel screens, a wide screen, the keyboard, a server without the database part); two more checks in
+- **Checked:** `tests/admin.py` (48 checks: visitor, listener, owner, every section, the password asked again,
+  320 and 390 pixel screens, a wide screen, the keyboard, a server without the database part, the page found with
+  or without the last slash, who puts a song back, no address in the log); two more checks in
   `tests/site_build.py`; `tests/fake_backend.py` answers the admin functions the way the database does. On a local
-  Postgres 16: the new schema loads from nothing, 82 SQL checks pass (who is refused, the password rule, the log
-  without any email address), and the old schema plus the pending file gives exactly the new schema (dump compared,
-  no difference). An accessibility scan (axe-core, 14 views, phone and wide): no finding. The pictures of every
+  Postgres 16: the new schema loads from nothing, 110 SQL checks pass (who is refused, the password rule, who puts
+  a song back, the log without any email address), and the old schema plus the pending file gives exactly the new
+  schema (dump compared, no difference; 18 fingerprints equal). An accessibility scan (axe-core, 14 views, phone and wide): no finding. The pictures of every
   section were looked at; the phone layout was corrected after the first look.
 - **Decided by Claude (Robert can change any of them):** the console is a website page, not part of the app; the
   30-minute password rule for other people's data; the reason for taking a song off stays in the private log and
@@ -438,8 +450,10 @@ that I can be the admin and do everything, and have tools that make it easy. Go 
   search engines out by itself).
 - **Written on 23 Dec:** `docs/ADMIN.md` (how to open it, the five sections, what it does not do on purpose, the
   one-time database step, how it is protected and checked), the lines in `README.md` and `docs/GO-LIVE.md`.
-- **Still to do for stage 9 (as of this note):** the security lines in `docs/SECURITY.md` (after the web and
-  security review), the Notion project page and the publish-day page, a new preview with `/admin/` in it.
+- **Also done on 23 Dec:** the page opens with or without the last slash in its address (commit `40abf00`: the
+  preview host serves `/admin` without a redirect, so the console names its own files through `../admin/`); the
+  security lines in `docs/SECURITY.md` ("Third look"); the Notion project page, the publish-day page (steps A2,
+  7.8 and 7.9) and the inspection page; the preview deployed again with `/admin/` in it.
 - **A fact for the owner:** the live server has one owner account (made 11 Nov, confirmed) and one listener (the
   stores' reviewer account, confirmed). The console opens with that owner account.
 
@@ -470,6 +484,37 @@ changed.
 - **For later builds (written in `app/README.md`):** names of the other platform inside the iPhone app (Apple's
   rule 2.3.10), small touch targets, the sound switched on at launch on the iPhone, predictive back, App Links, a
   themed icon, a reason line before the microphone question, a reason to make an account.
+
+## The web and security review (23 Dec 2026)
+
+A second reviewer that had not written the admin console read it with the skills `owasp-security`,
+`website-seo-performance` and `penetration-testing-with-strix` (a plan only: Strix needs Docker and a paid key).
+It loaded the schema into a private Postgres, called every function as a visitor, a listener, a creator and the
+owner, walked the built console in headless Chrome with hostile text, and ran Lighthouse. Nothing touched the live
+project. Each finding was checked in the code before anything was changed. The full account is in
+`docs/SECURITY.md` ("Third look, 23 December 2026").
+
+- **Fixed, before anything reached the live project:** (1) an uploader could put back a song the owner had taken
+  off, with the own switch in "My songs": now who took a song off puts it back, and the owner's take-off stays;
+  (2) a reason typed by the owner, or a song's title, could carry an email address into the log: the log writer now
+  blanks every word that looks like an address, working on the texts and not on the written JSON (a first version
+  did the second; a title with a line break and an address would then have blocked the owner's take-off); (3) the 30-minute password rule judged a token without its list of
+  steps by the start of its session: such a token is now refused; (4) the delete dialog says that a draft's files
+  stay in the storage; (5) the page's files are found with or without the last slash.
+- **Left as it is, on purpose (the table in `docs/SECURITY.md`):** a report shows the email address its sender typed,
+  also when the owner's password is older than 30 minutes (changing that needs `studio.js`, a file of the app's
+  bundle); an owner sign-in left open can still do the daily work (songs, reports), never other people's accounts;
+  the sign-in shares the browser storage of the site's address; a song its uploader took off cannot be held off by
+  the owner; "Download their data" leaves out ownership records, payment references, files and log lines;
+  `report_song` trusts a header the caller can set for its hourly limit.
+- **For the next app build (`app/README.md`):** the home page's first cover shows late on a slow phone connection
+  (Lighthouse, phone: Performance 78, the other three 100); the home description is 167 characters; the reports
+  list should show a sender's address only after the password is typed again.
+- **Not tested by anyone:** the live Supabase project with real tokens, the real host's headers, Strix. The two
+  checks for the day the site is live are in `docs/GO-LIVE.md` (step 7) and on the publish-day page (step 7.9).
+- **Strix, the cost said plainly:** the tool's own examples cap a code-only run at 10 USD and the code plus the
+  live site at 20 to 30 USD. The older notes said "a cap of 10 USD" for everything; the publish-day page and
+  `docs/SECURITY.md` now say both numbers. Nothing was spent.
 
 ## What was left on 10 Dec (kept for the record; the list above replaces it)
 
@@ -670,7 +715,8 @@ Chrome; no secret goes on the host.
   he adds the file to a GitHub Release by hand. (3) Old material named Velora on Drive, and the branches
   `before-claude-player`, `upload-studio` and `ci-perm-test`: keep or delete. (4) The two Gmail addresses in the
   history of two old commits: taking them out means rewriting `main` by force. (5) The footer's channel links
-  (empty today, so not shown). (6) Strix on publish day, with a spending cap. (7) Trader or not, for the two stores.
+  (empty today, so not shown). (6) Strix on publish day, with a spending cap: 10 USD covers the code only, the code
+  and the live site together need 20 to 30 USD. (7) Trader or not, for the two stores.
   (8) The five songs set to private on Suno. (9) The two zips Drive did not take (the store pictures, sent in the
   chat; the built site, which is also the branch `site` once the work is on `main`).
 - 23 Dec: two more. (0, first of all) The admin console's database part: Supabase asks him to confirm; he presses
@@ -740,3 +786,10 @@ Chrome; no secret goes on the host.
   checked again on a local Postgres: 82 SQL checks, the two dumps equal). `docs/ADMIN.md` written. Checks after
   that: accounts 20 of 20, admin 45 of 45, launch 36 of 36, site build 27 of 27. The web and security review is
   still running.
+- 23 Dec, 12:05-12:34 (UTC): Robert wrote "go on". The Notion publish-day and inspection pages were brought up to
+  date; the screens report went to Drive; the console's address without the last slash was fixed (`40abf00`). The
+  web and security review came back and was taken in (see its section): the rule "who took a song off puts it
+  back", the log without addresses, the password rule that fails closed. The waiting database change was built
+  again (18 fingerprints) and checked on a local Postgres (110 SQL checks on the new schema and on the old schema
+  plus the change; dumps equal). All 13 suites: 490 of 490. The publish-day twin in Drive was made again. The
+  database part still waits for Robert's yes.

@@ -318,6 +318,15 @@ begin
 end $$;
 revoke all on function private.add_record(text, uuid, text, text, text, text, jsonb) from public;
 
+-- True when the last "taken off the list" line in a song's record was written by the catalogue's owner
+-- (admin_set_listed). Who took a song off is the one who puts it back, and the owner's take-off stays.
+create function private.off_by_owner(p_song text) returns boolean
+language sql stable security definer set search_path = '' as $$
+  select coalesce((select r.details->>'by' = 'catalogue owner' from public.ownership_records r
+                   where r.song_id = p_song and r.kind = 'unlisted' order by r.id desc limit 1), false);
+$$;
+revoke all on function private.off_by_owner(text) from public;
+
 create function private.hex64(v text) returns text language sql immutable set search_path = '' as $$
   select case when v ~ '^[0-9a-f]{64}$' then v else null end;
 $$;
@@ -634,6 +643,8 @@ language sql stable security invoker set search_path = '' as $$
 $$;
 
 -- Uploader: take a song off the public list, or put it back. The song and its record stay.
+-- A song that the catalogue's owner took off (admin_set_listed) stays off: its uploader cannot put it back,
+-- only the owner can (private.off_by_owner).
 create function public.set_song_listed(p_song text, p_listed boolean) returns text
 language plpgsql security definer set search_path = '' as $$
 declare uid uuid := (select auth.uid()); s public.songs; v_title text; v_artist text;
@@ -644,6 +655,9 @@ begin
   v_title := s.title || case when coalesce(s.version, '') <> '' then ' (' || s.version || ')' else '' end;
   select a.name into v_artist from public.artists a where a.id = s.artist_id;
   if p_listed and s.status = 'unlisted' then
+    if not private.is_owner(uid) and private.off_by_owner(s.id) then
+      raise exception 'The owner of the catalogue took this song off the list, so it stays off. Write to us if you think that is a mistake.' using errcode = '42501';
+    end if;
     update public.songs set status = 'published', updated_at = now() where id = s.id;
     perform private.add_record(s.id, uid, 'relisted', v_title, v_artist, s.holder, '{}'::jsonb);
   elsif not p_listed and s.status = 'published' then
@@ -956,18 +970,41 @@ create table private.admin_log (
 alter table private.admin_log enable row level security;
 revoke all on table private.admin_log from public, anon, authenticated;
 
+-- A copy of a JSON value in which every word that looks like an email address is blanked, in its texts and in
+-- its keys. It works on the texts themselves, never on the written form of the JSON, so no typed character
+-- (a line break, a quote, a backslash) can break the value.
+create function private.no_address(j jsonb) returns jsonb
+language plpgsql immutable set search_path = '' as $$
+begin
+  case jsonb_typeof(j)
+    when 'string' then
+      return to_jsonb(regexp_replace(j #>> '{}', '[^[:space:]<>@"\\]+@[^[:space:]<>@"\\]+', '[address]', 'g'));
+    when 'array' then
+      return coalesce((select jsonb_agg(private.no_address(x.e) order by x.o) from jsonb_array_elements(j) with ordinality x(e, o)), '[]'::jsonb);
+    when 'object' then
+      return coalesce((select jsonb_object_agg(regexp_replace(x.k, '[^[:space:]<>@"\\]+@[^[:space:]<>@"\\]+', '[address]', 'g'), private.no_address(x.v))
+                       from jsonb_each(j) x(k, v)), '{}'::jsonb);
+    else
+      return j;
+  end case;
+end $$;
+revoke all on function private.no_address(jsonb) from public;
+
 -- One line in the log. No email addresses go in here: an account is named by its id only, so a deleted
--- account leaves nothing personal behind.
+-- account leaves nothing personal behind. A reason the owner types, or a song's title, could still carry
+-- one, so every word that looks like an address is blanked here before the line is kept.
 create function private.admin_note(p_action text, p_target text, p_details jsonb default '{}') returns void
 language sql security definer set search_path = '' as $$
   insert into private.admin_log (actor, action, target, details)
-  values ((select auth.uid()), p_action, left(p_target, 120), coalesce(p_details, '{}'::jsonb));
+  values ((select auth.uid()), p_action,
+          left(regexp_replace(p_target, '[^[:space:]<>@"\\]+@[^[:space:]<>@"\\]+', '[address]', 'g'), 120),
+          private.no_address(coalesce(p_details, '{}'::jsonb)));
 $$;
 revoke all on function private.admin_note(text, text, jsonb) from public;
 
 -- Stops unless the caller is the owner, and answers the owner's id. With p_fresh it also stops unless the
 -- password (or a second step) was given in the last 30 minutes. The sign-in token says when ("amr"); a token
--- that comes without that list is judged by the start of its session.
+-- that comes without that list is refused.
 create function private.need_owner(p_fresh boolean default false) returns uuid
 language plpgsql stable security definer set search_path = '' as $$
 declare uid uuid := (select auth.uid()); c jsonb; t numeric;
@@ -978,10 +1015,6 @@ begin
     if jsonb_typeof(c->'amr') = 'array' then
       select max((m->>'timestamp')::numeric) into t from jsonb_array_elements(c->'amr') m
       where m->>'method' in ('password', 'totp') and m->>'timestamp' ~ '^[0-9]{1,12}$';
-    else
-      begin
-        select extract(epoch from s.created_at) into t from auth.sessions s where s.id = (c->>'session_id')::uuid and s.user_id = uid;
-      exception when others then t := null; end;
     end if;
     if t is null or t < extract(epoch from now()) - 1800 then raise exception 'Type your password again to go on.'; end if;
   end if;
@@ -1027,6 +1060,8 @@ begin
                  'reason', h.reason, 'at', h.hidden_at) order by b.id)
                from private.bundled_songs b left join private.hidden_songs h on h.song_id = b.id), '[]'::json),
     'uploaded', coalesce((select json_agg(json_build_object('id', s.id, 'status', s.status,
+                 'off_by', case when s.status <> 'unlisted' then null
+                                when s.owner_id = (select auth.uid()) or private.off_by_owner(s.id) then 'owner' else 'uploader' end,
                  'title', s.title || case when coalesce(s.version, '') <> '' then ' (' || s.version || ')' else '' end,
                  'artist', (select a.name from public.artists a where a.id = s.artist_id), 'art', s.cover_path,
                  'explicit', s.explicit, 'adult', s.adult, 'genre', s.genre, 'tags', s.moods, 'published_at', s.published_at,
@@ -1038,6 +1073,8 @@ end $$;
 -- The owner: take any uploaded song off the public list, or put it back (an uploader's own switch is
 -- set_song_listed). The song, its files and its ownership records stay, and the change joins the song's record
 -- chain. The reason stays in the admin log: a record can be read by everyone once the song is listed again.
+-- Who took a song off puts it back: the uploader cannot undo the owner's take-off, and the owner does not put
+-- back a song that its uploader took off (the uploader may have withdrawn it).
 create function public.admin_set_listed(p_song text, p_listed boolean, p_reason text default null) returns text
 language plpgsql security definer set search_path = '' as $$
 declare uid uuid := private.need_owner(); s public.songs; v_title text; v_artist text;
@@ -1048,6 +1085,9 @@ begin
   v_title := s.title || case when coalesce(s.version, '') <> '' then ' (' || s.version || ')' else '' end;
   select a.name into v_artist from public.artists a where a.id = s.artist_id;
   if coalesce(p_listed, false) and s.status = 'unlisted' then
+    if s.owner_id <> uid and not private.off_by_owner(s.id) then
+      raise exception 'Its uploader took this song off the list. Only the uploader puts it back.' using errcode = '22023';
+    end if;
     update public.songs set status = 'published', updated_at = now() where id = s.id;
     perform private.add_record(s.id, s.owner_id, 'relisted', v_title, v_artist, s.holder, jsonb_build_object('by', 'catalogue owner'));
     perform private.admin_note('song_listed', s.id, jsonb_build_object('title', v_title));

@@ -30,7 +30,7 @@ Robert's OK.
 | `python3 tests/site_build.py` (27) | The built folder: no stray file, no secret, every song's page, the share card, no word of the switched-off shop, the pages with and without scripts, a mistyped address |
 | `python3 tests/hosting.py` (18) | `hosting/.htaccess` on a real Apache: https only, no www, safety headers, no folder listings, nothing hidden served (also not `.git`), file types, songs playable from the middle, the 404 page. Needs `apt-get install apache2`; without it, it says so |
 | `python3 tests/launch.py` (36) | The site as visitors get it at launch: free, no shop, accounts, reports, the rules pages |
-| `python3 tests/admin.py` (46) | The owner's console at `/admin/`: who gets in, every section, the password asked again, small and wide screens |
+| `python3 tests/admin.py` (48) | The owner's console at `/admin/`: who gets in, every section, the password asked again, small and wide screens |
 | `python3 tests/run.py` (71) | The player, the layout on phones, tablets and computers |
 | `python3 tests/app_clean.py` (36) | The phone app's edition: no song for adults reaches it, by two locks; the website still shows all of them |
 
@@ -113,7 +113,10 @@ On a phone and a computer: `https://canzify.com` (a song plays, the radio plays)
 `/support/`, `/delete-account/`, a song's own address, `http://` and `www.` end on `https://canzify.com`. Create an
 account with a second email address, type the code from the email, delete the account again. Then open
 `https://canzify.com/admin/` and sign in with the owner account: the console's first screen must show its numbers
-(`ADMIN.md`; if it says that its server part is missing, the one-time database step there is still open).
+(`ADMIN.md`; if it says that its server part is missing, the one-time database step there is still open). Two
+things to check once on the real site (`SECURITY.md`, the third look): open People 31 minutes after signing in, it
+must ask for the password again; and the answer for `/admin/` must carry `frame-ancestors 'none'` and
+`X-Frame-Options: DENY` (the browser's developer tools, Network, the page's response headers).
 
 ### 8. Search engines
 

@@ -182,3 +182,13 @@ None of these blocks build 13. They wait for a build that is made for another re
   that a canzify.com song link opens in the app.
 - A reason line before the microphone question.
 - A reason to make an account: at launch an account gives a listener only the news by email.
+
+Found by the web and security review of 23 Dec 2026 (`docs/SECURITY.md`, the third look). These are in files the
+website and the app share (`index.html`, `app.js`, `studio.js`), so they also wait for the next build:
+
+- Home page speed on a slow phone connection: the first cover shows after about 5 seconds, because it is set by
+  script. Preload the first cover, or draw the first row as pictures with a high fetch priority; add `defer` to the
+  scripts in the head; load `voice.js` on first use.
+- The home page's description is 167 characters; 160 is the usual cut.
+- In the reports list, show the email address a person typed in only after the owner's password is typed again
+  (`my_reports` in the database, the console, and the list in `studio.js`).

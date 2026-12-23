@@ -30,6 +30,13 @@ def post(path, body):
     r = urllib.request.Request(API + path, data=json.dumps(body).encode(), headers={"Content-Type": "application/json"})
     return json.loads(urllib.request.urlopen(r).read())
 def state(): return get("/__state")
+def rpc_as(email, password, fn, body):
+    """Calls a server function as a signed-in person, without the console; answers the HTTP status and what came back."""
+    tok = post("/auth/v1/token?grant_type=password", {"email": email, "password": password})["access_token"]
+    r = urllib.request.Request(API + "/rest/v1/rpc/" + fn, data=json.dumps(body).encode(), headers={"Content-Type": "application/json", "Authorization": "Bearer " + tok})
+    try:
+        with urllib.request.urlopen(r) as a: return a.status, json.loads(a.read() or b"null")
+    except urllib.error.HTTPError as e: return e.code, json.loads(e.read() or b"null")
 def user(email): return next((u for u in state()["users"] if u["email"] == email), None)
 def clean_ids():
     """The bundled songs the phone app shows, worked out here from the catalogue itself (not from the console's code)."""
@@ -155,14 +162,26 @@ async def main():
         await pg.click('#songList li[data-song="rm-0002"] button:has-text("Put back")'); await pg.click("dialog button[type=submit]"); await closed(pg)
         await until(pg, """document.querySelector('#songList li[data-song="rm-0002"] .badge.app')""")
         check("putting it back shows it again", "rm-0002" not in get("/rest/v1/rpc/public_catalogue")["hidden"])
-        await pg.click(f'#songList li[data-song="{up}"] button:has-text("Take off")'); await pg.click("dialog button[type=submit]"); await closed(pg)
+        await pg.click(f'#songList li[data-song="{up}"] button:has-text("Take off")'); await pg.fill("dialog textarea", 'Asked by jo.lawyer@example.test, "urgent"'); await pg.click("dialog button[type=submit]"); await closed(pg)
         await until(pg, f"""document.querySelector('#songList li[data-song="{up}"] .badge.off')""")
         st = state(); song = next(s for s in st["songs"] if s["id"] == up); rec = [x for x in st["records"] if x["song_id"] == up]
         check("an uploaded song taken off the list leaves the public catalogue and gets a line in its record, without the reason", song["status"] == "unlisted" and rec[-1]["kind"] == "unlisted" and rec[-1]["details"] == {"by": "catalogue owner"}
               and not get("/rest/v1/rpc/public_catalogue")["songs"], str(rec[-1]))
+        back = rpc_as(OMAR, PW, "set_song_listed", {"p_song": up, "p_listed": True})
+        check("its uploader cannot put back a song the owner took off: it stays off", back[0] >= 400 and "took this song off" in str(back[1].get("message")) and next(s for s in state()["songs"] if s["id"] == up)["status"] == "unlisted"
+              and not get("/rest/v1/rpc/public_catalogue")["songs"], str(back))
         await pg.click(f'#songList li[data-song="{up}"] button:has-text("Put back")'); await pg.click("dialog button[type=submit]"); await closed(pg)
         await until(pg, f"""document.querySelector('#songList li[data-song="{up}"] .badge.app')""")
         check("and comes back the same way", next(s for s in state()["songs"] if s["id"] == up)["status"] == "published" and state()["records"][-1]["kind"] == "relisted")
+        own_off = rpc_as(OMAR, PW, "set_song_listed", {"p_song": up, "p_listed": False})
+        await tab(pg, "today", "Today"); await tab(pg, "songs", "Songs"); await pg.wait_for_selector(f'#songList li[data-song="{up}"]')
+        theirs = await pg.inner_text(f'#songList li[data-song="{up}"]')
+        forced = rpc_as(OWNER, OWNER_PW, "admin_set_listed", {"p_song": up, "p_listed": True})
+        own_on = rpc_as(OMAR, PW, "set_song_listed", {"p_song": up, "p_listed": True})
+        check("a song its uploader took off says so, has no Put back for the owner, and only the uploader brings it back",
+              own_off == (200, "unlisted") and "Taken off by its uploader" in theirs and not await count(pg, f'#songList li[data-song="{up}"] button')
+              and forced[0] >= 400 and "Only the uploader puts it back" in str(forced[1].get("message")) and own_on == (200, "published"), str([own_off, theirs, forced, own_on]))
+        await tab(pg, "today", "Today"); await tab(pg, "songs", "Songs"); await pg.wait_for_selector(f'#songList li[data-song="{up}"] .badge.app')
 
         # ---------- 5. Reports ----------
         await tab(pg, "reports", "Reports"); await pg.wait_for_selector(".report")
@@ -260,7 +279,8 @@ async def main():
         log = state()["admin_log"]; acts = [x["action"] for x in log]
         check("every change made from the console is in the log, in words, and the log holds no email address",
               all(a in acts for a in ("song_hidden", "song_shown", "song_unlisted", "song_listed", "report_closed", "report_reopened", "role_changed", "person_data_taken", "news_list_taken", "account_deleted"))
-              and tl["lines"] == len(log) and "Song taken off every screen" in tl["log"] and "Account deleted" in tl["log"] and "@" not in tl["log"] and "@" not in json.dumps(log), str(acts))
+              and tl["lines"] == len(log) and "Song taken off every screen" in tl["log"] and "Account deleted" in tl["log"] and "@" not in tl["log"] and "@" not in json.dumps(log)
+              and next(x["details"].get("reason") for x in log if x["action"] == "song_unlisted") == 'Asked by [address] "urgent"', str(acts) + json.dumps(log)[:600])
         check("the shop shows as closed, with its prices, and is not a switch here", "The shop is closed" in tl["shop"] and "docs/PAYMENTS.md" in tl["shop"] and not await count(pg, "#main input[type=checkbox]"))
         await pg.screenshot(path=f"{SHOTS}/10-tools-phone.png", full_page=True)
 

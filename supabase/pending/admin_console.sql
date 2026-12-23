@@ -1,16 +1,18 @@
 -- ============================================================
--- WAITING: not applied to the live project yet (written 23 Dec 2026).
+-- WAITING: not applied to the live project yet (written 23 Dec 2026, corrected the same day after the security
+-- review, see docs/SECURITY.md).
 -- This is the database part of the owner's admin console (the page /admin/ of the website, docs/ADMIN.md), and one
 -- line for privacy: an account that is deleted no longer leaves the email address its person typed into a report.
 -- supabase/schema.sql already contains all of it; the live project "velora" does not, so until it is applied the
 -- console opens, lets the owner sign in, and then says that its server part is missing.
 -- How: apply this whole file to the project as the migration "admin_console" (Claude: the Supabase tool's
 -- "apply migration", which asks Robert to confirm; by hand: Supabase dashboard, SQL Editor, paste, Run).
--- What it does: adds one private table, two private helpers and ten functions for the owner; adds a log line to
--- close_report and set_bundled_hidden; adds one line to delete_my_account. It deletes no table, no column and no
--- row. Checked on a local Postgres: the schema before this change plus this file gives exactly supabase/schema.sql
--- (the two dumps are equal), and 82 SQL checks pass on both. When it is applied and checked, delete this file and
--- say so in HANDOFF.md.
+-- What it does: adds one private table, four private helpers and ten functions for the owner; adds a log line to
+-- close_report and set_bundled_hidden; adds one line to delete_my_account and one check to set_song_listed (an
+-- uploader cannot put back a song that the owner took off). It deletes no table, no column and no row. Checked on
+-- a local Postgres: the schema before this change plus this file gives exactly supabase/schema.sql (the two dumps
+-- are equal), and 110 SQL checks pass on both. When it is applied and checked, delete this file and say so in
+-- HANDOFF.md.
 -- ============================================================
 
 create table private.admin_log (
@@ -24,18 +26,50 @@ create table private.admin_log (
 alter table private.admin_log enable row level security;
 revoke all on table private.admin_log from public, anon, authenticated;
 
+-- True when the last "taken off the list" line in a song's record was written by the catalogue's owner
+-- (admin_set_listed). Who took a song off is the one who puts it back, and the owner's take-off stays.
+create function private.off_by_owner(p_song text) returns boolean
+language sql stable security definer set search_path = '' as $$
+  select coalesce((select r.details->>'by' = 'catalogue owner' from public.ownership_records r
+                   where r.song_id = p_song and r.kind = 'unlisted' order by r.id desc limit 1), false);
+$$;
+revoke all on function private.off_by_owner(text) from public;
+
+-- A copy of a JSON value in which every word that looks like an email address is blanked, in its texts and in
+-- its keys. It works on the texts themselves, never on the written form of the JSON, so no typed character
+-- (a line break, a quote, a backslash) can break the value.
+create function private.no_address(j jsonb) returns jsonb
+language plpgsql immutable set search_path = '' as $$
+begin
+  case jsonb_typeof(j)
+    when 'string' then
+      return to_jsonb(regexp_replace(j #>> '{}', '[^[:space:]<>@"\\]+@[^[:space:]<>@"\\]+', '[address]', 'g'));
+    when 'array' then
+      return coalesce((select jsonb_agg(private.no_address(x.e) order by x.o) from jsonb_array_elements(j) with ordinality x(e, o)), '[]'::jsonb);
+    when 'object' then
+      return coalesce((select jsonb_object_agg(regexp_replace(x.k, '[^[:space:]<>@"\\]+@[^[:space:]<>@"\\]+', '[address]', 'g'), private.no_address(x.v))
+                       from jsonb_each(j) x(k, v)), '{}'::jsonb);
+    else
+      return j;
+  end case;
+end $$;
+revoke all on function private.no_address(jsonb) from public;
+
 -- One line in the log. No email addresses go in here: an account is named by its id only, so a deleted
--- account leaves nothing personal behind.
+-- account leaves nothing personal behind. A reason the owner types, or a song's title, could still carry
+-- one, so every word that looks like an address is blanked here before the line is kept.
 create function private.admin_note(p_action text, p_target text, p_details jsonb default '{}') returns void
 language sql security definer set search_path = '' as $$
   insert into private.admin_log (actor, action, target, details)
-  values ((select auth.uid()), p_action, left(p_target, 120), coalesce(p_details, '{}'::jsonb));
+  values ((select auth.uid()), p_action,
+          left(regexp_replace(p_target, '[^[:space:]<>@"\\]+@[^[:space:]<>@"\\]+', '[address]', 'g'), 120),
+          private.no_address(coalesce(p_details, '{}'::jsonb)));
 $$;
 revoke all on function private.admin_note(text, text, jsonb) from public;
 
 -- Stops unless the caller is the owner, and answers the owner's id. With p_fresh it also stops unless the
 -- password (or a second step) was given in the last 30 minutes. The sign-in token says when ("amr"); a token
--- that comes without that list is judged by the start of its session.
+-- that comes without that list is refused.
 create function private.need_owner(p_fresh boolean default false) returns uuid
 language plpgsql stable security definer set search_path = '' as $$
 declare uid uuid := (select auth.uid()); c jsonb; t numeric;
@@ -46,10 +80,6 @@ begin
     if jsonb_typeof(c->'amr') = 'array' then
       select max((m->>'timestamp')::numeric) into t from jsonb_array_elements(c->'amr') m
       where m->>'method' in ('password', 'totp') and m->>'timestamp' ~ '^[0-9]{1,12}$';
-    else
-      begin
-        select extract(epoch from s.created_at) into t from auth.sessions s where s.id = (c->>'session_id')::uuid and s.user_id = uid;
-      exception when others then t := null; end;
     end if;
     if t is null or t < extract(epoch from now()) - 1800 then raise exception 'Type your password again to go on.'; end if;
   end if;
@@ -95,6 +125,8 @@ begin
                  'reason', h.reason, 'at', h.hidden_at) order by b.id)
                from private.bundled_songs b left join private.hidden_songs h on h.song_id = b.id), '[]'::json),
     'uploaded', coalesce((select json_agg(json_build_object('id', s.id, 'status', s.status,
+                 'off_by', case when s.status <> 'unlisted' then null
+                                when s.owner_id = (select auth.uid()) or private.off_by_owner(s.id) then 'owner' else 'uploader' end,
                  'title', s.title || case when coalesce(s.version, '') <> '' then ' (' || s.version || ')' else '' end,
                  'artist', (select a.name from public.artists a where a.id = s.artist_id), 'art', s.cover_path,
                  'explicit', s.explicit, 'adult', s.adult, 'genre', s.genre, 'tags', s.moods, 'published_at', s.published_at,
@@ -106,6 +138,8 @@ end $$;
 -- The owner: take any uploaded song off the public list, or put it back (an uploader's own switch is
 -- set_song_listed). The song, its files and its ownership records stay, and the change joins the song's record
 -- chain. The reason stays in the admin log: a record can be read by everyone once the song is listed again.
+-- Who took a song off puts it back: the uploader cannot undo the owner's take-off, and the owner does not put
+-- back a song that its uploader took off (the uploader may have withdrawn it).
 create function public.admin_set_listed(p_song text, p_listed boolean, p_reason text default null) returns text
 language plpgsql security definer set search_path = '' as $$
 declare uid uuid := private.need_owner(); s public.songs; v_title text; v_artist text;
@@ -116,6 +150,9 @@ begin
   v_title := s.title || case when coalesce(s.version, '') <> '' then ' (' || s.version || ')' else '' end;
   select a.name into v_artist from public.artists a where a.id = s.artist_id;
   if coalesce(p_listed, false) and s.status = 'unlisted' then
+    if s.owner_id <> uid and not private.off_by_owner(s.id) then
+      raise exception 'Its uploader took this song off the list. Only the uploader puts it back.' using errcode = '22023';
+    end if;
     update public.songs set status = 'published', updated_at = now() where id = s.id;
     perform private.add_record(s.id, s.owner_id, 'relisted', v_title, v_artist, s.holder, jsonb_build_object('by', 'catalogue owner'));
     perform private.admin_note('song_listed', s.id, jsonb_build_object('title', v_title));
@@ -310,6 +347,30 @@ begin
   return 'deleted';
 end $$;
 
+-- The uploader's own switch no longer undoes the owner's take-off (found by the security review of 23 Dec 2026):
+-- one check was added. Nothing else in set_song_listed changed.
+create or replace function public.set_song_listed(p_song text, p_listed boolean) returns text
+language plpgsql security definer set search_path = '' as $$
+declare uid uuid := (select auth.uid()); s public.songs; v_title text; v_artist text;
+begin
+  if uid is null or not private.can_upload(uid) then raise exception 'Only an uploader account can do this.' using errcode = '42501'; end if;
+  select * into s from public.songs where id = p_song and owner_id = uid for update;
+  if not found or s.status = 'draft' then raise exception 'This song was not found.'; end if;
+  v_title := s.title || case when coalesce(s.version, '') <> '' then ' (' || s.version || ')' else '' end;
+  select a.name into v_artist from public.artists a where a.id = s.artist_id;
+  if p_listed and s.status = 'unlisted' then
+    if not private.is_owner(uid) and private.off_by_owner(s.id) then
+      raise exception 'The owner of the catalogue took this song off the list, so it stays off. Write to us if you think that is a mistake.' using errcode = '42501';
+    end if;
+    update public.songs set status = 'published', updated_at = now() where id = s.id;
+    perform private.add_record(s.id, uid, 'relisted', v_title, v_artist, s.holder, '{}'::jsonb);
+  elsif not p_listed and s.status = 'published' then
+    update public.songs set status = 'unlisted', updated_at = now() where id = s.id;
+    perform private.add_record(s.id, uid, 'unlisted', v_title, v_artist, s.holder, '{}'::jsonb);
+  end if;
+  return (select status from public.songs where id = s.id);
+end $$;
+
 -- The admin console: signed-in callers only, and each function itself lets only the owner through.
 revoke all on function public.admin_overview(), public.admin_songs(), public.admin_set_listed(text, boolean, text), public.admin_reopen_report(bigint),
   public.admin_people(text, text, integer, integer), public.admin_news_list(), public.admin_person(uuid), public.admin_set_role(uuid, text),
@@ -320,24 +381,30 @@ grant execute on function public.admin_overview(), public.admin_songs(), public.
 
 -- ---------- After applying: the check ----------
 -- select p.proname, md5(p.prosrc) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
--- where (n.nspname = 'public' and (p.proname like 'admin\_%' or p.proname in ('close_report', 'set_bundled_hidden', 'delete_my_account')))
---    or (n.nspname = 'private' and p.proname in ('admin_note', 'need_owner')) order by 1;
--- must give these 15 lines (the same file loaded on a local Postgres, 23 Dec 2026):
+-- where (n.nspname = 'public' and (p.proname like 'admin\_%' or p.proname in ('close_report', 'set_bundled_hidden', 'delete_my_account', 'set_song_listed')))
+--    or (n.nspname = 'private' and p.proname in ('admin_note', 'need_owner', 'off_by_owner', 'no_address')) order by 1;
+-- must give these 18 lines (the same file loaded on a local Postgres, 23 Dec 2026):
 --   admin_delete_account   c717fcb2cf8056cac4e94e9962f1ce92
 --   admin_history          8556dd771ff85c0ddc637ecadf95f591
 --   admin_news_list        1dff79811caeb3259b022839c29eae45
---   admin_note             0f9c13416c3949fbdafac4d3d4902728
+--   admin_note             17a9c4d465f7304fe8fa69fd3a40c7a6
 --   admin_overview         261aa324b1531d50c4474effd2315538
 --   admin_people           b30afa06a09da3f6abf54007e10c4e27
 --   admin_person           d8d0edba927dd1f940af6b19ea46ab03
 --   admin_reopen_report    6ae300b180ff88c9f55c7a98ed3a32a9
---   admin_set_listed       51213cba214e890418663debd315abd7
+--   admin_set_listed       8d9089bcd192a5e74bbd186eefbce624
 --   admin_set_role         cf69b37e3727a4e153f39517b9ac6a84
---   admin_songs            0326ebed789c407c3119466bdd4e6e30
+--   admin_songs            fdfa57271a07b2eba169b49c4cc95b2b
 --   close_report           9996ca938d3fcc49d4f53ff933ee0987
 --   delete_my_account      6ace7488b1745218d82814221679f91f
---   need_owner             185a79c604de0fbcb33a2aa695cf1cf7
+--   need_owner             373361a1ed21e7c39bd570c0f0a2e626
+--   no_address             13d35117421b61cdc571ebe9d9689479
+--   off_by_owner           faa8a1624e1ceaddd0bd1fa14b557662
 --   set_bundled_hidden     09f01eed3590f092f515ea6bb295ad87
+--   set_song_listed        3ef325269e8759f568cac72b22d289b5
 -- Before applying, the live project gave (23 Dec 2026): close_report f0458846b7daaa4919132270d61c38e3,
--- set_bundled_hidden c17bacb8acb70cd2b8a9b66ca7f65092 (both equal to the schema before this change), and
--- delete_my_account b58feed7fcaf3dafbe23ebf09728b11e (the same function as the schema's, without one comment line).
+-- set_bundled_hidden c17bacb8acb70cd2b8a9b66ca7f65092, set_song_listed 1393de5c1b67e350b8376e5a3ed3a556 (all three
+-- equal to the schema before this change), and delete_my_account b58feed7fcaf3dafbe23ebf09728b11e (the same
+-- function as the schema's, without one comment line). The same day, every table and helper this change relies on
+-- was compared with the schema before this change: the ten tables are equal column by column, private.is_owner
+-- and private.can_upload are equal, private.add_record is the same function without one comment.

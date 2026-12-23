@@ -100,8 +100,19 @@ class Err(Exception):
     def __init__(self, msg, status=400, code="P0001"): self.msg, self.status, self.code = msg, status, code
 
 # ---------- The admin console: what the admin_... functions of supabase/schema.sql do, in memory ----------
+ADDRESS = re.compile(r'[^\s<>@"\\]+@[^\s<>@"\\]+')
+def no_address(v):
+    """The log never keeps an email address: a word that looks like one is blanked, wherever it sits."""
+    if isinstance(v, str): return ADDRESS.sub("[address]", v)
+    if isinstance(v, dict): return {k: no_address(x) for k, x in v.items()}
+    if isinstance(v, list): return [no_address(x) for x in v]
+    return v
 def admin_note(action, target=None, details=None):
-    DB["admin_log"].append({"id": len(DB["admin_log"]) + 1, "at": iso(), "action": action, "target": target, "details": details or {}})
+    DB["admin_log"].append({"id": len(DB["admin_log"]) + 1, "at": iso(), "action": action, "target": no_address(target), "details": no_address(details or {})})
+def off_by_owner(song_id):
+    """True when the last "taken off the list" record of a song was written by the catalogue's owner."""
+    last = next((r for r in reversed(DB["records"]) if r["song_id"] == song_id and r["kind"] == "unlisted"), None)
+    return bool(last and (last.get("details") or {}).get("by") == "catalogue owner")
 def full_title(s): return (s.get("title") or "") + (f" ({s['version']})" if s.get("version") else "")
 def admin(fn, args, u):
     """Only the owner; the functions about other people's accounts also want the password typed in the last 30 minutes
@@ -123,7 +134,7 @@ def admin(fn, args, u):
                 "last": [{k: r[k] for k in ("at", "action", "target", "details")} for r in reversed(DB["admin_log"][-5:])]}
     if fn == "admin_songs":
         return {"bundled": [{"id": k, "title": t, "hidden": k in DB["hidden"], "reason": DB["hidden"].get(k, {}).get("reason"), "at": DB["hidden"].get(k, {}).get("at")} for k, t in sorted(BUNDLED.items())],
-                "uploaded": [{"id": s["id"], "status": s["status"], "title": full_title(s), "artist": DB["artists"].get(s.get("artist_id"), {}).get("name"), "art": s.get("cover_path"), "explicit": bool(s.get("explicit")),
+                "uploaded": [{"id": s["id"], "status": s["status"], "off_by": None if s["status"] != "unlisted" else "owner" if s["owner"] == u["id"] or off_by_owner(s["id"]) else "uploader", "title": full_title(s), "artist": DB["artists"].get(s.get("artist_id"), {}).get("name"), "art": s.get("cover_path"), "explicit": bool(s.get("explicit")),
                               "adult": bool(s.get("adult")), "genre": s.get("genre"), "tags": s.get("moods") or [], "published_at": s.get("published_at"), "owner": s["owner"], "by": (by_id(s["owner"]) or {}).get("name") or None}
                              for s in sorted(DB["songs"].values(), key=lambda x: x.get("published_at") or "", reverse=True) if s["status"] != "draft"]}
     if fn == "admin_set_listed":
@@ -131,6 +142,7 @@ def admin(fn, args, u):
         if not s or s["status"] == "draft": raise Err("This song was not found.", 400, "22023")
         artist = DB["artists"].get(s.get("artist_id"), {}).get("name")
         if args.get("p_listed") and s["status"] == "unlisted":
+            if s["owner"] != u["id"] and not off_by_owner(s["id"]): raise Err("Its uploader took this song off the list. Only the uploader puts it back.", 400, "22023")
             s["status"] = "published"; add_record(s["id"], "relisted", full_title(s), artist, s.get("holder"), {"by": "catalogue owner"}); admin_note("song_listed", s["id"], {"title": full_title(s)})
         elif not args.get("p_listed") and s["status"] == "published":
             s["status"] = "unlisted"; add_record(s["id"], "unlisted", full_title(s), artist, s.get("holder"), {"by": "catalogue owner"})
@@ -322,7 +334,10 @@ def rpc(fn, args, u):
         s = DB["songs"].get(args.get("p_song"))
         if not s or s["owner"] != u["id"] or s["status"] == "draft": raise Err("This song was not found.")
         want = bool(args.get("p_listed"))
-        if want and s["status"] == "unlisted": s["status"] = "published"; add_record(s["id"], "relisted", s["title"], DB["artists"][s["artist_id"]]["name"], s["holder"], {})
+        if want and s["status"] == "unlisted":
+            if u["role"] != "owner" and off_by_owner(s["id"]):   # the owner's take-off stays
+                raise Err("The owner of the catalogue took this song off the list, so it stays off. Write to us if you think that is a mistake.", 403, "42501")
+            s["status"] = "published"; add_record(s["id"], "relisted", s["title"], DB["artists"][s["artist_id"]]["name"], s["holder"], {})
         elif not want and s["status"] == "published": s["status"] = "unlisted"; add_record(s["id"], "unlisted", s["title"], DB["artists"][s["artist_id"]]["name"], s["holder"], {})
         return s["status"]
     raise Err("Could not find the function " + fn, 404, "PGRST202")
