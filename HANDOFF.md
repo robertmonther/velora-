@@ -2,9 +2,8 @@
 
 This file is the memory of the publish-readiness work. A session that knows nothing reads this first and goes on from
 "The finishing pass of 22 Dec 2026" (the next section): it says what is done and what is next. Do not redo what is
-listed under "Done". Last written: 23 Dec 2026, 13:34 (Amsterdam). Stages 1 to 9 are done but for the last hand-over
-steps (stage 8 says which) and what only Robert can allow: read "Stage 9", "The stores review" and "The web and
-security review" below first. One step waits for Robert before the admin console works (its database part), and ten
+listed under "Done". Last written: 23 Dec 2026, 18:50 (Amsterdam). Stages 1 to 9 are done but for what only Robert
+can allow: read "Stage 9", "The stores review" and "The web and security review" below first. One step waits for Robert before the admin console works (its database part), and ten
 questions wait for his word ("To tell Robert").
 
 ## The finishing pass of 22 Dec 2026 (read this first)
@@ -37,14 +36,17 @@ https://app.notion.com/p/43eb248bc67f8108841ad0621a973528 (inside the project pa
 7. **One version everywhere: DONE (22 Dec),** but for what only Robert can allow or do: the work on `main`, the
    signed file on GitHub, deleting old material, and two zips too big for the Drive connector. See "Done (22 Dec
    2026): stage 7".
-8. **Final check and hand-over: the checks are DONE (22 and 23 Dec), the hand-over is being finished.** On 22 Dec, on commit `b862f7c`: all eight picture sheets
+8. **Final check and hand-over: DONE (22 and 23 Dec).** On 22 Dec, on commit `b862f7c`: all eight picture sheets
    looked at (112 pictures, none flagged), 439 of 439 checks, gitleaks clean, build 13 equal to the code (no
    bundled file changed since `abadf95`), the secrets in their three places. On 23 Dec, with the admin console and
    the security fixes in: 490 of 490 checks in 13 suites, and 110 SQL checks on a local Postgres. Both reviews
    with the skills the pitfalls page names are DONE and taken in ("The stores review" and "The web and security
-   review" below). The screens report and the publish-day page's twin are in Drive ("Where things are"). LEFT at
-   this note: the last touch on the Notion project page, its copy to Drive, a new preview from the last commit, the
-   short report with the open questions and the fresh-eyes message for Robert.
+   review" below). The hand-over, 23 Dec: the Notion project page, the publish-day page and the inspection page
+   are up to date; the screens report, the publish-day page's twin and a copy of the project page are in Drive
+   ("Where things are"); the preview is deployed from commit `4bc79ac` (what came after it changes this file
+   only) and its `/admin/` answers 200 with the two no-framing headers; the short report with the open questions
+   and the fresh-eyes message went to Robert in the chat. Nothing of the plan is left for Claude; what is left
+   needs Robert ("To tell Robert").
 9. **The owner's admin console (Robert asked on 22 Dec, in the evening): built and checked, but its database part
    WAITS for Robert's yes.** See "Stage 9" below.
 
@@ -149,7 +151,7 @@ https://app.notion.com/p/43eb248bc67f8108841ad0621a973528 (inside the project pa
 | Pictures from the Safari-engine check | GitHub pre-release `site-look` (summary.txt and three sheets), made by `.github/workflows/safari-look.yml` |
 | Publish-day steps for Robert | Notion page "Canzify · [Arabic: publish-day steps]" inside the project page (Arabic; written again on 22 Dec: before the day, part 1 the website, part 2 Google Play, part 3 the iPhone): https://app.notion.com/p/430b248bc67f8142825bf970cd863b4e ; its twin is a Google Doc of the same title in the Drive folder "Velora" |
 | Signed store bundle, build 13 | Drive folder "Velora": `canzify-1.0.0-build13.aab` (id 1gVtdqXzxrmdaPjswlUajCQq5d6Lx0C35); sent to Robert in the chat of 22 Dec. 4,216,175 bytes, sha256 `cb03d055e207365dad2eedb22d816722a4238039c456c5e72f90161d621b3a0f`, made from commit `abadf95`; no file that goes into the app changed after that commit (checked on 22 Dec with `git diff --stat abadf95..HEAD`) |
-| Drive folder "Velora", what is current | the signed bundle; `canzify-playback-film-build13.mp4` (id 1Mrgiv2_8sseZ_I6oZtvhTOC8AIfUUt9Y); the twin of the publish-day page (Google Doc of the same title, made again on 23 Dec, id 1D68BTgfGD7Umal-TBbdvzBIyLhlfzY5Olw6SBufbON4); the report with the pictures of every screen size (PDF, id 1qKitWB2NR4jW75kPbon6xGkdKnJi2nPb); the testers' answer sheet (id 1dZkHiTK19Qtjk8DzYRWqih5qBTIceh51Si7wWxpRGEk); the secrets folder |
+| Drive folder "Velora", what is current | the signed bundle; `canzify-playback-film-build13.mp4` (id 1Mrgiv2_8sseZ_I6oZtvhTOC8AIfUUt9Y); the twin of the publish-day page (Google Doc of the same title, made again on 23 Dec, id 1D68BTgfGD7Umal-TBbdvzBIyLhlfzY5Olw6SBufbON4); the report with the pictures of every screen size (PDF, id 1qKitWB2NR4jW75kPbon6xGkdKnJi2nPb); the testers' answer sheet (id 1dZkHiTK19Qtjk8DzYRWqih5qBTIceh51Si7wWxpRGEk); the copy of the Notion project page (Google Doc of the same title, made on 23 Dec, id 1Buseaka7rKr5xxgMgFYjh45APDTth63oyo6Ub4XEggI; it leaves the song records out on purpose); the secrets folder |
 | Drive folder "Velora", what is old (waits for Robert: keep or delete) | the twins of 10 Dec and 22 Dec, both renamed "old, do not use" (ids 1-IpuLNcFeYllpE5Bzo0fa7FcjeN-vHhAdMtV-45Yr70 and 1-E8g6gjvt98iTnH0EW9rdvT1mQnfWUGKbzHunly_D44); the start-here document of 15 Nov, renamed "old" (id 1qcygz_0_b7xIS4qxhj2NhqNJP8Xj7tRVz8QfxmfvPFw); folder `velora-full-2026-11-15`; `velora-screens-2026-11-15.jpg`; `velora-code-2026-11-15.zip` |
 
 ## Done (3 Dec 2026)
@@ -388,8 +390,10 @@ and done on a lighter model. Commit ee36a0f.
 - **Drive, the folder "Velora":** what is current and what is old is in the table "Where things are". Two old
   documents could not be rewritten in place (the connector changes names, not text), so they were renamed and now
   say in their name and description that they are old. Nothing was deleted.
-- **The copy of the project page for Drive** is made at the very end of stage 8: a Drive document cannot be
-  changed after it is made, so it is made once, from the final page.
+- **The copy of the project page for Drive** was made at the very end of stage 8 (23 Dec, id in "Where things
+  are"). A Drive document cannot be changed after it is made: when the Notion page changes again, make a new copy
+  under the same title and rename the old one "old", as was done for the publish-day page. How:
+  the Notion page is fetched, turned into HTML without the song records, and created in Drive as a Google Doc.
 - **The secrets, their three places, checked on 22 Dec without reading a value:** the Drive secrets folder holds
   the read-me document and `canzify-upload.p12`; the Notion secrets page is a sub-page of the project page; the
   email of 8 Dec is in Robert's main mailbox. No secret is in the code or its history (gitleaks).
@@ -793,3 +797,11 @@ Chrome; no secret goes on the host.
   again (18 fingerprints) and checked on a local Postgres (110 SQL checks on the new schema and on the old schema
   plus the change; dumps equal). All 13 suites: 490 of 490. The publish-day twin in Drive was made again. The
   database part still waits for Robert's yes.
+- 23 Dec, 17:30-17:50 (UTC): reading the diff before the commit showed a weak spot in the new log writer (it
+  blanked addresses in the written JSON, so a song title with a line break and an address would have stopped the
+  owner's take-off). Fixed with `private.no_address`, which works on the texts; five SQL checks added (110 in all,
+  on the new schema and on the old schema plus the change; 18 fingerprints and the dumps equal). Commit `4bc79ac`
+  pushed; the preview deployed from it and `/admin/` fetched (200, `X-Frame-Options: DENY`, `frame-ancestors
+  'none'`). The Notion project page got its last touch and its copy went to Drive; the inspection page and the
+  descriptions of the old Drive documents were brought up to date. Stage 8 closed. The database part still waits
+  for Robert's yes on Supabase's own question.
