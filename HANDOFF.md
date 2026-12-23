@@ -804,4 +804,6 @@ Chrome; no secret goes on the host.
   pushed; the preview deployed from it and `/admin/` fetched (200, `X-Frame-Options: DENY`, `frame-ancestors
   'none'`). The Notion project page got its last touch and its copy went to Drive; the inspection page and the
   descriptions of the old Drive documents were brought up to date. Stage 8 closed. The database part still waits
-  for Robert's yes on Supabase's own question.
+  for Robert's yes on Supabase's own question: a third try (17:45 UTC, with the corrected file) got no answer
+  within the time limit, and a read of the live database right after shows it unchanged (no `admin_` function, no
+  log table). Do not try again until Robert says he is at the screen.
