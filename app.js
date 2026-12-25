@@ -609,19 +609,10 @@ function androidBack(d){
 const APP = NATIVE && typeof window.Capacitor.isPluginAvailable==="function" && window.Capacitor.isPluginAvailable("App");
 const appPlugin = (method, o) => { try{ return Promise.resolve(window.Capacitor.nativePromise("App", method, o||{})).catch(()=>null); }catch(e){ return Promise.resolve(null); } };
 const onApp = (eventName, fn) => { try{ window.Capacitor.nativeCallback("App","addListener",{eventName},fn); }catch(e){} };
-if(APP && PLATFORM==="android"){
-  onApp("backButton", androidBack);
-  // From Android 13 on, the phone can draw the way out itself: the app shrinks under the finger and the home screen
-  // shows behind it. It does that only when the app leaves the gesture alone. So on Home, with nothing open, our own
-  // Back is switched off and the phone does the same thing: app to the background, music on. Everywhere else it is on.
-  // (Older phones would close the app, and the music with it. There it always stays on.)
-  if((+(/Android (\d+)/.exec(navigator.userAgent)||[])[1]||0)>=13){
-    let ours=true; const layers=["#reader","#modal","#drawer"];
-    const look=()=>{ const need=npOpen || layers.some(x=>!$(x).hidden) || (location.hash||"#/")!=="#/"; if(need!==ours){ ours=need; appPlugin("toggleBackButtonHandler",{enabled:need}); } };
-    const eye=new MutationObserver(look); for(const x of [...layers,"#np"]) eye.observe($(x),{attributes:true,attributeFilter:["hidden","class"]});
-    eye.observe($("main"),{childList:true}); look();          // every new page is drawn into <main>
-  }
-}
+// It stays on everywhere, on Home too. Newer phones could draw the way out themselves (the app shrinks under the finger),
+// but only when the app leaves Back alone there; and then Android closes an app that was not opened from its icon (a
+// song link, for one), and the music stops with it. Seen on Android 14, 15 and 16 (app/ci/look.py, "Back on the home page").
+if(APP && PLATFORM==="android") onApp("backButton", androidBack);
 // ---------- A song link opens in the app (Android App Links, app/README.md) ----------
 // Someone taps https://canzify.com/song/<number>/ and has the app: the phone hands the address over, and the song opens here.
 const linkHash = u => { try{ const a=new URL(u), m=/^\/song\/([\w-]{1,60})\/?$/.exec(a.pathname); return m && SITE && a.origin===new URL(SITE).origin ? "#/song/"+m[1] : ""; }catch(e){ return ""; } };
