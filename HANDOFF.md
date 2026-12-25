@@ -2,9 +2,9 @@
 
 This file is the memory of the publish-readiness work. A session that knows nothing reads this first and goes on from
 "The finishing pass of 22 Dec 2026" (the next section): it says what is done and what is next. Do not redo what is
-listed under "Done". Last written: 25 Dec 2026 (Amsterdam). Stages 1 to 9 are done but for what only Robert
-can allow: read "Stage 9", "The stores review" and "The web and security review" below first. The admin console's database part is on the live project since 25 Dec.
-Robert answered them all on 25 Dec ("Robert's word of 25 Dec 2026", second part).
+listed under "Done". Last written: 25 Dec 2026, at noon (Amsterdam). Stages 1 to 9 are done, the open questions are
+answered ("Robert's word of 25 Dec 2026", second part), the admin console's database part is live, and **build 14** is the
+file for the store ("Done (25 Dec 2026): build 14"; read that section first). What is left needs Robert or money.
 
 ## The finishing pass of 22 Dec 2026 (read this first)
 
@@ -148,9 +148,9 @@ https://app.notion.com/p/43eb248bc67f8108841ad0621a973528 (inside the project pa
 | Server | Supabase project "velora" (jbnburfenipnpruhqyst, Frankfurt, free plan) |
 | Pictures from the Safari-engine check | GitHub pre-release `site-look` (summary.txt and three sheets), made by `.github/workflows/safari-look.yml` |
 | Publish-day steps for Robert | Notion page "Canzify · [Arabic: publish-day steps]" inside the project page (Arabic; written again on 22 Dec: before the day, part 1 the website, part 2 Google Play, part 3 the iPhone): https://app.notion.com/p/430b248bc67f8142825bf970cd863b4e ; its twin is a Google Doc of the same title in the Drive folder "Velora" |
-| Signed store bundle, build 13 | Drive folder "Velora": `canzify-1.0.0-build13.aab` (id 1gVtdqXzxrmdaPjswlUajCQq5d6Lx0C35); sent to Robert in the chat of 22 Dec. 4,216,175 bytes, sha256 `cb03d055e207365dad2eedb22d816722a4238039c456c5e72f90161d621b3a0f`, made from commit `abadf95`; no file that goes into the app changed after that commit (checked on 22 Dec with `git diff --stat abadf95..HEAD`) |
-| Drive folder "Velora", what is current | the signed bundle; `canzify-playback-film-build13.mp4` (id 1Mrgiv2_8sseZ_I6oZtvhTOC8AIfUUt9Y); the twin of the publish-day page (Google Doc of the same title, made again on 25 Dec, id 1BMQsPIy_1YP0ai4MTkjPIYJj0hAt7TMyXu8tnnVTNDI); the report with the pictures of every screen size (PDF, id 1qKitWB2NR4jW75kPbon6xGkdKnJi2nPb); the testers' answer sheet (id 1dZkHiTK19Qtjk8DzYRWqih5qBTIceh51Si7wWxpRGEk); the copy of the Notion project page (Google Doc of the same title, made on 25 Dec, id 1vDJm1w0fi2l6GxMi2lnWK7EYANo94bpgBqBNMLQJ1xc; it leaves the song records out on purpose); the secrets folder |
-| Drive folder "Velora", what is old (moved on 25 Dec to the old-copies folder in Drive's Archive; look again on 25 Jan 2027) | the twins of 10 Dec and 22 Dec, both renamed "old, do not use" (ids 1-IpuLNcFeYllpE5Bzo0fa7FcjeN-vHhAdMtV-45Yr70 and 1-E8g6gjvt98iTnH0EW9rdvT1mQnfWUGKbzHunly_D44); the start-here document of 15 Nov, renamed "old" (id 1qcygz_0_b7xIS4qxhj2NhqNJP8Xj7tRVz8QfxmfvPFw); folder `velora-full-2026-11-15`; `velora-screens-2026-11-15.jpg`; `velora-code-2026-11-15.zip` |
+| Signed store bundle, build 14 | Drive folder "Velora": `canzify-1.0.0-build14.aab` (id 13hdfuf_isiDmGEGmutJi-enA4QD7ss8m) and the branch `store-files`. 4,222,213 bytes, sha256 `509f12ed9c0efe245ed97b119cba90f8f2ce60fa1827580231f12410fae9eb26`, made from commit `a8dd35b`; what came after that commit changes only documents and store pictures, no file of the app |
+| Drive folder "Velora", what is current | the signed bundle; `canzify-playback-film-build14.mp4` (id 1uMd_c_7Fu8uoWqBvKWTgVmcy5rosvr8s); the twin of the publish-day page (Google Doc of the same title, made again on 25 Dec after build 14, id 1wRebmyTOx8ItM6zsW2WnODCmN2aP-dlKqob2uql-rvA); the report with the pictures of every screen size (PDF, id 1qKitWB2NR4jW75kPbon6xGkdKnJi2nPb); the testers' answer sheet (id 1dZkHiTK19Qtjk8DzYRWqih5qBTIceh51Si7wWxpRGEk); the copy of the Notion project page (Google Doc of the same title, made on 25 Dec after build 14, id 12SEoHjjMeV6LSnb0IO_jXdg0tW-Bexhl7gW_m7hL6TM; it leaves the song records out on purpose); the sub-folder for big files (`1mosPkd20O5Fj2nFJgvs4iDeeO0w3z0CQ`): `canzify-pictures-google-play.zip` (id 179hFsFhCH0ScCQfPlMmrRL3HL41Iyg39), `canzify-pictures-apple.zip` (id 1GLT8l_bpFufOGJBHLGjrAqtD4airpdXv) and the page with the one-click download of the site; the secrets folder |
+| Drive folder "Velora", what is old (moved on 25 Dec to the old-copies folder in Drive's Archive; look again on 25 Jan 2027) | the twins of 10 Dec and 22 Dec, both renamed "old, do not use" (ids 1-IpuLNcFeYllpE5Bzo0fa7FcjeN-vHhAdMtV-45Yr70 and 1-E8g6gjvt98iTnH0EW9rdvT1mQnfWUGKbzHunly_D44); the start-here document of 15 Nov, renamed "old" (id 1qcygz_0_b7xIS4qxhj2NhqNJP8Xj7tRVz8QfxmfvPFw); folder `velora-full-2026-11-15`; `velora-screens-2026-11-15.jpg`; `velora-code-2026-11-15.zip`. Later the same day: build 13 with its film, its picture zips and the copies of the two Notion pages that named it |
 
 ## Done (3 Dec 2026)
 
@@ -308,11 +308,14 @@ and done on a lighter model. Commit ee36a0f.
   `cb03d055e207365dad2eedb22d816722a4238039c456c5e72f90161d621b3a0f`. Signed here with `scripts/sign-aab.sh` and the
   upload key from the Drive secrets folder ("jar verified", certificate SHA-256 `1D:CC:65:55...`); signing added only
   the three signature files. Read again after signing: the ten songs, no song for adults, the app's own radio, no
-  shop. The key and its password were deleted from this machine afterwards.
+  shop. The key was deleted from this machine afterwards (one copy of it, which the Drive connector had saved in the
+  session's own folder, was missed then; it was found and deleted on 25 Dec). The password never went into a file of
+  the project.
 - **Where the signed bundle is:** in the Drive folder "Velora" (file id `1gVtdqXzxrmdaPjswlUajCQq5d6Lx0C35`) and sent
   to Robert in the chat. **Not on GitHub:** creating a release answered "not permitted for this session type" (a
   deliberate limit, not worked around). Since 25 Dec it is also on the branch `store-files`, with the new pictures,
-  facts and film, in place of build 12 (Robert's OK). Build 12 carries all 25 songs: never upload it to a store.
+  facts and film, in place of build 12 (Robert's OK). Build 12 carries all 25 songs: never upload it to a store. Later
+  on 25 Dec build 14 took its place everywhere, and this file went to the old copies.
 - **iPhone:** the same run built the Xcode project for the simulator with Xcode 26.6; the build's note says "the
   privacy manifest is inside the app", "10 songs inside, none for adults", `com.canzify.app`, "Canzify", 1.0.0,
   build 13, iPhone and iPad. What is left for the upload day: `app/README.md`, "iPhone: what is left".
@@ -371,15 +374,15 @@ and done on a lighter model. Commit ee36a0f.
   `1-E8g6gjvt98iTnH0EW9rdvT1mQnfWUGKbzHunly_D44`; replaced on 23 Dec, see "Where things are"). The twin of 10 Dec (id
   `1-IpuLNcFeYllpE5Bzo0fa7FcjeN-vHhAdMtV-45Yr70`) could not be changed in place (the connector changes names, not
   text), so it was renamed "old, do not use" with a note that it names build 12; deleting it waits for Robert.
-  The playback film for the foreground-service form is there too (`canzify-playback-film-build13.mp4`, id
-  `1Mrgiv2_8sseZ_I6oZtvhTOC8AIfUUt9Y`). **Not in Drive:** the zip of the store pictures (10 MB) and the zip of the
+  The playback film for the foreground-service form was there too (`canzify-playback-film-build13.mp4`, id
+  `1Mrgiv2_8sseZ_I6oZtvhTOC8AIfUUt9Y`; in the old copies since build 14). **Not in Drive:** the zip of the store pictures (10 MB) and the zip of the
   built site (134 MB): the connector takes about 7.5 MB a call and said not to try another way. Robert was told.
 
 ## Done (22 Dec 2026): stage 7 (one version everywhere)
 
 - **GitHub:** the branch `claude/laughing-meitner-bisunz` holds everything: the code, `README.md`, this file, the
-  store kit, the docs. Both changed on 25 Dec with Robert's OK: the work is on `main`, and the signed build 13 is on
-  the branch `store-files` in place of build 12.
+  store kit, the docs. Both changed on 25 Dec with Robert's OK: the work is on `main`, and the signed bundle is on
+  the branch `store-files` (one version only: build 14 now).
 - **Notion, the project page** was renamed "Canzify: song app and website (formerly Velora)" and brought up to
   date: a short note in Arabic at the top for Robert, "Where we are (22 Dec 2026)", what Canzify is today, the
   links, "The app against the pitfalls page (22 Dec 2026)", the decisions of 22 Dec, the day log. Its sub-pages: the
@@ -409,7 +412,7 @@ that I can be the admin and do everything, and have tools that make it easy. Go 
   open again), Songs (all songs, which ones the app carries, take off and put back), People (find, make creator,
   save a person's data, delete an account, the news list, all accounts as a sheet), Tools (shortcuts, the shop's
   state, the log of what was changed from here).
-- **It is not in the store app.** `app/build-www.mjs` does not bundle the folder, so build 13 is still the code.
+- **It is not in the store app.** `app/build-www.mjs` does not bundle the folder, so the app's file does not change with it.
   Reason: a back room for one person inside a store app is a hidden feature for the reviewers, and every change to
   it would need a new build. On a phone the page is added to the home screen and opens like an app.
 - **The server part** is in `supabase/schema.sql` (section "The owner's admin console"): ten functions `admin_...`,
@@ -510,6 +513,62 @@ project. Each finding was checked in the code before anything was changed. The f
 - **Strix, the cost said plainly:** the tool's own examples cap a code-only run at 10 USD and the code plus the
   live site at 20 to 30 USD. The older notes said "a cap of 10 USD" for everything; the publish-day page and
   `docs/SECURITY.md` now say both numbers. Nothing was spent.
+
+## Done (25 Dec 2026): build 14, the "next build" lists taken in
+
+Robert went to sleep with the words "go on, do not stop until the work is done". What was left without him and without
+money were the lists for "the next build" that the two reviews of 23 Dec had left. They are in build 14 now
+(commits `a29bf3e`, `69fa601`, `891c10e`, `8661005`, `52dba5f`, `996907e`, `a8dd35b`), and build 14 is the file for the
+store.
+
+- **Faster first screen (website and app).** Lighthouse's calculated number moves with the moment of measuring (the old
+  site gave 97, 94 to 98 and 91 on different days), so the old and the new page were measured side by side on a phone
+  line that is really slowed (`--throttling-method=devtools`): Performance 70 before and 88 now, the first cover after
+  7.3 seconds before and 3.5 now. Two causes: covers were set by script (now real pictures, the first ones with a high
+  priority), and the content rule in the page's head switches off Chrome's look-ahead, so each script was asked for
+  only after the one before it (now four "preload" lines in the head). The voice files load last.
+  **The stamp `?v=20261225c` stands in nine places of `index.html`** (one style sheet, four preload lines, four script
+  tags): change all of them together; `tests/site_build.py` compares preload and script addresses.
+- **Room for fingers:** everything to tap is 48 by 48 px or more; `tests/app_mode.py` measures it on the app's pages.
+- **A reason before the microphone:** the voice sheet says in one line what it is for; the phone's own question comes
+  after a tap on the mic there (`docs/VOICE.md`, "The first time").
+- **Song links open in the Android app** (`/song/<number>/` only): the app side is in the manifest, the website side is
+  `hosting/.well-known/assetlinks.json` with our upload certificate. **On the publish day Google's own fingerprint must be
+  added** (`docs/GO-LIVE.md`, step 8; publish-day page, step 13.5). A song that is not in the clean app says "Not in the
+  app" and offers the website.
+- **An icon for themed home screens** (one colour, drawn inside the safe middle).
+- **A fault that never left the workshop:** the first try of build 14 (`52dba5f`) left Back on the home page to the
+  phone, for the gesture's preview. The new emulator check "Back on the home page" showed what that does on Android 14,
+  15 and 16: an app opened by a link is closed, and the music stops. `996907e` takes Back into the app's own hands
+  again, everywhere. That first file was never signed, uploaded or given to anyone, so the number stayed 14.
+- **Closing the app** (swiped away from the recent apps) ends the music, the playback service and its notification
+  (`MainActivity.java`, `onDestroy`); the emulators try that too, on every build. The first run of that check failed on
+  one phone of eight, and the reason was real, not the emulator: at the first song the page said "playing" twice within a
+  hundredth of a second, the plugin started its service twice, and Android then never tells the service that nobody
+  needs it any more. `a8dd35b` tells it each change once and nothing in its first three seconds (`droidState` in
+  `app.js`, `app/README.md`). Builds 12 and 13 have this fault; it is one more reason to use 14 only.
+- **iPhone, in code:** no other phone's or store's name on any page (each phone gets its own list of open-source parts:
+  `node build-www.mjs --ios`, `npm run sync:ios`; the build checks the finished app), a dark launch screen, and opening the
+  app no longer stops music from another app. Not tried on a real iPhone.
+- **Checks on this code:** 530 of 530 in fourteen suites: run 71, launch 36, site_build 30, hosting 19, accounts 20,
+  admin 48, app_mode 32, app_clean 37, voice 37 and 48, upload 50, payments 27 and 32, the dry run of the Safari-engine
+  look 43; and the 24 pictures of the upload, looked at.
+- **GitHub's build:** run 51756280681 at `a8dd35b`: the Android job, the iPhone build for the
+  simulator (Xcode 26.6) and all eight emulators passed: seven phones on Android 14, 15 and 16 with 17 checks each and
+  a tablet on Android 16 with 18, 137 of 137, none left out. The test app of build 14 installed over the one of build
+  13 on Android 14 and 16 (seen in the run of the first try).
+- **The signed bundle:** `canzify-1.0.0-build14.aab`, 4,222,213 bytes, SHA-256
+  `509f12ed9c0efe245ed97b119cba90f8f2ce60fa1827580231f12410fae9eb26`, signed here with the upload key (certificate
+  `1D:CC:65:55...`), read back after signing (511 entries, all equal to GitHub's file; only the signature was added).
+  The key's files were deleted from this machine afterwards; the password went only through the
+  environment of the signing script, never into a file of the project.
+  The bundle is in the Drive folder "Velora" and on the branch `store-files`; build 13 went to the old copies.
+- **Store pictures** made again (`app/store/make_pictures.py`): the look changed a little (more room). All six sizes
+  looked at.
+- **Left for later, with the reason** (`app/README.md`, "For a later build"): the reports' sender address behind the
+  password (changes the live database, so it needs Robert's own yes on Supabase's question), a reason to make an account
+  (a product question for after the launch), smaller covers for small places, iPhone song links (they need Apple's team
+  ID), the test list for a real iPhone.
 
 ## What was left on 10 Dec (kept for the record; the list above replaces it)
 
@@ -833,7 +892,8 @@ it is not dropped.
   log table). Do not try again until Robert says he is at the screen.
 - 25 Dec, 06:35-07:00 (UTC): Robert's word "publish first, content after" written down and passed on to Pastelle. He
   approved the admin console's database change; applied and checked on the live project (see "Stage 9").
-- 25 Dec, 06:47 (UTC): the two Drive copies made again after the Notion pages changed. Current: the publish-day page
+- 25 Dec, 06:47 (UTC): the two Drive copies made again after the Notion pages changed (and once more after build 14,
+  see "Where things are"). Made then: the publish-day page
   `1BMQsPIy_1YP0ai4MTkjPIYJj0hAt7TMyXu8tnnVTNDI`, the project page `1vDJm1w0fi2l6GxMi2lnWK7EYANo94bpgBqBNMLQJ1xc`.
   The copies of 23 Dec were renamed "old, do not use"; nothing was deleted. All older copies are in the Drive folder
   `1GZLwHbsHUGLKxkbagVDZURFlrY4uGlUC` (Archive, old copies, Canzify); the Notion page for old things is
@@ -842,3 +902,7 @@ it is not dropped.
   forward to this work (four suites run just before: 27, 36, 48 and 36 checks, all passed; no secrets found),
   `store-files` got build 13, the old Drive files moved to the old-copies folder, the Notion page got a "where
   everything is" table on top, and the rule for old things was written on the Notion page "Read first" for all chats.
+- 25 Dec, 07:00-11:15 (UTC): build 14, three tries (`52dba5f`, `996907e`, `a8dd35b`), because the emulators' two new
+  checks (Back at home, swiping the app away) each found a real fault; the third passed everything. Signed, put on Drive
+  and `store-files` in place of build 13, whose files went to the old copies the same day; the Notion pages, their Drive
+  copies and the preview made new.
