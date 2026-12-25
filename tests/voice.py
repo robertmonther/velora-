@@ -97,8 +97,11 @@ async def state(page):
         lng: q('#vx') ? q('#vx').dataset.lang : '', dir: q('#vx') ? getComputedStyle(q('#vx')).direction : '', res: q('#vxRes') ? q('#vxRes').innerText : '', picks: [...document.querySelectorAll('#vxRes [data-vpick]')].map(b => b.innerText.split('\\n')[0]),
         chips: [...document.querySelectorAll('#vxRes [data-vsay]')].map(b => b.textContent), tips: [...document.querySelectorAll('#vxTips [data-vsay]')].filter(seen).map(b => b.textContent),
         fab: seen(q('#voiceFab')), fabText: seen(q('#voiceFab span')), top: seen(q('.voice-top-btn')), cls: document.documentElement.className }}; }}""")
+# The first time, the sheet says what the microphone is for and waits for a tap on it; after that it listens at once.
 async def tap_mic(page, sel="#voiceFab"):
-    await page.click(sel); await page.wait_for_selector("#vx"); await page.wait_for_selector('#vxMic[data-state="listening"]')
+    await page.click(sel); await page.wait_for_selector("#vx"); await page.wait_for_selector('#vxMic[data-state="listening"], #vxMic[data-state="ask"]')
+    if await page.evaluate("document.querySelector('#vxMic').dataset.state") == "ask": await page.click("#vxMic")
+    await page.wait_for_selector('#vxMic[data-state="listening"]')
 async def say(page, *alts, wait=700):
     ok = await page.evaluate("a => window.__say(a)", list(alts)); await page.wait_for_timeout(wait); return ok
 async def catalogue(page):
@@ -127,9 +130,14 @@ async def main():
         s = await state(pg); await pg.screenshot(path=f"{SHOTS}/voice-1-round.png")
         box = await pg.evaluate("() => { const r = document.querySelector('#voiceFab').getBoundingClientRect(), t = document.querySelector('.tabbar').getBoundingClientRect(); return {w: r.width, h: r.height, right: innerWidth - r.right, aboveTabs: t.top - r.bottom}; }")
         check("the round microphone floats bottom right, above the tab bar, big enough for a thumb", s["fab"] and not s["fabText"] and not s["top"] and box["w"] >= 48 and box["h"] >= 48 and 8 <= box["right"] <= 24 and box["aboveTabs"] >= 8, str(box))
-        await tap_mic(pg); s = await state(pg); lang = await pg.evaluate("window.__sr.started")
+        await pg.click("#voiceFab"); await pg.wait_for_selector('#vxMic[data-state="ask"]'); s = await state(pg); quiet = await pg.evaluate("window.__sr.started.length"); await pg.screenshot(path=f"{SHOTS}/voice-0-why.png")
+        check("the first tap says in one sentence what the microphone is for, before the browser asks: nothing listens yet, and the sheet offers no \"allow\" of its own",
+              s["sheet"] and quiet == 0 and "only while this window is open" in s["st"] and "keeps no recording" in s["st"] and "your browser asks" in s["st"] and not re.search(r"\ballow\b|not now", s["st"], re.I) and len(s["st"]) < 200 and len(s["tips"]) >= 3, str(s))
+        await pg.click('#vx [data-vlang="ar"]'); await pg.wait_for_selector('#vx[data-lang="ar"]'); await pg.wait_for_timeout(500); s1 = await state(pg); await pg.click('#vx [data-vlang="en"]'); await pg.wait_for_selector('#vx[data-lang="en"]'); await pg.wait_for_timeout(500); s2 = await state(pg)
+        check("choosing the language there does not start the microphone behind the sentence's back", s1["mic"] == "ask" and s2["mic"] == "ask" and await pg.evaluate("window.__sr.started.length") == 0, str(s1) + str(s2))
+        await pg.click("#vxMic"); await pg.wait_for_selector('#vxMic[data-state="listening"]'); s = await state(pg); lang = await pg.evaluate("window.__sr.started")
         await pg.screenshot(path=f"{SHOTS}/voice-4-listening.png")
-        check("a tap opens the sheet and listens at once, in English, with examples to say", s["sheet"] and s["st"] == "Listening in English…" and lang == ["en-US"] and len(s["tips"]) >= 3 and s["tips"][0].startswith("Play "), str(s) + str(lang))
+        check("a tap on the microphone listens, in English, with examples to say", s["sheet"] and s["st"] == "Listening in English…" and lang == ["en-US"] and len(s["tips"]) >= 3 and s["tips"][0].startswith("Play "), str(s) + str(lang))
         await say(pg, "play the skeleton key"); s = await state(pg)
         check("\"play the skeleton key\": the sheet closes, the song plays and its screen opens", not s["sheet"] and s["np"] and s["title"] == "The Skeleton Key" and not s["paused"] and "The Skeleton Key" in s["toast"], str(s))
 
@@ -223,11 +231,14 @@ async def main():
 
         # 5. Inside the phone app
         ap = await new_page(b, speech="", app=True); await ap.goto(BASE + "#/search"); await ap.wait_for_selector(".sbox-mic"); await ap.wait_for_timeout(700)
-        await ap.click(".sbox-mic"); await ap.wait_for_selector("#vx"); await ap.wait_for_timeout(900); s = await state(ap)
+        await ap.click(".sbox-mic"); await ap.wait_for_selector('#vxMic[data-state="ask"]'); s = await state(ap); asked = await ap.evaluate("window.__native.filter(c => c.plugin === 'SpeechRecognition').map(c => c.method)")
+        check("inside the app too the sentence comes first: the phone's own question waits for the tap on the microphone",
+              asked == ["checkPermissions"] and "only while this window is open" in s["st"] and "your phone asks" in s["st"] and not re.search(r"\ballow\b|not now", s["st"], re.I), str(asked) + str(s))
+        await ap.click("#vxMic"); await ap.wait_for_timeout(900); s = await state(ap)
         calls = await ap.evaluate("window.__native.filter(c => c.plugin === 'SpeechRecognition')")
         start = next((c for c in calls if c["method"] == "start"), None)
         check("inside the app the phone's own speech service is asked: permission first, then listening, then the song plays",
-              [c["method"] for c in calls][:4] == ["available", "checkPermissions", "requestPermissions", "start"] and start and start["options"]["language"] == "en-US" and start["options"]["popup"] is False
+              [c["method"] for c in calls][:5] == ["checkPermissions", "available", "checkPermissions", "requestPermissions", "start"] and start and start["options"]["language"] == "en-US" and start["options"]["popup"] is False
               and start["options"]["partialResults"] is False and not s["sheet"] and s["title"] == "The Skeleton Key" and not s["paused"], str(calls) + str(s))
         await ap.evaluate("window.__speech.perm = 'denied'; window.__speech.grant = false"); await ap.click("#npVoice"); await ap.wait_for_selector("#vx"); await ap.wait_for_timeout(500); s = await state(ap)
         await ap.evaluate("window.__speech.perm = 'granted'; window.__speech.fail = 'No match'"); await ap.click("#vxMic"); await ap.wait_for_timeout(500); s2 = await state(ap)
@@ -235,6 +246,10 @@ async def main():
         code = await ap.evaluate("window.__native.filter(c => c.method === 'start').slice(-1)[0].options.language")
         check("inside the app: a refused microphone points to the phone's settings, silence is explained, and Arabic is asked for as Lebanese Arabic",
               s["sheet"] and "phone's settings" in s["st"] and "didn't hear" in s2["st"] and code == "ar-LB" and s3["frm"] == "Romantic Radio" and not s3["paused"] and not ap.problems, str(s) + str(s2) + str(s3) + code + str(ap.problems[:3]))
+
+        ip = await new_page(b, speech="", app=True); await ip.add_init_script("window.Capacitor.getPlatform = () => 'ios'; window.__speech.perm = 'denied'; window.__speech.grant = false")
+        await ip.goto(BASE + "#/search"); await ip.wait_for_selector(".sbox-mic"); await ip.wait_for_timeout(700); await ip.click(".sbox-mic"); await ip.wait_for_selector("#vx"); await ip.wait_for_timeout(600); s = await state(ip)
+        check("on an iPhone a refused microphone points to the iPhone's own settings (Microphone and Speech Recognition)", "Canzify, Microphone and Speech Recognition" in s["st"] and "Apps" not in s["st"] and not ip.problems, str(s) + str(ip.problems[:3]))
 
         # 5b. The first language comes from the phone's own list of languages
         firsts = []
@@ -252,7 +267,17 @@ async def main():
         pol = [h["value"] for h in vj["headers"][0]["headers"] if h["key"] == "Permissions-Policy"][0]
         html = open(os.path.join(ROOT, "index.html"), encoding="utf-8").read()
         check("the server allows the microphone for the site's own pages only, and the page still runs only its own scripts",
-              'Permissions-Policy "camera=(), microphone=(self), geolocation=()"' in ht and pol == "camera=(), microphone=(self), geolocation=()" and "script-src 'self';" in html and 'src="voice.js?v=' in html and 'src="data/voice-words.js?v=' in html)
+              'Permissions-Policy "camera=(), microphone=(self), geolocation=()"' in ht and pol == "camera=(), microphone=(self), geolocation=()" and "script-src 'self';" in html)
+        late = await new_page(b); await late.add_init_script("window.__files = []; new PerformanceObserver(l => l.getEntries().forEach(e => window.__files.push([e.name.split('/').pop().split('?')[0], e.startTime]))).observe({type: 'resource', buffered: true}); window.addEventListener('load', () => { window.__loaded = performance.now(); })")
+        await late.goto(BASE + "#/search"); await late.wait_for_selector(".sbox-mic"); await late.wait_for_function("() => !!window.VeloraVoice && document.documentElement.classList.contains('voice-p-off')")
+        files = await late.evaluate("({ files: window.__files, loaded: window.__loaded })"); when = {n: t for n, t in files["files"]}
+        check("the voice files wait until the page is there: they are not in the page itself, and are fetched after it has loaded",
+              "voice.js" not in html and "voice-words.js" not in html and when.get("voice.js", 0) > files["loaded"] and when.get("voice-words.js", 0) > files["loaded"] and not late.problems, str(files)[:400] + str(late.problems[:2]))
+        first = await new_page(b); hold = asyncio.Event()
+        async def slow(r): await hold.wait(); await r.continue_()
+        await first.route("**/voice.js*", slow); await first.goto(BASE + "#/search"); await first.wait_for_selector(".sbox-mic"); await first.click(".sbox-mic"); await first.wait_for_timeout(700)
+        t = await first.evaluate("document.querySelector('#toast').classList.contains('show') ? document.querySelector('#toast').textContent : ''"); hold.set(); await first.wait_for_selector('#vxMic[data-state="ask"]')
+        check("a tap on a microphone before the voice files are there is not lost: \"One moment…\", then the sheet opens", t == "One moment…" and not first.problems, t + str(first.problems[:2]))
         build = open(os.path.join(ROOT, "app", "build-www.mjs"), encoding="utf-8").read(); site = open(os.path.join(ROOT, "scripts", "build_site.py"), encoding="utf-8").read()
         man = open(os.path.join(ROOT, "app", "android", "app", "src", "main", "AndroidManifest.xml"), encoding="utf-8").read(); plist = open(os.path.join(ROOT, "app", "ios", "App", "App", "Info.plist"), encoding="utf-8").read()
         pkg = json.load(open(os.path.join(ROOT, "app", "package.json"), encoding="utf-8"))

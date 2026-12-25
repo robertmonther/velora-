@@ -29,6 +29,9 @@ const safeColor = c => /^#[0-9a-f]{3,8}$/i.test(c||"") ? c : "#5b7a99";
 const safeLink = u => /^(https:\/\/|#\/)/.test(u||"") ? u : "";
 // Inside the phone app (the app/ folder, Capacitor) the pages run from the app itself, not from a web address.
 const NATIVE = !!(window.Capacitor && typeof window.Capacitor.isNativePlatform==="function" && window.Capacitor.isNativePlatform());
+// Which phone the app runs on: "android", "ios", or "" on the website. (Each app names only its own phone and store:
+// Apple turns down an iPhone app that talks about another one.)
+const PLATFORM = NATIVE && typeof window.Capacitor.getPlatform==="function" ? String(window.Capacitor.getPlatform()||"") : "";
 // Where the songs, covers and videos come from:
 //  - the website on its own hosting (config.js mediaFrom:"site", set when the site is built): its own media folder;
 //  - a test address (mediaFrom:""): the GitHub repo through the jsDelivr CDN; on this computer: the local folder;
@@ -120,6 +123,9 @@ function sortCats(){
 }
 
 const coverStyle = s => { if(s.art) return `background:#141418 ${cssUrl(s.art)} center/cover no-repeat`; const c=catByName(s.genre); const p=PAL[s.hue||0]||PAL[0]; return `background:radial-gradient(circle at 30% 25%, ${safeColor(c&&c.color)} 0%, transparent 62%),linear-gradient(160deg, ${p[1]}, #141418 80%)`; };
+// Covers in the rows of songs are real pictures, so a phone only loads the ones that come into sight (a home page has
+// about twenty of them). The first few of a page are asked for first: they are what the visitor waits for.
+const art = (s,first) => s.art ? `<img src="${esc(url(s.art))}" alt="" width="600" height="600" decoding="async"${first?' fetchpriority="high"':' loading="lazy"'} draggable="false">` : "";
 const cover = (s,cls="cover") => `<div class="${cls}" style="${coverStyle(s)}" role="img" aria-label="Cover of ${esc(s.title)}">${s.art?"":`<span>${esc(s.title)}</span>`}</div>`;
 const hasLyrics = s => Array.isArray(s.lyrics) && s.lyrics.length>0;
 // Adult songs: marked "adult" in the catalogue (sensual songs), and every song with explicit lyrics.
@@ -585,27 +591,49 @@ window.addEventListener("popstate",()=>{ if(npOpen) closeNP(true); if(pendingHas
 // background. The app carries a small playback service (the MediaSession plugin, app/README.md): it shows the song
 // with play, pause, next and previous in the notification shade and on the lock screen, answers headphone buttons,
 // and keeps the music going with the screen off. Browsers and the iPhone app use the web's own Media Session.
-const DROID = NATIVE && typeof window.Capacitor.getPlatform==="function" && window.Capacitor.getPlatform()==="android"
-  && typeof window.Capacitor.isPluginAvailable==="function" && window.Capacitor.isPluginAvailable("MediaSession");
+const DROID = PLATFORM==="android" && typeof window.Capacitor.isPluginAvailable==="function" && window.Capacitor.isPluginAvailable("MediaSession");
 const droid = (method, o) => { if(!DROID) return; try{ const r=window.Capacitor.nativePromise("MediaSession", method, o); if(r && r.catch) r.catch(()=>{}); }catch(e){} };
 const droidState = () => droid("setPlaybackState", {playbackState: !current ? "none" : audio.paused ? "paused" : "playing"});
 // Android's own Back button (and the back swipe). The app's shell does nothing with it by itself, so the phone would
 // leave the app at every Back. With the App plugin it does what people expect: it closes what is open (a policy text,
-// a sheet, the menu, the player), else goes one page back, and only on the first page leaves the app. Leaving puts the
-// app in the background and does not close it, so the music goes on.
+// a sheet, the menu, the player), else goes one page back, and only on the first page (Home) leaves the app. Leaving
+// puts the app in the background and does not close it, so the music goes on.
 function androidBack(d){
   if(!$("#reader").hidden){ closeReader(); return; }
   if(!$("#modal").hidden){ closeM(); return; }
   if(!$("#drawer").hidden){ closeMenu(); return; }
   if(npOpen){ closeNP(false); return; }
-  if(d && d.canGoBack){ history.back(); return; }
-  if((location.hash||"#/")!=="#/"){ location.hash="#/"; return; }
-  try{ const r=window.Capacitor.nativePromise("App","minimizeApp"); if(r && r.catch) r.catch(()=>{}); }catch(e){}
+  if((location.hash||"#/")!=="#/"){ if(d && d.canGoBack) history.back(); else location.hash="#/"; return; }
+  appPlugin("minimizeApp");
 }
-if(NATIVE && typeof window.Capacitor.getPlatform==="function" && window.Capacitor.getPlatform()==="android"
-  && typeof window.Capacitor.isPluginAvailable==="function" && window.Capacitor.isPluginAvailable("App")){
-  try{ window.Capacitor.nativeCallback("App","addListener",{eventName:"backButton"},androidBack); }catch(e){}
+const APP = NATIVE && typeof window.Capacitor.isPluginAvailable==="function" && window.Capacitor.isPluginAvailable("App");
+const appPlugin = (method, o) => { try{ return Promise.resolve(window.Capacitor.nativePromise("App", method, o||{})).catch(()=>null); }catch(e){ return Promise.resolve(null); } };
+const onApp = (eventName, fn) => { try{ window.Capacitor.nativeCallback("App","addListener",{eventName},fn); }catch(e){} };
+if(APP && PLATFORM==="android"){
+  onApp("backButton", androidBack);
+  // From Android 13 on, the phone can draw the way out itself: the app shrinks under the finger and the home screen
+  // shows behind it. It does that only when the app leaves the gesture alone. So on Home, with nothing open, our own
+  // Back is switched off and the phone does the same thing: app to the background, music on. Everywhere else it is on.
+  // (Older phones would close the app, and the music with it. There it always stays on.)
+  if((+(/Android (\d+)/.exec(navigator.userAgent)||[])[1]||0)>=13){
+    let ours=true; const layers=["#reader","#modal","#drawer"];
+    const look=()=>{ const need=npOpen || layers.some(x=>!$(x).hidden) || (location.hash||"#/")!=="#/"; if(need!==ours){ ours=need; appPlugin("toggleBackButtonHandler",{enabled:need}); } };
+    const eye=new MutationObserver(look); for(const x of [...layers,"#np"]) eye.observe($(x),{attributes:true,attributeFilter:["hidden","class"]});
+    eye.observe($("main"),{childList:true}); look();          // every new page is drawn into <main>
+  }
 }
+// ---------- A song link opens in the app (Android App Links, app/README.md) ----------
+// Someone taps https://canzify.com/song/<number>/ and has the app: the phone hands the address over, and the song opens here.
+const linkHash = u => { try{ const a=new URL(u), m=/^\/song\/([\w-]{1,60})\/?$/.exec(a.pathname); return m && SITE && a.origin===new URL(SITE).origin ? "#/song/"+m[1] : ""; }catch(e){ return ""; } };
+let startLink="";                                                  // the link that started the app: it also arrives as an event, which is then skipped
+function openLink(u){
+  const to=linkHash(u); if(!to) return;
+  if(!$("#reader").hidden) closeReader(); closeM(); closeMenu();
+  if(npOpen) closeNP(false,to); else if(location.hash===to) route(); else location.hash=to;
+}
+const linkReady = !APP ? Promise.resolve() : Promise.race([appPlugin("getLaunchUrl"), new Promise(r=>setTimeout(r,800))]).then(r=>{
+  const u=(r && typeof r.url==="string" && r.url)||"", to=linkHash(u); if(to){ startLink=u; try{ history.replaceState(null,"",to); }catch(e){ location.hash=to; } }
+  onApp("appUrlOpen", d=>{ const v=String((d && d.url)||""); if(v===startLink){ startLink=""; return; } openLink(v); }); });
 function setMediaSession(s){
   const meta={ title:s.title, artist:(artistOf(s)||{name:"Canzify · "+s.genre}).name, album:mode==="radio"?"Canzify Radio":"Canzify", artwork: s.art ? [{src:url(s.art), sizes:"600x600", type:"image/jpeg"}] : [] };
   droid("setMetadata", meta);
@@ -1030,8 +1058,8 @@ function thanksView(params){
 let ROWS = {}, rowN = 0;
 const PAGE = 50; // long lists show 50 songs at a time, so the page stays fast with 1,000+ songs
 const reg = (list,label) => { const k="r"+(++rowN); ROWS[k]={list,label,shown:PAGE}; return k; };
-const tile = (s,k) => `<button type="button" class="tile" data-song="${esc(s.id)}" data-list="${k}"><span class="tile-cover" style="${coverStyle(s)}"></span><span class="tile-t">${badge(s)}${esc(s.title)}</span><span class="tile-s">${subOf(s)}</span></button>`;
-const hrow = (list,label) => { const k=reg(list,label); return `<div class="hrow">${list.slice(0,24).map(s=>tile(s,k)).join("")}</div>`; };
+const tile = (s,k,first) => `<button type="button" class="tile" data-song="${esc(s.id)}" data-list="${k}"><span class="tile-cover"${s.art?"":` style="${coverStyle(s)}"`}>${art(s,first)}</span><span class="tile-t">${badge(s)}${esc(s.title)}</span><span class="tile-s">${subOf(s)}</span></button>`;
+const hrow = (list,label,first=0) => { const k=reg(list,label); return `<div class="hrow">${list.slice(0,24).map((s,i)=>tile(s,k,i<first)).join("")}</div>`; };
 const srow = (s,k,n) => `<button type="button" class="srow lrow" data-song="${esc(s.id)}" data-list="${k}">${n?`<span class="srow-n">${n}</span>`:""}${srowMeta(s)}${icon("play","srow-i")}</button>`;
 function rowsInner(k,numbered){ const r=ROWS[k], part=r.list.slice(0,r.shown);
   return part.map((s,i)=>srow(s,k,numbered?i+1:0)).join("") + (r.list.length>r.shown?`<button type="button" class="btn ghost sm more" data-more="${k}"${numbered?" data-numbered":""}>Show more (${r.list.length-r.shown} left)</button>`:""); }
@@ -1059,11 +1087,11 @@ function home(){
   main.innerHTML = `
   ${pills(null)}
   <section class="feat">
-    <button type="button" class="feat-cover" data-song="${esc(pick.id)}" data-list="${kPick}" style="${coverStyle(pick)}" aria-label="Play ${esc(pick.title)}"></button>
+    <button type="button" class="feat-cover" data-song="${esc(pick.id)}" data-list="${kPick}"${pick.art?"":` style="${coverStyle(pick)}"`} aria-label="Play ${esc(pick.title)}">${art(pick,true)}</button>
     <div class="feat-t"><div class="muted small">Today's pick</div><h2>${esc(pick.title)}</h2><div class="muted">${badge(pick)}${subOf(pick)} · ${esc(pick.mood)}</div>
       <div class="feat-actions"><button type="button" class="rent-chip" data-lic="${esc(pick.id)}" aria-label="Rent or buy ${esc(pick.title)}">${icon("tag")}Rent ${esc(PRICES.rent.price)}</button><button type="button" class="round-play" data-song="${esc(pick.id)}" data-list="${kPick}" aria-label="Play ${esc(pick.title)}">${icon("play")}</button></div></div>
   </section>
-  <section>${head("Recommended for today")}${hrow(today,"Recommended for today")}</section>
+  <section>${head("Recommended for today")}${hrow(today,"Recommended for today",3)}</section>
   ${onAirHTML()}
   <section>${head("Recommended Stations")}<div class="hrow st-row">${HOME.map(station).join("")}</div></section>
   ${banner("home")}
@@ -1159,12 +1187,16 @@ async function openRecord(s){
    ${Array.isArray(rows)&&rows.length?rows.map(x=>{ const d=x.details||{}; return `<div class="cert rec"><h3>No. ${esc(x.id)} · ${esc(kind[x.kind]||x.kind)}</h3><dl>${dd("Song",x.title)}${dd("Artist",x.artist)}${dd("Rights holder",x.holder)}${dd("Recorded",longDateTime(x.at))}${dd("Original file",d.original_sha256,1)}${dd("Streamed file",d.audio_sha256,1)}${dd("Cover",d.cover_sha256,1)}${dd("Lyrics",d.lyrics_sha256,1)}${dd("This record",x.hash,1)}${dd("Record before it",x.prev,1)}</dl></div>`; }).join(""):`<p class="muted">The record could not be loaded right now. Try again in a moment.</p>`}
    <p class="muted small">Each long code is a fingerprint (SHA-256): only that exact file produces it, so anyone holding the file can check it against this record. Every record also carries the fingerprint of the one before it, so none can be changed or removed later without it showing. This is evidence of what was uploaded and when; it is not a copyright registration.</p>`);
 }
+// The app does not carry every song of the website. A link to one of the others says so and shows the way: that address
+// (the "#" kind) is not one the app opens, so it goes to the browser.
+const notInApp = id => { main.innerHTML=`<h1 class="pagetitle">Not in the app</h1><p class="muted">This song is not in the app. If it is still on the website, you can open it there.</p><div class="row"><a class="btn primary" href="${esc(SITE+"#/song/"+encodeURIComponent(id))}" target="_blank" rel="noopener noreferrer">Open the website</a><a class="btn ghost" href="#/">Back to Home</a></div>`; };
 function song(id){
-  const s=byId(id); if(!s || GONE.has(s.id)){ notFound("Song"); return; }
+  const s=byId(id); if(!s && NATIVE && SITE && /^[\w-]{1,60}$/.test(id)){ notInApp(id); return; }
+  if(!s || GONE.has(s.id)){ notFound("Song"); return; }
   if(isAdult(s) && age()==="minor"){ main.innerHTML=`<h1 class="pagetitle">For adults only</h1><p class="muted">This song is hidden on this device. You can change that in Settings.</p><div class="row"><a class="btn primary" href="#/">Back to Home</a><a class="btn ghost" href="#/settings">Settings</a></div>`; return; }
   const d=s.duration, c=catByName(s.genre), secs=s.sections||[], more=S.filter(x=>x!==s && catsOf(s).some(k=>inCat(x,k)));
   main.innerHTML=`<div class="split"><div>${cover(s,"cover song-cover")}</div><div>
-   <div class="muted small">${catsOf(s).map(k=>`<a href="${catLink(k)}">${esc(k.name)}</a>`).join(" · ")}${s.mood && !catsOf(s).some(k=>k.name===s.mood)?" · "+esc(s.mood):""}</div><h1>${esc(s.title)}</h1>${artistOf(s)?`<div class="song-artist"><a href="${artistLink(artistOf(s))}">${esc(artistOf(s).name)}</a></div>`:""}${s.explicit?`<div class="muted">${eb(s)}Explicit lyrics</div>`:""}
+   <div class="muted small song-cats">${catsOf(s).map(k=>`<a href="${catLink(k)}">${esc(k.name)}</a>`).join(" · ")}${s.mood && !catsOf(s).some(k=>k.name===s.mood)?" · "+esc(s.mood):""}</div><h1>${esc(s.title)}</h1>${artistOf(s)?`<div class="song-artist"><a href="${artistLink(artistOf(s))}">${esc(artistOf(s).name)}</a></div>`:""}${s.explicit?`<div class="muted">${eb(s)}Explicit lyrics</div>`:""}
    <div class="row"><button type="button" class="btn primary" data-play="${esc(s.id)}" data-np>${icon("play")}Play full song</button><button type="button" class="btn red" data-lic="${esc(s.id)}">Rent ${esc(PRICES.rent.price)}</button><button type="button" class="btn blue" data-lic="${esc(s.id)}" data-pre="buy">Buy rights ${esc(PRICES.buy.price)}</button>${s.video||s.clip?`<button type="button" class="btn ghost" data-video="${esc(s.id)}">Watch video</button>`:""}<button type="button" class="btn ghost" data-share="${esc(s.id)}">${icon("share")}Share</button><button type="button" class="btn ghost" data-report="${esc(s.id)}">Report</button></div>
    <div class="facts"><div class="fact"><b>Length</b>${fmt(d)}</div>${s.bpm?`<div class="fact"><b>BPM</b>${esc(s.bpm)}</div>`:`<div class="fact"><b>Language</b>${esc(s.language||"–")}</div>`}${s.key?`<div class="fact"><b>Key</b>${esc(s.key)}</div>`:""}${s.subgenre?`<div class="fact"><b>Style</b>${esc(s.subgenre)}</div>`:""}<div class="fact"><b>${s.created?"Created":"Added"}</b>${esc(s.created||s.published||"–")}</div></div>
    <div class="panel"><h2>Lyrics</h2>${!playable(s)?`<p class="muted" style="margin-top:0">This song is for adults. The lyrics show once you confirm your age.</p><button type="button" class="btn sm" data-age>I'm 18 or older</button>`:hasLyrics(s)?`<p class="muted small" style="margin-top:0">${esc(s.lyricsNote||"")} Tap a line to play from there.</p><div class="plyr">${lyricLines(s,"button",t=>`type="button" data-play="${esc(s.id)}" data-at="${t}" data-np`)}</div>`:`<p class="muted" style="margin:0">This song has no written lyrics.</p>`}</div>
@@ -1416,7 +1448,7 @@ function settingsView(){
   ${privacyPanel()}
   <div class="panel"><h2>About</h2><p class="small" style="margin:0">${esc(BRAND)}${DEMO&&SALES?", test version":""}. Lyrics, concepts and song design by ${esc(CREATOR)}; music made with Suno (AI-assisted).${VER?` Build ${esc(VER)}.`:""}</p>
    <p class="small" style="margin:8px 0 0"><a href="#/support">Help and contact</a> · <a href="#/legal">Terms and privacy</a></p>
-   <p class="muted small" style="margin:8px 0 0">Open-source parts: MP3 files are made in your browser with lamejs 1.2.1, which uses the LAME encoder (<a href="https://lame.sourceforge.io" target="_blank" rel="noopener noreferrer">lame.sourceforge.io</a>), under the LGPL licence; accounts use supabase-js (MIT). Both are in the site's vendor folder, unchanged.${NATIVE?" The app's shell is Capacitor (MIT) with two plug-ins by Capgo (MPL-2.0), on AndroidX and Apache Cordova (Apache-2.0).":""} <a href="#/notices">All notices and licence texts</a></p></div>`;
+   <p class="muted small" style="margin:8px 0 0">Open-source parts: MP3 files are made in your browser with lamejs 1.2.1, which uses the LAME encoder (<a href="https://lame.sourceforge.io" target="_blank" rel="noopener noreferrer">lame.sourceforge.io</a>), under the LGPL licence; accounts use supabase-js (MIT). Both are in the site's vendor folder, unchanged.${NATIVE?" The app's shell is Capacitor (MIT) with two plug-ins by Capgo (MPL-2.0), on "+(PLATFORM==="ios"?"":"AndroidX and ")+"Apache Cordova (Apache-2.0).":""} <a href="#/notices">All notices and licence texts</a></p></div>`;
   wireWipe(); if(Voice) Voice.wireSettings(()=>route(true));
   const h=$("#ageHide"); if(h) h.onclick=()=>{ setAge("minor"); if(current && isAdult(current)) audio.pause(); toast("Adult songs are hidden on this device."); route(true); };
   const x=$("#exToggle"); if(x) x.onclick=()=>{
@@ -1482,7 +1514,7 @@ const studioCtx = { main, Backend, CFG, VER, esc, icon, fmt, toast, openModal, c
 const LEGAL = new Set(["/legal","/terms","/license","/sales","/privacy","/content","/imprint","/support","/delete-account","/notices"]);
 let legalP = null;
 const loadLegal = () => { if(!legalP) legalP = new Promise((res,rej)=>{ const s=document.createElement("script"); s.src="legal.js"+(VER?"?v="+VER:""); s.onload=res; s.onerror=()=>{ legalP=null; rej(); }; document.head.appendChild(s); }); return legalP; };
-const legalCtx = () => ({ main, esc, CFG, creator: CREATOR, sales: SALES, native: NATIVE });
+const legalCtx = () => ({ main, esc, CFG, creator: CREATOR, sales: SALES, native: NATIVE, platform: PLATFORM });
 function legalView(path){
   main.innerHTML=`<p class="muted" role="status">One moment…</p>`;
   loadLegal().then(()=>{ if(LEGAL.has((location.hash.slice(1).split("?")[0])||"")) window.VeloraLegal.open(path, legalCtx()); })
@@ -1512,14 +1544,30 @@ function studioView(path, params){
 }
 
 // ---------- Voice (voice.js): the microphone asks for a song, a mood or a command ----------
-// voice.js understands the words and shows its sheet; this file lends it the player.
-const Voice = window.VeloraVoice || null;
-if(Voice) Voice.init({ CFG, NATIVE, store, esc, icon, toast, openModal, closeM, audio,
+// voice.js understands the words and shows its sheet; this file lends it the player. A page can be shown without it, so
+// it is fetched (with its list of words) once the first page is on screen, or at the first tap on a microphone if that
+// comes sooner. The microphones themselves are on the pages from the first moment (styles.css: html.voice-on).
+const VOICE_ON = !(CFG.voice && CFG.voice.enabled===false);
+let Voice = null, voiceP = null;
+const voiceCtx = { CFG, NATIVE, PLATFORM, store, esc, icon, toast, openModal, closeM, audio,
   songs:()=>S, cats:()=>CATS, artists:()=>ARTISTS.filter(a=>songsBy(a).length), songsBy, playable, suggestions, shuffle:shuffled, row:srowMeta,
   current:()=>current, mode:()=>mode, adOn:()=>!!adState, by:s=>(artistOf(s)||{name:s.genre}).name,
   playSong:s=>{ const go=()=>playFrom([s,...suggestions(s,8)], s, s.genre, 0, openNP); if(playable(s)) go(); else askAge(go); },
   playList:(list,label)=>playList(list,label,false), shuffleAll:()=>playList(S,"All songs",true),
-  startRadio, next, prev, bestPart, openNP });
+  startRadio, next, prev, bestPart, openNP };
+function loadVoice(){
+  if(!voiceP) voiceP = loadScript("data/voice-words.js"+(VER?"?v="+VER:"")).then(()=>loadScript("voice.js"+(VER?"?v="+VER:""))).then(()=>{
+    Voice = window.VeloraVoice; Voice.init(voiceCtx); if(/^#\/settings/.test(location.hash)) route(true); return Voice; })
+    .catch(e=>{ voiceP=null; throw e; });
+  return voiceP;
+}
+if(VOICE_ON){
+  const at=store.get("velora_voice_place","")||CFG.voice&&CFG.voice.place||"off";
+  document.documentElement.classList.add("voice-on"); if(/^(fab|pill|top)$/.test(at)) document.documentElement.classList.add("voice-p-"+at);
+  document.addEventListener("click", e=>{ if(Voice || !e.target.closest("[data-voice]")) return; e.preventDefault();
+    const t0=Date.now(), slow=setTimeout(()=>toast("One moment…"),400);
+    loadVoice().then(v=>v.open(Date.now()-t0>800)).catch(()=>toast("Voice did not load. Check your connection and try again.")).finally(()=>clearTimeout(slow)); });
+}
 
 // Footer channels: only real addresses are shown.
 (function(){ const list=(CFG.channels||[]).filter(c=>c && /^https:\/\//.test(c.url||"")), box=$("#channels"); if(!box) return;
@@ -1599,9 +1647,12 @@ if(Backend.enabled && Backend.shop && SALES) Backend.shop().then(applyShop).catc
 paintUpload();
 const skeleton = () => `<div class="skel" role="status" aria-label="Loading"><div class="sk sk-feat"></div><div class="sk sk-line"></div><div class="sk-row">${"<div class=\"sk sk-tile\"></div>".repeat(4)}</div><div class="sk sk-line"></div><div class="sk-row">${"<div class=\"sk sk-tile\"></div>".repeat(4)}</div></div>`;
 if(!main.firstChild) main.innerHTML=skeleton();
-mediaReady.then(()=>{
+Promise.all([mediaReady,linkReady]).then(()=>{
   if(Backend.linkInAddress && Backend.linkInAddress()){          // back from a link in an email: take the sign-in over first
     Backend.fromLink().then(n=>{ linkNote=n; route(); }).catch(()=>route());
   } else route();
+  // the first page is drawn: now the parts that can wait
+  const later = () => setTimeout(()=>{ if(VOICE_ON) loadVoice().catch(()=>{}); }, 250);
+  if(document.readyState==="complete") later(); else window.addEventListener("load", later, {once:true});
 });
 })();
