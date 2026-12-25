@@ -34,7 +34,8 @@ public class MainActivity extends BridgeActivity {
     public void onDestroy() {
         // The window goes away for good (the app was swiped away from the recent apps), and the page that plays the
         // music goes with it. The playback service and its notification must go too: on some Android 14 emulators they
-        // stayed and showed a song that no longer played (25 Dec 2026).
+        // stayed and showed a song that no longer played (25 Dec 2026). This works as long as the page starts the
+        // service once only: droidState() in app.js sees to that.
         stopPlaybackService();
         super.onDestroy();
     }

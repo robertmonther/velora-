@@ -593,7 +593,18 @@ window.addEventListener("popstate",()=>{ if(npOpen) closeNP(true); if(pendingHas
 // and keeps the music going with the screen off. Browsers and the iPhone app use the web's own Media Session.
 const DROID = PLATFORM==="android" && typeof window.Capacitor.isPluginAvailable==="function" && window.Capacitor.isPluginAvailable("MediaSession");
 const droid = (method, o) => { if(!DROID) return; try{ const r=window.Capacitor.nativePromise("MediaSession", method, o); if(r && r.catch) r.catch(()=>{}); }catch(e){} };
-const droidState = () => droid("setPlaybackState", {playbackState: !current ? "none" : audio.paused ? "paused" : "playing"});
+// The playback service hears each change once, and nothing in its first three seconds. "play" and "playing" come a few
+// thousandths of a second apart; told both while the service was still starting, the plugin started it a second time. Android
+// then never tells the service that nobody needs it any more, so its session (or even its notification) stayed behind after
+// the app was swiped away. A change that comes in those seconds is told when they are over.
+let told="none", startedAt=0, tellLater=0;
+function droidState(){
+  const now=!current ? "none" : audio.paused ? "paused" : "playing", left = told==="none" ? 0 : startedAt+3000-Date.now();
+  clearTimeout(tellLater); if(now===told) return;
+  if(left>0){ tellLater=setTimeout(droidState, left); return; }
+  if(told==="none") startedAt=Date.now();
+  told=now; droid("setPlaybackState", {playbackState:now});
+}
 // Android's own Back button (and the back swipe). The app's shell does nothing with it by itself, so the phone would
 // leave the app at every Back. With the App plugin it does what people expect: it closes what is open (a policy text,
 // a sheet, the menu, the player), else goes one page back, and only on the first page (Home) leaves the app. Leaving
