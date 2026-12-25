@@ -1,6 +1,6 @@
-file: canzify-1.0.0-build12-unsigned.aab  (4.20 MB; 10.31 MB unpacked)
+file: canzify-1.0.0-build13.aab  (4.22 MB, signed; the facts below were read from the same bundle before signing)
 package: com.canzify.app
-version: 1.0.0  build number (versionCode): 12
+version: 1.0.0  build number (versionCode): 13
 runs on Android API 24 and newer; targets API 36
 permissions:
   android.permission.FOREGROUND_SERVICE
@@ -12,6 +12,8 @@ services:
   <service android:enabled="true" android:exported="true" android:foregroundServiceType="0x00000002" android:name="com.capgo.mediasession.MediaSessionService">
 debuggable: no; phone backups of the app's storage: false
 native libraries (.so): 0 -> 16 KB page size: nothing to align
-web files inside: 28; signature inside: none (unsigned)
+web files inside: 27; signature inside: the upload key (added after this reading)
+open-source notices inside: complete (1189 lines)
+songs inside: 10; songs for adults: 0; adult categories, radio slots or voice moods: none
 
 All facts are right.
