@@ -48,6 +48,13 @@ async def main():
     check("the owner's console is in the folder as its own page, closed to search engines, and the phone app's bundle leaves it out",
           sorted(os.listdir(os.path.join(OUT, "admin"))) == ["admin.css", "admin.js", "index.html", "manifest.json"] and 'name="robots" content="noindex,nofollow"' in adm
           and "admin" not in text("sitemap.xml") and "admin" not in text("robots.txt") and "admin" not in open(os.path.join(ROOT, "app", "build-www.mjs"), encoding="utf-8").read())
+    # The page names its scripts twice: first in the head, so that they are all asked for at once, then at the end, where they run.
+    twice = []
+    for rel in ("index.html", f"song/{SONG}/index.html", "privacy/index.html"):
+        h = text(rel); ahead = re.findall(r'<link rel="preload" href="([^"]+)" as="script">', h); run = [s for s in re.findall(r'<script src="([^"]+)"></script>', h) if s != "/plain.js"]
+        first = h.index('<script src="/plain.js"></script>')
+        if not (len(run) == 4 and ahead == run and all(h.index(f'<link rel="preload" href="{a}"') < first for a in ahead) and 0 < h.index('<link rel="stylesheet"') < first): twice.append((rel, ahead, run))
+    check("every page asks for its scripts and its styles at once, before anything runs, under the same addresses it runs them from", not twice, str(twice)[:300])
     keys = []
     for dp, _, fs in os.walk(OUT):
         for f in fs:
@@ -135,6 +142,12 @@ async def main():
         door = await pg.evaluate("({nav: !!document.querySelector('.nav'), words: document.body.innerText, title: document.title})")
         check("the console's address shows a visitor a sign-in form and nothing of the catalogue's back room", not door["nav"] and "Sign in" in door["words"] and "Reports" not in door["words"] and door["title"].startswith("Admin"), door["words"][:160].replace("\n", " / "))
         check("no script error and no missing file on the way", not problems and not failed, " | ".join((problems + failed)[:4]))
+        # one file that comes late holds up none of the others: the last script is asked for before the first one has come
+        slow = await b.new_context(viewport={"width": 390, "height": 844}); order = []; await slow.route(re.compile(r"^https://[a-z0-9]+\.supabase\.co/"), stand_in)
+        async def late(route): await asyncio.sleep(1.5); order.append("config.js came"); await route.continue_()
+        await slow.route(re.compile(r"/config\.js"), late); sp = await slow.new_page(); sp.on("request", lambda q: order.append("app.js asked") if re.search(r"/app\.js", q.url) else None)
+        await sp.goto(f"{HOME}/"); await sp.wait_for_selector("#main [data-song]"); await slow.close()
+        check("a script that comes late does not hold up the asking for the others", order[:2] == ["app.js asked", "config.js came"] and order.count("app.js asked") == 1, str(order))
         r = await pg.goto(f"{HOME}/no-such-page/"); gone = await pg.inner_text("body")
         check("a mistyped address gets a small page that leads home", r.status == 404 and "This page is not here" in gone and await pg.evaluate("!!document.querySelector('a[href=\"/\"]')"), gone[:120])
 
