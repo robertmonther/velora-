@@ -3,14 +3,15 @@
    The same texts are written out as plain web pages when the site is built (scripts/build_site.py:
    /privacy/, /terms/, /support/, /delete-account/, ...), because the app stores ask for real web addresses.
 
-   IMPORTANT: written by Claude, who is not a lawyer (first on 11 Nov 2026; for the free launch on 3 Dec 2026; one sentence about the sign-in on 8 Dec, the open-source part on 10 Dec).
+   IMPORTANT: written by Claude, who is not a lawyer (first on 11 Nov 2026; for the free launch on 3 Dec 2026; one sentence about the sign-in on 8 Dec, the open-source part on 10 Dec;
+   on 22 Dec what the phone app carries: no songs for adults).
    They follow Dutch and EU rules as far as we could check and say what the code really does. A lawyer has not
    read them yet: that is an open point in docs/LEGAL.md, and it must happen before the site sells anything.
    Business details come from config.js (business); prices from config.js (prices).
    When the terms of use or the privacy policy change in a way that matters: raise termsVersion in config.js. */
 (function (root) {
   "use strict";
-  const DATE = "10 December 2026";
+  const DATE = "22 December 2026";
   // [address, title, one line, belongs to the shop]
   const ALL = [
     ["/support", "Help and contact", "Questions, problems, and how to reach us.", false],
@@ -28,20 +29,24 @@
   function build(ctx) {
     const C = ctx.CFG || {}, B = C.business || {}, P = C.prices || {}, name = C.siteName || "Canzify";
     const sales = ctx.sales !== false;
+    // The phone app is the clean edition: it carries no song with explicit lyrics and no song made for adults.
+    // Inside the app the pages say that; on the website they say how explicit songs are marked there.
+    const app = ctx.native === true;
+    const appClean = "The phone app has no songs with explicit lyrics and no songs made for adults.";
     const who = B.name || ctx.creator, mail = C.support || B.email || "", listed = "(listed here before sales open)";
     const contact = mail ? mail : "the contact address on the page “Who we are”";
     const price = k => (P[k] && P[k].price) || "";
     const minAge = (C.accounts && C.accounts.minAge) || 16;
     const country = B.country || "the Netherlands";
     // other people's open-source work on the site: named here, with its notices and licence texts one tap away
-    const oss = ["Open-source software and fonts", [`${name} uses a few works that other people share under open licences: the Supabase client and lamejs (software), and the fonts Inter and Playfair Display. Thank you to their makers.`, ["file", "/notices", "vendor/THIRD-PARTY-NOTICES.txt", "Their notices and licence texts"]]];
+    const oss = ["Open-source software and fonts", [`${name} uses a few works that other people share under open licences: the Supabase client and lamejs (software), and the fonts Inter and Playfair Display.${app ? " The app itself is built with Capacitor and two plug-ins by Capgo, on AndroidX and Apache Cordova." : ""} Thank you to their makers.`, ["file", "/notices", "vendor/THIRD-PARTY-NOTICES.txt", "Their notices and licence texts"]]];
     return {
       "/support": [
         ["Write to us", [mail ? ["mail", mail] : `Use the contact address on the page “Who we are”.`, "We answer within a few days, in English, Dutch or Arabic. If it is about one song, add the song's name."]],
         ["Is " + name + " free?", [`Yes. ${name} is in its launch period and everything in it is free: every song plays whole, the radio never stops, and there is nothing to buy.`, "Later, some features may become paid. If that happens we say so clearly, here and inside the app, before it starts. Nothing is ever charged unless you order it yourself."]],
         ["Do I need an account?", ["No. Listening needs no account. An account is optional: it lets you get news from us by email, if you ask for it."]],
         ["The microphone", ["Tap a microphone and say a song, a few words of its lyrics, a mood (“something romantic”) or a command (“next”, “play the radio”), in English or Arabic.", "Your phone or browser turns your voice into text with its own speech service. " + name + " gets only the text, uses it to find the song and keeps nothing. If the microphone is blocked, allow it for " + name + " in your phone's or browser's settings."]],
-        ["Explicit songs", ["Songs with explicit lyrics carry an “E” mark. To hide them on your device: Menu, Settings, “Hide explicit songs”."]],
+        ["Explicit songs", [app ? appClean : "Songs with explicit lyrics carry an “E” mark. To hide them on your device: Menu, Settings, “Hide explicit songs”. " + appClean]],
         ["Something is wrong with a song", ["Every song has a Report button, in the player and on the song's page. Choose what is wrong and send it; you can also hide the song on your device there. We read every report."]],
         ["Using a song in your own video", ["The songs are here for listening. Licenses to use them in videos, podcasts or ads are not sold at the moment. If you want to use a song, write to us first."]],
         ["The music stops, or does not start", [["Check your connection: the songs are played from the internet, not stored on your phone.", "On Android, the app shows the song in your notifications while it plays; it keeps playing with the screen off.", "If one song will not load, the player moves on to the next by itself. Tell us which song it was."]]],
@@ -53,7 +58,7 @@
         ["2. What " + name + " is", [`${name} is a music library and a radio. You can listen to whole songs.` + (sales ? " You can also get a license to use a song in your own content." : "") + " The songs are AI-assisted: see “Content rules, AI and reports”."]],
         ["3. The launch period", [`${name} is in its launch period. Everything in it is free, and there is nothing to buy.`, "Later, some features may become paid. If that happens we say so clearly, on this page and inside the app, before it starts. Nothing is ever charged unless you order it yourself."]],
         ["4. Listening", ["Listening is free and needs no account.", ["Listening is for your personal use.", "Do not download, record, copy or re-upload the songs, the covers or the lyrics, and do not get around the technical protection.", "Do not use the songs, lyrics or covers to train or test AI systems, or to copy a voice.", "Do not collect the catalogue with automated tools."], sales ? "To use a song in a video, a podcast, an ad or anything else you publish, you need a license: see “License terms”." : `To use a song in a video, a podcast, an ad or anything else you publish, you need our permission in writing first: write to ${contact}.`]],
-        ["5. Explicit songs", ["Some songs have explicit lyrics. They carry an “E” mark. You can hide them on your device in Settings."]],
+        ["5. Explicit songs", [app ? appClean : "On the website, some songs have explicit lyrics. They carry an “E” mark. You can hide them on your device in Settings. " + appClean]],
         ["6. Your account", [`An account is optional. You can create one if you are ${minAge} or older.`, ["Give your real email address and keep your password to yourself.", "One account is for one person.", "News by email is sent only if you ask for it, and you can stop it at any time in your account.", "You can take a break (no email from us, nothing deleted) or delete your account at any time in “Your account”." + (sales ? " Licenses you bought stay valid." : "")], "We may pause or close an account that breaks these terms. We tell you why, and you can answer."]],
         ["7. Uploading songs", ["Uploading is only for accounts we have approved.", ["You upload only songs you made or own all rights to: the recording, the lyrics and the cover.", "No covers of other people's songs, no samples without permission, no imitation of a real person's voice.", "You say truthfully whether AI was used and what it made.", "You stay the owner. You give us the permission to store, stream, show and promote the song on " + name + (sales ? ", and to license it to others on the terms you choose," : "") + " for as long as it is listed.", "You are responsible for what you upload. If someone makes a justified claim against a song, we may take it off the list."], "On publishing we write a dated ownership record with fingerprints of your files. It is evidence of what was uploaded and when. It is not a copyright registration."]],
         ["8. What we promise, and what we do not", [`We run ${name} with care, but it can be unavailable for a while, and songs can be removed. We do not promise that it is always reachable.`, sales ? "We are liable for damage we cause on purpose or through gross negligence, and for what the law does not allow us to exclude. For other damage our liability is limited to what you paid us in the twelve months before." : "We are liable for damage we cause on purpose or through gross negligence, and for what the law does not allow us to exclude. For other damage we are not liable: the service is free.", "Nothing in these terms takes away rights that the law of your country gives you as a consumer."]],
@@ -82,7 +87,7 @@
         ["1. Who is responsible", [`${who}, ${country}. Contact: ${contact}.`]],
         ["2. In short", [["Listening needs no account, and we do not track you.", "No advertising, no analytics, no tracking cookies, no selling of data.", "We keep only what an account or a report needs.", "We do not use anything about you to train AI."]]],
         ["3. What we keep, and why", [[
-          "Without an account: nothing about you on our side. Your device remembers, for you only: the songs you played recently, your settings (explicit songs, voice), the songs you hid" + (sales ? ", the numbers of licenses bought on it" : "") + ", and, in the app, whether our own server answered the last time. You can clear this in Settings; removing the app or clearing the browser removes it too. This is stored on your device, not in cookies, and none of it needs your consent because the site cannot work without it.",
+          "Without an account: nothing about you on our side. Your device remembers, for you only: the songs you played recently, your settings (" + (app ? "voice" : "explicit songs, voice") + "), the songs you hid" + (sales ? ", the numbers of licenses bought on it" : "") + ", and, in the app, whether our own server answered the last time. You can clear this in Settings; removing the app or clearing the browser removes it too. This is stored on your device, not in cookies, and none of it needs your consent because the site cannot work without it.",
           "When you open the site or the app: the computers that deliver the pages and the songs see your IP address and what kind of device asks, as every website does. This is needed to deliver them and to keep the service safe (our legitimate interest). They keep technical logs for a short time.",
           "Account: your email address, your name, a protected form of your password (we cannot read it), the time you agreed to these terms and which version, and your choice about news by email. Needed to run your account (contract). News is sent only with your consent, which you can take back in your account at any time. While you are signed in, your device keeps your sign-in, so that you do not have to enter it again; signing out removes it.",
           "A break: if you pause your account we keep the date until which it rests.",
@@ -113,7 +118,7 @@
       ],
       "/content": [
         ["1. AI and the music on " + name, ["The songs are AI-assisted, and we say so on every song: under “Credits” you see who wrote the lyrics, who produced the song and what the AI made (music, voice, lyrics or cover) and with which tool."]],
-        ["2. Explicit songs", ["Songs with explicit lyrics carry an “E” mark. Covers show no nudity. You can hide explicit songs on your device in Settings."]],
+        ["2. Explicit songs", [app ? appClean + " Covers show no nudity." : "On the website, songs with explicit lyrics carry an “E” mark, and you can hide them on your device in Settings. Covers show no nudity. " + appClean]],
         ["3. What may not be on " + name, [["Songs, lyrics or covers that belong to someone else, including covers and samples without permission.", "Imitations of a real person's voice or likeness without that person's permission.", "Anything sexual that involves minors, in any form. We remove it and report it.", "Hate, threats, harassment, or calls for violence.", "Anything else that is against the law."]]],
         ["4. Report a song", [`Every song has a Report button, in the player and on the song's page. You can also write to ${contact}.`, "We read every report, decide without delay, and, if you gave an address, tell you what we decided and why. If the song was uploaded by someone else, we tell them too, and they can answer. Whoever keeps breaking the rules loses the right to upload."]],
         ["5. If a song uses your work (rights holders)", [`Write to ${contact} with: the address of the song's page; what your work is and where the original can be found; your name and email address; and a sentence that what you write is true and that you are the owner or act for the owner. We take a song off while we look at a claim that is clear, and we answer within 7 days.`]],
