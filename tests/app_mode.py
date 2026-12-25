@@ -23,7 +23,7 @@ CORS = {"access-control-allow-origin": "*", "access-control-allow-headers": "*"}
 # service (the MediaSession plugin): what the page tells it lands in __media, the buttons it registers in __buttons.
 BRIDGE = """window.__shared = []; window.__media = []; window.__app = []; window.__buttons = {};
 window.Capacitor = { isNativePlatform: () => true, getPlatform: () => "android", isPluginAvailable: n => n === "MediaSession" || n === "Share" || n === "App",
-  nativePromise: (plugin, method, options) => { (plugin === "MediaSession" ? window.__media : plugin === "App" ? window.__app : window.__shared).push({plugin, method, options});
+  nativePromise: (plugin, method, options) => { (plugin === "MediaSession" ? window.__media : plugin === "App" ? window.__app : window.__shared).push({plugin, method, options, at: Date.now()});
     return Promise.resolve(plugin === "App" && method === "getLaunchUrl" && window.__launch ? {url: window.__launch} : {}); },
   nativeCallback: (plugin, method, options, cb) => { if (plugin === "MediaSession" && method === "setActionHandler") window.__buttons[options.action] = cb;
     if (plugin === "App" && method === "addListener" && options.eventName === "backButton") window.__back = cb;
@@ -86,6 +86,17 @@ async def main():
         check("the player has no License button or license card, and plays the song from the website", np["lic"] == 0 and not np["text"] and np["src"].startswith(SITE + "media/"), str(np))
         # Android: the playback service hears about the song, and its buttons work the player
         await pg.wait_for_function("window.__media.some(m => m.method === 'setPlaybackState' && m.options.playbackState === 'playing')", timeout=8000)
+        # ... once for each change, and nothing while it is still starting: two starts on top of each other leave a session
+        # behind that nobody can end (25 Dec 2026, one of eight emulators)
+        start = await pg.evaluate("""async () => { const a = document.querySelector('audio'), wait = ms => new Promise(r => setTimeout(r, ms));
+            const told = () => window.__media.filter(m => m.method === 'setPlaybackState'), words = l => l.map(m => m.options.playbackState);
+            for (let i = 0; i < 60 && !(a.currentTime > 0); i++) await wait(50);      // now both "play" and "playing" have come
+            const first = words(told()); a.pause(); await wait(300); const early = told().length;
+            for (let i = 0; i < 80 && told().length < 2; i++) await wait(50);
+            const all = told(), gap = all.length > 1 ? all[1].at - all[0].at : 0, second = words(all.slice(1));
+            a.play().catch(() => {}); await wait(300); return { first, early, second, gap, third: words(told().slice(all.length)) }; }""")
+        check("Android: the playback service is started once: it hears each change once, and nothing in its first three seconds",
+              start["first"] == ["playing"] and start["early"] == 1 and start["second"] == ["paused"] and start["gap"] >= 2900 and start["third"] == ["playing"], str(start))
         ms = await pg.evaluate("""async () => { const title = document.querySelector('#npTitle').textContent, a = document.querySelector('audio');
             const meta = window.__media.filter(m => m.method === 'setMetadata').pop();
             window.__buttons.pause({action: 'pause'}); await new Promise(r => setTimeout(r, 250)); const paused = a.paused, said = window.__media.filter(m => m.method === 'setPlaybackState').pop().options.playbackState;

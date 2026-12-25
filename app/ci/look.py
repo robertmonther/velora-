@@ -268,7 +268,7 @@ C_ICON = "the icon has a one-colour layer for themed home screens"
 C_DARK = "the home page also opens on a phone in dark mode"
 C_SIDE = "the tablet turns sideways and the page follows"
 C_PLAY = "a song plays and Android sees a media session with its title"
-C_SERVICE = "the playback service runs in the foreground while music plays"
+C_SERVICE = "the playback service is started once and runs in the foreground while music plays"
 C_BACK = "the music goes on after leaving the app (22 s in the background)"
 C_KEYS = "the phone's own media buttons pause and play the song"
 C_LOG = "no crash and no script error in the phone's log"
@@ -421,9 +421,12 @@ def media():
     meta = re.search(r"metadata:.*?description=(.*)", text)
     return (int(m.group(1)) if m else None, int(m.group(2)) if m else None, (meta.group(1).strip()[:160] if meta else ""))
 def service():
+    """The playback service: (is it there, in the foreground, will Android tell it when nobody needs it any more).
+    The last one is False after two starts on top of each other: then the service never ends its media session."""
     d = sh(f"dumpsys activity services {APP}")
     rec = re.search(r"ServiceRecord\{[^}]*MediaSessionService[^}]*\}(.*?)(?=ServiceRecord\{|\Z)", d, re.S)
-    return bool(rec), bool(rec and re.search(r"isForeground=true", rec.group(1)))
+    bound = re.findall(r"hasBound=(true|false)", rec.group(1)) if rec else []
+    return bool(rec), bool(rec and re.search(r"isForeground=true", rec.group(1))), "false" not in bound if bound else None
 def film_start(seconds):
     try:
         return subprocess.Popen(["adb", "shell", "screenrecord", "--bit-rate", "1200000", "--size", "540x1200" if not TABLET else "800x500", "--time-limit", str(seconds), "/sdcard/playback.mp4"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
@@ -456,9 +459,9 @@ def playback():
     STEP = "playing a song, the first seconds after the tap on Stream"
     alive(8)
     s1 = media(); svc1 = service()
-    note(f"Playing, app in front: media session state {s1[0]} (3 = playing), position {s1[1]} ms, shows: {s1[2]!r}; playback service there: {svc1[0]}, in the foreground: {svc1[1]}")
+    note(f"Playing, app in front: media session state {s1[0]} (3 = playing), position {s1[1]} ms, shows: {s1[2]!r}; playback service there: {svc1[0]}, in the foreground: {svc1[1]}, started once: {'not known' if svc1[2] is None else svc1[2]}")
     verdict(C_PLAY, s1[0] == 3 and bool(s1[2]), f"state {s1[0]}, {s1[2][:60]}")
-    verdict(C_SERVICE, svc1[0] and svc1[1])
+    verdict(C_SERVICE, svc1[0] and svc1[1] and svc1[2] is not False, f"there {svc1[0]}, in the foreground {svc1[1]}, started once {svc1[2]}")
     if filming: settle(); shot("6-playing")
     STEP = "playing a song, with the app in the background"
     sh("input keyevent 3"); time.sleep(22)               # the Home button: the app goes to the background

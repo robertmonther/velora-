@@ -47,6 +47,11 @@ and carries the same clean pages; it waits for an Apple account ("iPhone: what i
   on), it closed an app that was opened by a link, and the music stopped (Android 14, 15 and 16, found by `ci/look.py`).
   Swiping the app away from the recent apps ends the music and its notification (`MainActivity.java`). The icon has a
   one-colour layer for themed home screens.
+- **The playback service is started once.** The page tells it each change once and leaves it alone in its first three
+  seconds (`droidState` in `app.js`). Told twice while it starts ("play" and "playing" come together at the first song),
+  the plugin starts it twice, and Android then never tells the service that nobody needs it any more: its session, or
+  even its notification, stays after the app is gone. Seen on one of eight emulators on 25 Dec 2026; the plugin's
+  newest version (9.0.4) has the same fault. `ci/look.py` reads Android's own record of it ("started once").
 - **Voice** uses the phone's own speech service instead of the browser's (a web page inside an app has none). The
   plugin is `@capgo/capacitor-speech-recognition` (version pinned in `package.json`; MPL-2.0 licence, unchanged). The
   first tap opens the voice sheet, which says in one line what the microphone is for; the phone's own question comes
