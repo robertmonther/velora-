@@ -4,7 +4,7 @@ This file is the memory of the publish-readiness work. A session that knows noth
 "The finishing pass of 22 Dec 2026" (the next section): it says what is done and what is next. Do not redo what is
 listed under "Done". Last written: 25 Dec 2026 (Amsterdam). Stages 1 to 9 are done but for what only Robert
 can allow: read "Stage 9", "The stores review" and "The web and security review" below first. The admin console's database part is on the live project since 25 Dec.
-Ten questions wait for his word ("To tell Robert").
+Robert answered them all on 25 Dec ("Robert's word of 25 Dec 2026", second part).
 
 ## The finishing pass of 22 Dec 2026 (read this first)
 
@@ -22,8 +22,7 @@ https://app.notion.com/p/43eb248bc67f8108841ad0621a973528 (inside the project pa
 
 1. **The clean app, in code: DONE (22 Dec).** See "Done (22 Dec 2026)" below.
 2. **Build 13: DONE (22 Dec),** but for one thing only Robert can allow: the signed file is in Drive and was sent
-   to him, not on GitHub (this kind of session may not create a GitHub Release, and the branch `store-files` needs
-   his OK). See "Done (22 Dec 2026): stages 2 to 4".
+   to him, and is on the branch `store-files` since 25 Dec (with his OK). See "Done (22 Dec 2026): stages 2 to 4".
 3. **Store page: DONE (22 Dec).** New real pictures from the clean app (phone, 7 and 10 inch, an opened foldable,
    iPhone, iPad), English and Dutch texts without the "E" line, every Play Console answer from the new code, the
    closed-test kit with a day-by-day plan and a feedback sheet. The Arabic invitation and questions go on the
@@ -52,9 +51,8 @@ https://app.notion.com/p/43eb248bc67f8108841ad0621a973528 (inside the project pa
 
 **Rules of this session that a later session must know:**
 
-- The session may push only to the branch `claude/laughing-meitner-bisunz`. `main`, `site` and `store-files` are
-  not touched without Robert saying so. Until he does, `main` still holds the state of 10 Dec and the branch `site`
-  the website built from it. Bringing the work to `main` is ONE question for Robert (asked on 22 Dec).
+- Robert gave his word on 25 Dec: the work is on `main` (plain fast-forward), and `store-files` holds build 13. The
+  branch `site` is built from `main` by GitHub, never by hand. A later session follows its own branch rules.
 - No pull request unless he asks. No force-push. Deleting anything on Drive or GitHub needs his OK.
 - Nothing that costs money without his OK: the domain, the two developer accounts, Strix.
 
@@ -152,7 +150,7 @@ https://app.notion.com/p/43eb248bc67f8108841ad0621a973528 (inside the project pa
 | Publish-day steps for Robert | Notion page "Canzify · [Arabic: publish-day steps]" inside the project page (Arabic; written again on 22 Dec: before the day, part 1 the website, part 2 Google Play, part 3 the iPhone): https://app.notion.com/p/430b248bc67f8142825bf970cd863b4e ; its twin is a Google Doc of the same title in the Drive folder "Velora" |
 | Signed store bundle, build 13 | Drive folder "Velora": `canzify-1.0.0-build13.aab` (id 1gVtdqXzxrmdaPjswlUajCQq5d6Lx0C35); sent to Robert in the chat of 22 Dec. 4,216,175 bytes, sha256 `cb03d055e207365dad2eedb22d816722a4238039c456c5e72f90161d621b3a0f`, made from commit `abadf95`; no file that goes into the app changed after that commit (checked on 22 Dec with `git diff --stat abadf95..HEAD`) |
 | Drive folder "Velora", what is current | the signed bundle; `canzify-playback-film-build13.mp4` (id 1Mrgiv2_8sseZ_I6oZtvhTOC8AIfUUt9Y); the twin of the publish-day page (Google Doc of the same title, made again on 25 Dec, id 1MhxvMB67lzFfB5K7jLlecsa5VVn3wM3kn5A-zyw7aiE); the report with the pictures of every screen size (PDF, id 1qKitWB2NR4jW75kPbon6xGkdKnJi2nPb); the testers' answer sheet (id 1dZkHiTK19Qtjk8DzYRWqih5qBTIceh51Si7wWxpRGEk); the copy of the Notion project page (Google Doc of the same title, made on 23 Dec, id 1t3x9THU4DZ0zkIg3ejPC77pHgXtOPsiKk5FwUxxa3zQ; it leaves the song records out on purpose); the secrets folder |
-| Drive folder "Velora", what is old (waits for Robert: keep or delete) | the twins of 10 Dec and 22 Dec, both renamed "old, do not use" (ids 1-IpuLNcFeYllpE5Bzo0fa7FcjeN-vHhAdMtV-45Yr70 and 1-E8g6gjvt98iTnH0EW9rdvT1mQnfWUGKbzHunly_D44); the start-here document of 15 Nov, renamed "old" (id 1qcygz_0_b7xIS4qxhj2NhqNJP8Xj7tRVz8QfxmfvPFw); folder `velora-full-2026-11-15`; `velora-screens-2026-11-15.jpg`; `velora-code-2026-11-15.zip` |
+| Drive folder "Velora", what is old (moved on 25 Dec to the old-copies folder in Drive's Archive; look again on 25 Jan 2027) | the twins of 10 Dec and 22 Dec, both renamed "old, do not use" (ids 1-IpuLNcFeYllpE5Bzo0fa7FcjeN-vHhAdMtV-45Yr70 and 1-E8g6gjvt98iTnH0EW9rdvT1mQnfWUGKbzHunly_D44); the start-here document of 15 Nov, renamed "old" (id 1qcygz_0_b7xIS4qxhj2NhqNJP8Xj7tRVz8QfxmfvPFw); folder `velora-full-2026-11-15`; `velora-screens-2026-11-15.jpg`; `velora-code-2026-11-15.zip` |
 
 ## Done (3 Dec 2026)
 
@@ -312,9 +310,8 @@ and done on a lighter model. Commit ee36a0f.
   shop. The key and its password were deleted from this machine afterwards.
 - **Where the signed bundle is:** in the Drive folder "Velora" (file id `1gVtdqXzxrmdaPjswlUajCQq5d6Lx0C35`) and sent
   to Robert in the chat. **Not on GitHub:** creating a release answered "not permitted for this session type" (a
-  deliberate limit, not worked around), and the branch `store-files` may not be pushed without Robert's OK.
-  **Careful: `store-files` still holds build 12, which carries all 25 songs. Build 12 must never be uploaded to a
-  store.** Replacing it there with build 13 (and the new pictures, facts and film) is a question for Robert.
+  deliberate limit, not worked around). Since 25 Dec it is also on the branch `store-files`, with the new pictures,
+  facts and film, in place of build 12 (Robert's OK). Build 12 carries all 25 songs: never upload it to a store.
 - **iPhone:** the same run built the Xcode project for the simulator with Xcode 26.6; the build's note says "the
   privacy manifest is inside the app", "10 songs inside, none for adults", `com.canzify.app`, "Canzify", 1.0.0,
   build 13, iPhone and iPad. What is left for the upload day: `app/README.md`, "iPhone: what is left".
@@ -380,9 +377,8 @@ and done on a lighter model. Commit ee36a0f.
 ## Done (22 Dec 2026): stage 7 (one version everywhere)
 
 - **GitHub:** the branch `claude/laughing-meitner-bisunz` holds everything: the code, `README.md`, this file, the
-  store kit, the docs. `main` waits for Robert's word. The signed bundle is not on GitHub: a Release cannot be made
-  from this kind of session, and the branch `store-files` needs his OK. **Careful:** `store-files` still holds the
-  signed build 12 with all 25 songs. It must never be uploaded to a store.
+  store kit, the docs. Both changed on 25 Dec with Robert's OK: the work is on `main`, and the signed build 13 is on
+  the branch `store-files` in place of build 12.
 - **Notion, the project page** was renamed "Canzify: song app and website (formerly Velora)" and brought up to
   date: a short note in Arabic at the top for Robert, "Where we are (22 Dec 2026)", what Canzify is today, the
   links, "The app against the pitfalls page (22 Dec 2026)", the decisions of 22 Dec, the day log. Its sub-pages: the
@@ -717,6 +713,29 @@ by him, not by the public. He also thinks ahead to hundreds of thousands of peop
   (`docs/UPLOAD-STUDIO.md`, section 7). Before real traffic: a paid plan, or file storage next to it. Not decided.
 - Passed on to his Pastelle session and written on the Notion page "Pastelle", as he asked.
 
+### Second part, the same morning: settle it all, no more questions, nothing old in the way
+
+Robert said: do everything necessary without asking him, he gives the authority for it; he wants the big things now,
+not the small ones; the products are being made ready to show and to update later, marketing and backers come next;
+and he gets lost in disorder, so there must be one clear place for each thing, and everything old goes into one
+folder for old copies, on Notion and on Drive, to be looked at after a month and then thrown away if nobody needed it.
+What that settled:
+
+| Question | Settled |
+| --- | --- |
+| Bring the work to `main` | Done, plain fast-forward. |
+| Build 13 on `store-files` | Done, in place of build 12. |
+| Old Velora material on Drive | Moved to the old-copies folder in Drive's Archive. Nothing deleted. |
+| Old branches (`before-claude-player`, `upload-studio`, `ci-perm-test`) | Kept, under names that start with `old/`. |
+| The five songs shaped like "The Hanging Tree" | They stay; not important to him now. The advice and the button (Songs > Take off) stay written down. |
+| The two addresses in the history of two old commits | Left alone: taking them out means rewriting `main` by force. |
+| Channel links in the footer, trader or not, five songs private on Suno | Publish-day matters; on the publish-day page. |
+| Strix (it costs money), the lawyer | Later, when there is money. Paying always needs his own yes. |
+| The two zips Drive did not take | Not needed: the pictures are on `store-files`, the built site is the branch `site`. |
+
+**Still needs his own yes, always:** paying, publishing or uploading to a store, deleting for good.
+**Look at the old copies again on 25 Jan 2027.** Ask him once, then throw away what nobody used.
+
 ## To tell Robert at hand-over (one at a time)
 
 - The Hostinger connector needs him to sign in again; nothing was done on Hostinger.
@@ -724,17 +743,7 @@ by him, not by the public. He also thinks ahead to hundreds of thousands of peop
 - The app is the website inside a native shell: fine for Google Play with his own content; for Apple a risk (4.2).
 - The keys email went out on 8 Dec from Robert's second Gmail account (the one the connector has) to his main one.
 - What was decided alone (the list above), and which open questions remain.
-- 22 Dec: these wait for his word. (1) Bring the work to `main` (a plain fast-forward; it rebuilds the branch
-  `site`, and the app builds again on GitHub). (2) Put build 13 on the branch `store-files` in place of build 12, or
-  he adds the file to a GitHub Release by hand. (3) Old material named Velora on Drive, and the branches
-  `before-claude-player`, `upload-studio` and `ci-perm-test`: keep or delete. (4) The two Gmail addresses in the
-  history of two old commits: taking them out means rewriting `main` by force. (5) The footer's channel links
-  (empty today, so not shown). (6) Strix on publish day, with a spending cap: 10 USD covers the code only, the code
-  and the live site together need 20 to 30 USD. (7) Trader or not, for the two stores.
-  (8) The five songs set to private on Suno. (9) The two zips Drive did not take (the store pictures, sent in the
-  chat; the built site, which is also the branch `site` once the work is on `main`).
-- 23 Dec: one more. (10) The five songs shaped like "The Hanging Tree": keep
-  them in the app, or take them off until a lawyer has answered ("The stores review" above).
+- The questions of 22 and 23 Dec are all settled: see "Robert's word of 25 Dec 2026", second part.
 
 ## What this machine can and cannot do
 

@@ -25,13 +25,17 @@ songs and the pictures belong to Robert Monther (`LICENSE`). Other people's open
 
 | Place | What is there |
 | --- | --- |
-| **GitHub** (this repo) | The code, branch `main`. The branch `site` is the ready-to-host copy made from `main` by `site.yml` (never edit it); Hostinger pulls it on the publish day. The pre-release `site-look` holds the Safari-engine check's pictures; `android-test` the newest Android test file. |
+| **GitHub** (this repo) | The code, branch `main`. The branch `site` is the ready-to-host copy made from `main` by `site.yml` (never edit it); Hostinger pulls it on the publish day. The branch `store-files` holds the signed Android bundle for Google Play (build 13), the store pictures and the film. Branches that start with `old/` are old copies. The pre-release `site-look` holds the Safari-engine check's pictures; `android-test` the newest Android test file. |
 | **Notion**, page "Canzify: song app and website (formerly Velora)" (under "Music World") | The status ("Where we are"), the audit against the launch pitfalls, the decisions, the links; and the page "Canzify · publish-day steps" (in Arabic) for the publish day. |
 | **Google Drive**, folder "Velora" | The signed Android bundle for Google Play (build 13), the playback film for Google's form, the twin of the publish-day page, a copy of the Notion project page, the testers' answer sheet. Keys and passwords are only in the private secrets folder and the Notion secrets page, never here or in the code. |
 
 - Test address (the same files as the branch `site`): https://canzify-preview-robertmonther.vercel.app (kept out of
   search engines; redeployed after each finished round).
 - The website goes live by the publish-day page (`docs/GO-LIVE.md` is its English technical twin).
+
+**Looking for something?** The code: here, `main`. How it works: `docs/`. What was changed and why, and what comes
+next: `HANDOFF.md`. The files for Google Play: the branch `store-files`. The steps of the publish day:
+`docs/GO-LIVE.md`. Old things: branches named `old/...`, and one old-copies folder on Drive and one on Notion.
 
 ## What it does
 

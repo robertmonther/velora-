@@ -91,8 +91,8 @@ CANZIFY_UPLOAD_STORE_PASSWORD='<from the secrets page>' scripts/sign-aab.sh canz
 
 The certificate's SHA-256 starts with `1D:CC:65:55`. The store bundle is build 13: `canzify-1.0.0-build13.aab` in
 the Drive folder "Velora" (its own SHA-256 starts with `cb03d055`), with the playback film beside it; the store
-pictures are in `store/pictures/`. **The branch `store-files` still holds build 12, which carries all 25 songs: never
-upload that one.** With Play App Signing, Google keeps the app signing key; we keep the upload key. If the upload
+pictures are in `store/pictures/`. The same files are on the branch `store-files`. Build 12 is old and carries all 25
+songs: never upload that one. With Play App Signing, Google keeps the app signing key; we keep the upload key. If the upload
 key is lost, the account owner asks Play Console for an upload-key reset (it takes a few days).
 
 ## Before a store release
