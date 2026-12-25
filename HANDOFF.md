@@ -2,7 +2,7 @@
 
 This file is the memory of the publish-readiness work. A session that knows nothing reads this first and goes on from
 "The finishing pass of 22 Dec 2026" (the next section): it says what is done and what is next. Do not redo what is
-listed under "Done". Last written: 23 Dec 2026, 18:50 (Amsterdam). Stages 1 to 9 are done but for what only Robert
+listed under "Done". Last written: 25 Dec 2026 (Amsterdam). Stages 1 to 9 are done but for what only Robert
 can allow: read "Stage 9", "The stores review" and "The web and security review" below first. One step waits for Robert before the admin console works (its database part), and ten
 questions wait for his word ("To tell Robert").
 
@@ -706,6 +706,23 @@ Chrome; no secret goes on the host.
 
 - The site carries the notices and licence texts of the open-source work it uses, and "Who we are" names it.
 - The Safari-engine look is the website's check for iPhone, iPad and Mac: 43 checks on GitHub's Mac machines.
+
+## Robert's word of 25 Dec 2026: publish first, content after
+
+In his words (from Arabic, typed): the content in there now was a trial; it does not matter if the app has one or two
+songs, or none, if that makes Google Play easier; "after we publish we put in all the content". The songs are put in
+by him, not by the public. He also thinks ahead to hundreds of thousands of people listening.
+
+- **So the number of songs never holds the launch back.** Build 13 stays the file for the store.
+- **Few, but not empty** (Claude's advice): an app that opens with nothing to play can be refused.
+- **New songs need no new app version:** what he uploads in the studio reaches the website and the app by itself, and
+  the app refuses a song marked for adults (`app.js`, CLEAN).
+- **The five songs shaped like "The Hanging Tree":** his word makes taking them off easy (five songs stay). It is not
+  done: it is his button in the admin console (Songs > Take off), after the database change. Then make the store
+  pictures again, because they show The Skeleton Key.
+- **Many listeners:** the free server plan carries about 1,000 full plays of uploaded songs a month
+  (`docs/UPLOAD-STUDIO.md`, section 7). Before real traffic: a paid plan, or file storage next to it. Not decided.
+- Passed on to his Pastelle session and written on the Notion page "Pastelle", as he asked.
 
 ## To tell Robert at hand-over (one at a time)
 
