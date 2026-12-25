@@ -9,8 +9,9 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
 
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
         // Music keeps playing with the screen locked and with the silent switch on (needs the "audio" background mode in Info.plist).
+        // Only the kind of sound is set here. The sound itself is switched on by the first Play (the web view does it), so
+        // opening Canzify never stops music that another app is playing.
         try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .default)
-        try? AVAudioSession.sharedInstance().setActive(true)
         return true
     }
 

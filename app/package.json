@@ -5,7 +5,8 @@
   "description": "The Canzify site wrapped as an Android and iPhone app (Capacitor). See README.md.",
   "scripts": {
     "www": "node build-www.mjs",
-    "sync": "node build-www.mjs && cap sync",
+    "sync": "node build-www.mjs && cap sync android",
+    "sync:ios": "node build-www.mjs --ios && cap sync ios",
     "icons": "capacitor-assets generate --iconBackgroundColor '#121214' --iconBackgroundColorDark '#121214' --splashBackgroundColor '#121214' --splashBackgroundColorDark '#121214'"
   },
   "dependencies": {

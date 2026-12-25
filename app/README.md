@@ -78,7 +78,9 @@ strips behind the phone's bars, the round icon on the launch screen.
   finished file is not signed with that key.
 - **iPhone:** GitHub only checks that the Xcode project builds for the simulator. A file that installs on a real
   iPhone needs an Apple developer account and its signing keys.
-- On a computer: `npm ci`, `npm run sync`, then open `android/` in Android Studio or `ios/App/App.xcodeproj` in Xcode.
+- On a computer: `npm ci`, then `npm run sync` and open `android/` in Android Studio, or `npm run sync:ios` and open
+  `ios/App/App.xcodeproj` in Xcode. (The two copies of the pages differ in one file: each app's own list of
+  open-source parts.)
 
 ## Signing the store bundle
 
@@ -128,7 +130,7 @@ Left for the upload day, in order. Each needs Robert's account or his OK:
 2. **The app's record:** register the app ID `com.canzify.app` and make the app in App Store Connect (name "Canzify",
    primary language English).
 3. **Signing and upload need a Mac with Xcode,** or Apple's own Xcode Cloud. Signing keys stay off GitHub, as for
-   Android. There: `npm ci`, `npm run sync`, open `ios/App/App.xcodeproj`, choose the team, Archive, upload.
+   Android. There: `npm ci`, `npm run sync:ios`, open `ios/App/App.xcodeproj`, choose the team, Archive, upload.
 4. **From April 2027 Apple takes only uploads built with Xcode 27 (the iOS 27 kit).** Capacitor 8 is fine until then.
    After that the project moves to Capacitor 9 first (it needs Xcode 27 and iOS 16 or newer): a small, known step,
    to be done only when the upload day is near.

@@ -174,7 +174,7 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - run: npm ci --no-audit --no-fund
-      - run: node build-www.mjs
+      - run: node build-www.mjs --ios
       - run: npx cap sync ios
       - name: Which Xcode builds it (Apple asks for Xcode 26 or newer since 28 April 2026)
         run: xcodebuild -version | tee "$RUNNER_TEMP/ios-build.txt"
@@ -187,7 +187,7 @@ jobs:
           echo "built: $app" | tee -a "$RUNNER_TEMP/ios-build.txt"
           test -f "$app/PrivacyInfo.xcprivacy" && echo "the privacy manifest is inside the app" | tee -a "$RUNNER_TEMP/ios-build.txt"
           # the clean edition: the pages inside the finished app pass the same lock as app/www (no song for adults)
-          (cd ../.. && node build-www.mjs --check "$app/public") | tail -n 1 | tee -a "$RUNNER_TEMP/ios-build.txt"
+          (cd ../.. && node build-www.mjs --ios --check "$app/public") | tail -n 1 | tee -a "$RUNNER_TEMP/ios-build.txt"
           /usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" -c "Print :CFBundleDisplayName" -c "Print :CFBundleShortVersionString" -c "Print :CFBundleVersion" -c "Print :UIDeviceFamily" "$app/Info.plist" | tee -a "$RUNNER_TEMP/ios-build.txt"
       - name: Put the build note next to the Android files
         if: always()

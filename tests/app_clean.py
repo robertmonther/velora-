@@ -67,10 +67,10 @@ async def looks(pg, label):
           and await pg.evaluate("!document.querySelector('.e-badge, .a18')"), str(sorted(set(titles) & out_ids))[:200])
     check(f"{label}: the song the server sends for everyone is there; the three it sends for adults are not",
           "up-1" in titles and not ({"up-2", "up-3", "up-4"} & set(titles)) and "Server Song Marked" not in home and "Adult Category" not in home, str(titles)[:300])
-    t = await text_of(pg, "#/song/" + OUT[0]["id"])
-    check(f"{label}: the page of a song for adults does not exist in the app", "Song not found" in t and OUT[0]["title"] not in t, t[:120])
+    t = await text_of(pg, "#/song/" + OUT[0]["id"]); neutral = lambda t: "Not in the app" in t and "Open the website" in t and not re.search(r"adult|explicit|sensual|18", t, re.I)
+    check(f"{label}: the page of a song for adults does not exist in the app: it says so in neutral words and names nothing of the song", neutral(t) and OUT[0]["title"] not in t and OUT[0]["id"] not in t, t[:160])
     t = await text_of(pg, "#/song/up-2")
-    check(f"{label}: the page of an adult song from the server does not exist either", "Song not found" in t, t[:120])
+    check(f"{label}: the page of an adult song from the server does not exist either", neutral(t) and "Server Song" not in t, t[:160])
     adult_id = next(c["id"] for c in FULL["categories"] if c.get("adult"))
     t = await text_of(pg, "#/genre/" + adult_id)
     check(f"{label}: the adult category has no page", "Category not found" in t, t[:120])
@@ -165,6 +165,13 @@ async def main():
         check("the website in a plain browser still has the adult category, the switch for explicit songs and the page of every song",
               all(c in browse for c in ADULT_CATS) and "Explicit songs" in sett and OUT[0]["title"] in sp, browse[:120])
         await br.close()
+    # each phone's copy carries its own open-source notices: every part it ships, and no part of the other phone's app
+    note = lambda: open(os.path.join(WWW, "vendor", "THIRD-PARTY-NOTICES.txt"), encoding="utf-8").read(); droid = note()
+    ios = subprocess.run(["node", "build-www.mjs", "--ios"], cwd=os.path.join(ROOT, "app"), capture_output=True, text=True); apple = note() if ios.returncode == 0 else ios.stderr
+    back = subprocess.run(["node", "build-www.mjs"], cwd=os.path.join(ROOT, "app"), capture_output=True, text=True)
+    both = ("Supabase", "lamejs", "Inter", "Playfair", "Capacitor", "Capgo", "Apache Cordova")
+    check("each phone's app lists its own open-source parts: AndroidX and Kotlin on Android, none of it (and no other phone's name) on the iPhone",
+          back.returncode == 0 and all(w in droid and w in apple for w in both) and all(w in droid for w in ("AndroidX", "Kotlin", "cordova-android")) and not re.search("android|kotlin|google play", apple, re.I) and "cordova-ios" in apple, apple[-200:])
     print(f"\n{sum(results)} of {len(results)} clean-edition checks passed")
     sys.exit(0 if all(results) else 1)
 

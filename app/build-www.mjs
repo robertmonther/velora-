@@ -1,4 +1,6 @@
-// Copies the site into app/www for the phone app. Run from the app folder:  node build-www.mjs
+// Copies the site into app/www for the phone app. Run from the app folder:  node build-www.mjs        (Android)
+//                                                                            node build-www.mjs --ios  (iPhone)
+// The two copies differ in one file, the open-source notices: each names what its own app carries.
 // The app carries the pages, styles, scripts, fonts and catalogue. Songs, covers and videos are NOT copied:
 // the app loads them from the same place as the website (config.js: mediaFrom, siteUrl), so the app stays small
 // and a new song needs no new app version.
@@ -17,6 +19,8 @@ const here = dirname(fileURLToPath(import.meta.url)), root = join(here, ".."), o
 const FILES = ["index.html", "styles.css", "studio.css", "app.js", "backend.js", "voice.js", "studio.js", "studio-audio.js", "encoder-worker.js", "legal.js", "manifest.json"];
 const FOLDERS = ["vendor", "assets"];
 const fail = why => { throw new Error("app/www was NOT built: " + why); };
+// The iPhone's copy names no other phone and no other store on any page (Apple's review guideline 2.3.10).
+const IOS = process.argv.includes("--ios"), OTHER_PHONE = /Android|Kotlin|Google Play/i;
 
 // A settings or data file of the site, read the way a browser reads it: the file sets one thing on "window".
 function load(file, name) {
@@ -114,12 +118,12 @@ const mit = text("@capacitor", "core", "LICENSE"), mitPlugins = text("@capacitor
 const apache = ["xcode", "gradle-to-js"].map(n => text(n, "LICENSE")).find(t => /Apache License\s+Version 2\.0/.test(t) && /TERMS AND CONDITIONS/.test(t)) || "";
 const haveTexts = !!(mit && mitPlugins && mpl && apache);
 let notices = readFileSync(join(root, "vendor", "THIRD-PARTY-NOTICES.txt"), "utf8").replace(/\s+$/, "");
-notices += block("THE PHONE APP (Android and iPhone)", `The phone app is these same pages inside a small native shell. Besides the works listed above, the app carries the
+notices += block("THE PHONE APP", `The phone app is these same pages inside a small native shell. Besides the works listed above, the app carries the
 works below in compiled form, unchanged.
 
-5. ${v("@capacitor/core", "Capacitor")} (the shell: its core, Android and iOS parts) and its plug-ins ${v("@capacitor/app", "App")} and ${v("@capacitor/share", "Share")}
-   What it does here: it shows the pages inside the app, hands a link to the phone's share sheet and tells the
-   pages about the Back button.
+5. ${v("@capacitor/core", "Capacitor")} (the shell: its core and its ${IOS ? "iPhone" : "Android"} part) and its plug-ins ${v("@capacitor/app", "App")} and ${v("@capacitor/share", "Share")}
+   What it does here: it shows the pages inside the app${IOS ? " and hands a link to the phone's share sheet." : `, hands a link to the phone's share sheet, and tells the
+   pages about the Back button and about a song link that was opened.`}
    Licence: MIT. Copyright (c) 2017-present Drifty Co. (Capacitor); Copyright 2020-present Ionic (the plug-ins).
    Source: https://github.com/ionic-team/capacitor and https://github.com/ionic-team/capacitor-plugins
 
@@ -130,26 +134,28 @@ works below in compiled form, unchanged.
    Source code: https://github.com/Cap-go/capacitor-media-session and
    https://github.com/Cap-go/capacitor-speech-recognition (also inside the npm packages of the same names).
 
-7. Android only: AndroidX libraries (activity, appcompat, coordinatorlayout, core, core-splashscreen, fragment, media,
+${IOS ? "" : `7. AndroidX libraries (activity, appcompat, coordinatorlayout, core, core-splashscreen, fragment, media,
    webkit) and the libraries they bring with them, among them the Kotlin standard library and kotlinx.coroutines
    Licence: Apache License, version 2.0. Copyright The Android Open Source Project; Kotlin: Copyright JetBrains
    s.r.o. and Kotlin Programming Language contributors.
    Source: https://android.googlesource.com/platform/frameworks/support and https://github.com/JetBrains/kotlin
 
-8. Apache Cordova${cordova ? " (Android: the framework " + cordova + ", which Capacitor carries for older plug-ins)" : ""}
+`}${IOS ? "7. Apache Cordova (the parts of its iOS library that Capacitor carries for older plug-ins)" : "8. Apache Cordova" + (cordova ? " (the framework " + cordova + ", which Capacitor carries for older plug-ins)" : "")}
    Licence: Apache License, version 2.0.
    Notice: Apache Cordova. Copyright 2012 The Apache Software Foundation. This product includes software developed
    at The Apache Software Foundation (http://www.apache.org/).
-   Source: https://github.com/apache/cordova-android`);
+   Source: https://github.com/apache/cordova-${IOS ? "ios" : "android"}`);
 if (haveTexts) notices += block("MIT License: Capacitor", mit) + block("MIT License: the Capacitor plug-ins App and Share", mitPlugins)
-  + block("Mozilla Public License, version 2.0: the Capgo plug-ins", mpl) + block("Apache License, version 2.0: AndroidX, Kotlin, Apache Cordova", apache);
+  + block("Mozilla Public License, version 2.0: the Capgo plug-ins", mpl) + block("Apache License, version 2.0: " + (IOS ? "Apache Cordova" : "AndroidX, Kotlin, Apache Cordova"), apache);
 else notices += block("Licence texts of the phone app's parts", "This copy was built without the installed packages, so the texts are not here. They are:\nMIT: https://opensource.org/license/mit  ·  MPL-2.0: https://www.mozilla.org/MPL/2.0/  ·  Apache-2.0: https://www.apache.org/licenses/LICENSE-2.0");
 save("vendor/THIRD-PARTY-NOTICES.txt", notices.replace("open-source software and fonts on this website", "open-source software and fonts in the phone app").replace("The website also carries the works below", "The app also carries the works below") + "\n");
+const namesOther = dir => { const m = readFileSync(join(dir, "vendor", "THIRD-PARTY-NOTICES.txt"), "utf8").match(OTHER_PHONE); if (IOS && m) fail(`the iPhone's open-source notices name another phone: "${m[0]}"`); };
+namesOther(out);
 if (!haveTexts) console.log("NOTE: built without app/node_modules (npm ci): the notices list the app's parts but do not carry their licence texts");
 
 // ---- The last lock: read the finished folder back ----
 // The same lock can be put on another copy of the folder:  node build-www.mjs --check <folder>
-// (the iPhone build uses it on the "public" folder inside the finished app).
+// (the iPhone build uses it, with --ios, on the "public" folder inside the finished app).
 const walk = d => readdirSync(d).flatMap(n => { const p = join(d, n); return statSync(p).isDirectory() ? walk(p) : [p]; });
 // What must be nowhere: each removed song's number, its files, its name (in the data files) and its words.
 const marks = [];
@@ -182,5 +188,6 @@ const also = process.argv.indexOf("--check");
 if (also > 0) {
   const dir = resolve(process.argv[also + 1] || "");
   if (!existsSync(join(dir, "data", "catalogue.js"))) fail("--check: no app pages in " + dir);
-  console.log(`the same lock holds for ${dir}: ${lock(dir)} songs inside, none for adults`);
+  namesOther(dir);
+  console.log(`the same lock holds for ${dir}: ${lock(dir)} songs inside, none for adults` + (IOS ? "; its notices name only the iPhone's own parts" : ""));
 }
