@@ -288,6 +288,7 @@ function createMatcher(opt){
 let X = null, M = null, WORDS = {}, on = false;                 // what app.js lends us, the matcher, the dictionary
 let lang = "en", place = "off";
 let isOpen = false, closing = false, wasPlaying = false, live = null, turn = 0, unlocked = false;
+let micState = "";                                               // the browser's own answer about the microphone: granted, denied, prompt, or "" (it does not say)
 const LANGS = ["en", "ar"], PLACES = ["fab", "pill", "top", "off"];
 const $ = s => document.querySelector(s);
 const T = () => WORDS.text || {};                                 // the sheet's own words: English only, like the rest of the site
@@ -309,6 +310,7 @@ function init(ctx){
   lang = LANGS.indexOf(savedLang) >= 0 ? savedLang : deviceLang();
   place = PLACES.indexOf(savedPlace) >= 0 ? savedPlace : PLACES.indexOf(cfg().place) >= 0 ? cfg().place : "off";
   on = true; document.documentElement.classList.add("voice-on"); paintPlace();
+  if(!ctx.NATIVE) try{ navigator.permissions.query({ name: "microphone" }).then(s => { micState = s.state; s.onchange = () => { micState = s.state; }; }, () => {}); }catch(e){}
   document.addEventListener("click", e => { const b = e.target.closest("[data-voice]"); if(b){ e.preventDefault(); open(); } });
   // The sheet lives in the site's own window (#modal). When that closes, for whatever reason, stop listening.
   const body = $("#mBody");
@@ -348,7 +350,8 @@ function setState(s, msg){
   const b = $("#vxMic"), st = $("#vxState"), t = T(); if(!b || !st) return;
   b.classList.toggle("on", s === "listening"); b.classList.toggle("wait", s === "starting" || s === "thinking"); b.disabled = s === "typeonly";
   b.setAttribute("aria-label", s === "listening" ? t.stop : t.tap); b.dataset.state = s;
-  st.textContent = msg !== undefined ? msg : s === "listening" ? fill(t.listening, langName(lang)) : s === "starting" ? t.starting : s === "thinking" ? t.thinking : t.tap;
+  st.textContent = msg !== undefined ? msg : s === "listening" ? fill(t.listening, langName(lang)) : s === "starting" ? t.starting : s === "thinking" ? t.thinking : s === "ask" ? (X.NATIVE ? t.askApp : t.ask) : t.tap;
+  st.classList.toggle("why", s === "ask");
 }
 const heard = txt => { const h = $("#vxHeard"); if(h) h.textContent = txt ? "“" + txt + "”" : ""; };
 const results = html => { const r = $("#vxRes"); if(r) r.innerHTML = html || ""; };
@@ -358,15 +361,28 @@ const rows = list => list.map(s => `<button type="button" class="srow" data-vpic
 const otherBtn = cls => `<button type="button" class="btn ${cls} vx-other" data-vother>${X.icon("mic")}${X.esc(fill(T().other, langName(other())))}</button>`;
 const moodChips = () => `<div class="chips">${M.moods(6).map(c => `<button type="button" class="chip" data-vsay="${X.esc(c.name)}">${X.esc(c.name)}</button>`).join("")}</div>`;
 
-function open(){
+function open(late){                                             // late: this file had to be fetched first, so the tap is seconds old
   if(isOpen || !on) return;
   const a = X.audio; wasPlaying = !!X.current() && !a.paused && !a.ended;
   if(wasPlaying) a.pause();                                     // so the microphone hears the person, not the song
   isOpen = true; closing = false; unlock();
   X.openModal(sheet()); wire();
   try{ $("#vxMic").focus({ preventScroll: true }); }catch(e){}
-  listen();
+  askOrListen(late === true);
 }
+// The first time, the browser or phone will ask "may Canzify use the microphone?". Before that question comes up, the
+// sheet says in one line what the microphone is for, and waits for a tap on it. Once the microphone is allowed (or
+// refused, which the sheet explains) opening the sheet listens at once; only after a late start it waits for a tap,
+// because a browser starts the microphone and the music from a fresh tap only.
+function askOrListen(late){
+  const kind = engine();
+  if(kind === "web"){ if(micState !== "granted" && micState !== "denied" && !X.store.get("velora_voice_ok", false)) setState("ask"); else if(late) setState("idle"); else listen(); return; }
+  if(kind !== "native"){ listen(); return; }
+  setState("starting"); const my = turn;
+  within(root.Capacitor.nativePromise("SpeechRecognition", "checkPermissions", {}), 5000).then(p => p && p.speechRecognition, () => "").then(s => {
+    if(my !== turn || !document.getElementById("vx")) return; if(s === "prompt" || s === "prompt-with-rationale") setState("ask"); else listen(); });
+}
+const within = (p, ms) => new Promise((res, rej) => { const t = setTimeout(() => rej(new Error("timeout")), ms); p.then(v => { clearTimeout(t); res(v); }, e => { clearTimeout(t); rej(e); }); });
 function wire(){
   const box = $("#vx"); if(!box) return;
   box.addEventListener("click", e => {
@@ -375,13 +391,15 @@ function wire(){
     if(o){ switchLang(other()); return; }
     if(s){ say(s.dataset.vsay); return; }
     if(p){ const song = (X.songs() || []).find(x => x.id === p.dataset.vpick); if(song) finish(() => { X.playSong(song); X.toast(fill(T().song, song.title)); }); return; }
-    if(e.target.closest("#vxMic")){ const st = $("#vxMic").dataset.state; if(st === "listening" || st === "starting"){ if(live && live.stop) live.stop(); } else listen(); }
+    if(e.target.closest("#vxMic")){ const st = $("#vxMic").dataset.state; if(st === "listening" || st === "starting"){ if(live && live.stop) live.stop(); } else { unlock(); listen(); } }
   });
   $("#vxForm").addEventListener("submit", e => { e.preventDefault(); const v = $("#vxText").value.trim(); if(v) say(v); });
 }
 // Another language: draw the sheet again in it, then listen again.
 function switchLang(l){
+  const asking = ($("#vxMic") || { dataset: {} }).dataset.state === "ask";
   setLang(l); stopEars(); X.openModal(sheet()); wire(); try{ $("#vxMic").focus({ preventScroll: true }); }catch(_){}
+  if(asking){ setState("ask"); return; }                          // the question about the microphone has not come up yet: keep the reason on screen
   const my = turn; setState("starting"); setTimeout(() => { if(my === turn && document.getElementById("vx")) listen(); }, 300);   // give the old ear a moment to let go
 }
 // The sheet closed by itself (the X, Escape, a tap outside, another page): stop listening, give the music back.
@@ -398,7 +416,7 @@ function listen(){
   if(kind === "none"){ setState("typeonly", T()[X.NATIVE ? "unavailable" : "unsupported"]); try{ $("#vxText").focus(); }catch(e){} return; }
   setState("starting");
   const cb = {
-    start: () => { if(my === turn) setState("listening"); },
+    start: () => { if(!X.NATIVE && !X.store.get("velora_voice_ok", false)) X.store.set("velora_voice_ok", true); if(my === turn) setState("listening"); },
     interim: txt => { if(my === turn) heard(txt); },
     final: alts => { if(my !== turn) return; live = null; if(alts && alts.length) answer(alts, true); else fail("silent"); },
     error: code => { if(my !== turn) return; live = null; fail(code); }
@@ -406,7 +424,7 @@ function listen(){
   live = kind === "web" ? hearWeb(codes(lang), cb, 0) : hearNative(codes(lang), cb);
 }
 function fail(code){
-  const t = T(), msg = code === "blocked" ? (X.NATIVE ? t.blockedApp : t.blocked) : t[code] || t.failed;
+  const t = T(), msg = code === "blocked" ? (X.PLATFORM === "ios" ? t.blockedIos : X.NATIVE ? t.blockedApp : t.blocked) : t[code] || t.failed;
   if(code === "unavailable" || code === "unsupported"){ setState("typeonly", msg); try{ $("#vxText").focus(); }catch(e){} } else setState("idle", msg);
 }
 // The web: the browser's own speech service (Chrome, Edge, Safari, Samsung Internet).
@@ -440,7 +458,6 @@ function hearWeb(list, cb, at){
 // Inside the app: the phone's own speech service, through the app's speech plugin (see app/README.md).
 function hearNative(list, cb){
   const C = root.Capacitor, P = (m, o) => C.nativePromise("SpeechRecognition", m, o || {}); let gone = false;
-  const within = (p, ms) => new Promise((res, rej) => { const t = setTimeout(() => rej(new Error("timeout")), ms); p.then(v => { clearTimeout(t); res(v); }, e => { clearTimeout(t); rej(e); }); });
   const words = e => String((e && (e.message || e.errorMessage)) || e || "");
   const why = m => /permission/i.test(m) ? "blocked" : /no match|no speech|didn.?t understand/i.test(m) ? "silent" : /network/i.test(m) ? "offline" : /not available|unavailable|unable to find|not implemented|timeout/i.test(m) ? "unavailable" : "failed";
   (async () => {
@@ -473,7 +490,7 @@ function unlock(){
     put(0, "RIFF"); v.setUint32(4, 36 + n, true); put(8, "WAVEfmt "); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
     v.setUint32(24, 8000, true); v.setUint32(28, 8000, true); v.setUint16(32, 1, true); v.setUint16(34, 8, true); put(36, "data"); v.setUint32(40, n, true); b.fill(128, 44);
     const a = X.audio, u = URL.createObjectURL(new Blob([b], { type: "audio/wav" })), clean = () => { if(!X.current()){ a.pause(); a.removeAttribute("src"); a.load(); } URL.revokeObjectURL(u); };
-    a.src = u; const p = a.play(); if(p && p.then) p.then(clean, clean); else clean();
+    a.src = u; const p = a.play(); if(p && p.then) p.then(clean, () => { unlocked = false; clean(); }); else clean();
   }catch(e){}
 }
 

@@ -9,7 +9,8 @@ ErrorDocument 404 /404.html
 <IfModule mod_rewrite.c>
 RewriteEngine On
 # Nothing whose name starts with a dot is served: hidden files, and the ".git" folder that a deploy by Git leaves
-# behind. The one exception is /.well-known/, which the host needs to issue the https certificate.
+# behind. The one exception is /.well-known/: the host needs it to issue the https certificate, and Android reads
+# assetlinks.json there before it lets the app open song links (the answer must come straight, with no redirect).
 RewriteRule (^|/)\.(?!well-known(/|$)) - [F,L]
 # Notes, scripts and settings are never served, should one ever land in this folder
 RewriteRule \.(md|sql|py|mjs|ts|sh|lock|log|yml|yaml)$ - [F,L,NC]

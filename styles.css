@@ -268,7 +268,8 @@ main section{margin-top:30px}
 .hrow::-webkit-scrollbar{display:none}
 .hrow>*{scroll-snap-align:start}
 .tile{display:flex;flex-direction:column;gap:2px;background:none;border:0;padding:0;color:inherit;font:inherit;text-align:left;cursor:pointer;min-width:0}
-.tile-cover{display:block;width:100%;aspect-ratio:1;border-radius:6px;margin-bottom:6px;box-shadow:0 6px 18px rgba(0,0,0,.35);transition:transform .15s}
+.tile-cover{display:block;width:100%;aspect-ratio:1;border-radius:6px;margin-bottom:6px;background-color:#1d1d23;box-shadow:0 6px 18px rgba(0,0,0,.35);transition:transform .15s;overflow:hidden}
+.tile-cover img,.feat-cover img{display:block;width:100%;height:100%;object-fit:cover;pointer-events:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 .tile:hover .tile-cover{transform:translateY(-2px)}
 .tile-t{font-weight:700;font-size:14px;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .tile-s{font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -276,7 +277,7 @@ main section{margin-top:30px}
 .feat-cover{width:clamp(120px,36vw,170px);aspect-ratio:1;flex:none;border:0;padding:0;cursor:pointer}
 .feat-t{flex:1;min-width:0;padding:14px 14px 12px 0;display:flex;flex-direction:column}
 .feat-t h2{font-size:20px;margin:2px 0 2px;line-height:1.2;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.feat-actions{margin-top:auto;display:flex;justify-content:space-between;align-items:center}
+.feat-actions{margin-top:auto;padding-top:8px;display:flex;justify-content:space-between;align-items:center}
 .round-play{width:48px;height:48px;border-radius:50%;border:0;background:#fff;color:#111;display:grid;place-items:center;cursor:pointer;flex:none}
 .round-play svg{width:22px;height:22px}
 .st-wrap{display:flex;flex-direction:column;gap:8px;min-width:0}
@@ -730,3 +731,67 @@ main section.prem-why{background:var(--bg2);border-radius:16px;margin-top:32px}
 .sk-tile{flex:0 0 132px;height:132px}
 @keyframes sk{0%{background-position:100% 0}100%{background-position:0 0}}
 @media (prefers-reduced-motion:reduce){.sk{animation:none}}
+
+/* ---------- 25 Dec 2026: room for fingers ---------- */
+/* On a touch screen everything that can be tapped is at least 48 px high (Android asks for 48, Apple for 44), also
+   where it looks smaller. The small round-ended buttons keep their look: a see-through border above and below belongs
+   to the button, so a finger finds it, and the colour stops before it (hence the odd corner radius: 18 px seen, 24 px
+   high). Links inside a sentence stay as they are. tests/app_mode.py measures the pages. */
+@media (pointer:coarse){
+  .icon-btn{width:48px;height:48px}
+  .btn,.linkbtn,.help-mail,.np-video-btn,.seg button,.slot.tap,.libsearch input,.search input,.sbox input,.field input,.field select,.vx-type input{min-height:48px}
+  .tick,.choices .tick,.modal .tick:not(.agree){min-height:48px}
+  .chip,.pill,.lyr-more,.channels a{display:inline-flex;align-items:center}
+  .chip,.pill,.sec,.lyr-more,.channels a,.btn.sm,.upload-btn,.vx-langs .chip,.card .actions .btn{min-height:48px;min-width:48px;padding-block:0;border-block:6px solid transparent;border-radius:18px/24px;background-clip:padding-box !important}
+  .chip,.btn.ghost.sm{border-inline:0;box-shadow:inset 0 0 0 1px var(--line)}
+  .chip.on,.cat-chip{box-shadow:none}
+  .chip.on{border-block-color:transparent}
+  .rent-chip{height:48px;border:0;border-block:6px solid transparent;border-radius:18px/24px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.3);background-clip:padding-box !important}
+  .chips,.channels{row-gap:0}
+  .pillrow{padding-block:0;margin-bottom:0}
+  .topbar{padding-block:10px}
+  .topbar .brand{min-height:48px}
+  .topbar .search-btn{margin-right:-4px}
+  .topnav a,.topnav .navlink{display:inline-flex;align-items:center;min-height:48px}
+  .menu-btn{margin-left:-10px}
+  .search-mic{width:48px;height:48px;right:0}
+  .sbox-mic{width:48px;height:48px;margin-right:-12px}
+  .row-head>a{display:inline-flex;align-items:center;justify-content:flex-end;min-height:48px;min-width:48px;margin-block:-6px}
+  .row-head .muted>a:only-child{display:inline-flex;align-items:center;min-height:48px;min-width:48px;margin-block:-15px}
+  .skip{padding-block:14px}
+  .song-cats a,.song-artist a{display:inline-block;min-width:32px;padding:14px 0;margin:-14px 0}
+  .legal p>a:only-child{display:inline-flex;align-items:center;min-height:48px}
+  .legalnav{gap:0 8px}
+  .legalnav a{display:inline-flex;align-items:center;min-height:48px;padding-block:0;border-inline:0;border-block:6px solid transparent;border-radius:18px/24px;box-shadow:inset 0 0 0 1px var(--line);background-clip:padding-box !important}
+  .footlinks{gap:0 16px}
+  .footlinks a{display:inline-flex;align-items:center;min-height:48px;min-width:48px}
+  .faq summary{padding:12px 0;margin:-12px 0}
+  .close{top:10px;right:10px}
+  .swatch{width:48px;height:48px}
+  .pickline{min-height:48px}
+  .share-pick{max-height:250px}
+  /* the players */
+  .mini{padding-block:6px}
+  .mini-open{min-height:48px}
+  .mini-timeline .bar{height:36px;margin-bottom:-10px}
+  .np-head{padding:2px 0}
+  .np-bar{height:48px;margin-top:4px}
+  .np-times{margin-top:-14px;pointer-events:none}
+  .np-sections{padding-block:0}
+  .np-artist a{display:inline-block;min-width:48px;padding:13px 0;margin:-13px 0}
+  .np-extra .btn{box-shadow:inset 0 0 0 1px rgba(255,255,255,.3)}
+  .plyr .ll{min-height:48px;padding:6px 0}
+  .plyr .ll.gap{margin-top:8px}
+  /* the voice sheet */
+  .vx-langs{margin-top:-14px}
+  .vx-type .btn.sm{border-block:0;border-radius:var(--pill)}
+}
+@media (pointer:coarse) and (max-width:900px){
+  .topbar{padding-block:6px}
+  .menu-btn{margin-left:-12px}
+  .mini{padding:5px 6px 7px 8px}
+}
+/* A hint that is longer than its field ends in three dots, not in half a letter */
+input:placeholder-shown{text-overflow:ellipsis}
+/* The one line that says what the microphone is for, before the browser or phone asks (voice.js) */
+.vx-state.why{font:500 16px/1.5 var(--font);color:#d9d2cb;text-wrap:balance}

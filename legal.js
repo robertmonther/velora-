@@ -32,6 +32,9 @@
     // The phone app is the clean edition: it carries no song with explicit lyrics and no song made for adults.
     // Inside the app the pages say that; on the website they say how explicit songs are marked there.
     const app = ctx.native === true;
+    // Which phone the app runs on ("android" or "ios"; "" on the website). An app speaks of its own phone and store only:
+    // Apple turns down an iPhone app that names another one.
+    const on = app ? ctx.platform || "" : "";
     const appClean = "The phone app has no songs with explicit lyrics and no songs made for adults.";
     const who = B.name || ctx.creator, mail = C.support || B.email || "", listed = "(listed here before sales open)";
     const contact = mail ? mail : "the contact address on the page “Who we are”";
@@ -39,7 +42,7 @@
     const minAge = (C.accounts && C.accounts.minAge) || 16;
     const country = B.country || "the Netherlands";
     // other people's open-source work on the site: named here, with its notices and licence texts one tap away
-    const oss = ["Open-source software and fonts", [`${name} uses a few works that other people share under open licences: the Supabase client and lamejs (software), and the fonts Inter and Playfair Display.${app ? " The app itself is built with Capacitor and two plug-ins by Capgo, on AndroidX and Apache Cordova." : ""} Thank you to their makers.`, ["file", "/notices", "vendor/THIRD-PARTY-NOTICES.txt", "Their notices and licence texts"]]];
+    const oss = ["Open-source software and fonts", [`${name} uses a few works that other people share under open licences: the Supabase client and lamejs (software), and the fonts Inter and Playfair Display.${app ? " The app itself is built with Capacitor and two plug-ins by Capgo, on " + (on === "ios" ? "" : "AndroidX and ") + "Apache Cordova." : ""} Thank you to their makers.`, ["file", "/notices", "vendor/THIRD-PARTY-NOTICES.txt", "Their notices and licence texts"]]];
     return {
       "/support": [
         ["Write to us", [mail ? ["mail", mail] : `Use the contact address on the page “Who we are”.`, "We answer within a few days, in English, Dutch or Arabic. If it is about one song, add the song's name."]],
@@ -49,7 +52,7 @@
         ["Explicit songs", [app ? appClean : "Songs with explicit lyrics carry an “E” mark. To hide them on your device: Menu, Settings, “Hide explicit songs”. " + appClean]],
         ["Something is wrong with a song", ["Every song has a Report button, in the player and on the song's page. Choose what is wrong and send it; you can also hide the song on your device there. We read every report."]],
         ["Using a song in your own video", ["The songs are here for listening. Licenses to use them in videos, podcasts or ads are not sold at the moment. If you want to use a song, write to us first."]],
-        ["The music stops, or does not start", [["Check your connection: the songs are played from the internet, not stored on your phone.", "On Android, the app shows the song in your notifications while it plays; it keeps playing with the screen off.", "If one song will not load, the player moves on to the next by itself. Tell us which song it was."]]],
+        ["The music stops, or does not start", [["Check your connection: the songs are played from the internet, not stored on your phone.", on === "ios" ? "The song keeps playing with the screen off; you can pause it and skip from the lock screen." : (app ? "The app" : "On Android, the app") + " shows the song in your notifications while it plays; it keeps playing with the screen off.", "If one song will not load, the player moves on to the next by itself. Tell us which song it was."]]],
         ["Your account: a break, or deleting it", ["Menu, then your account. “Take a break” stops every email from us until you come back; nothing is deleted. “Delete my account” removes your sign-in, your name and your email address for good, at once.", ["go", "/delete-account", "Delete your account: every way to do it"]]],
         ["About the music", [`The lyrics, the ideas and the design of each song are written by ${ctx.creator}. The music and the voices are made with AI (Suno). Every song says so under “Credits”.`]]
       ],
@@ -93,7 +96,7 @@
           "A break: if you pause your account we keep the date until which it rests.",
           "Reports about songs: the song, what you chose and wrote, your email address if you give it, your account if you are signed in, and a scrambled form of your IP address, kept for 30 days, that only lets us stop floods of reports. Needed to deal with the report (our legitimate interest and legal duties for hosted content).",
           "Messages you send us: to answer you.",
-          "Voice: when you tap a microphone, your browser or your phone turns your speech into text with its own speech service (for example Google's or Apple's, under that company's terms). " + name + " receives only the text, uses it to find the song, and does not store it or send it anywhere. Nothing is recorded, and the microphone is only on while the listening window is open."
+          "Voice: when you tap a microphone, your browser or your phone turns your speech into text with its own speech service (" + (on === "ios" ? "Apple's, under Apple's terms" : "for example Google's" + (on === "android" ? "" : " or Apple's") + ", under that company's terms") + "). " + name + " receives only the text, uses it to find the song, and does not store it or send it anywhere. Nothing is recorded, and the microphone is only on while the listening window is open."
         ].concat(sales ? ["Purchases: your name, email, what you bought, the amount, the license number, a payment reference and the time you agreed to immediate delivery. Needed for the contract and for the tax records the law makes us keep for seven years."] : []).concat([
           "Uploads (approved accounts only): the song, cover, lyrics, credits, and the ownership record with the uploader's name, the time and file fingerprints. Needed to publish the song and to keep the record (contract and our legitimate interest in proof of origin)."
         ])]],
@@ -101,7 +104,9 @@
           "Supabase (Supabase Inc.): accounts, database and uploaded files, stored in the European Union (Frankfurt).",
           "Hostinger: our web host. It delivers the pages, the songs and the covers, and carries our email.",
           "jsDelivr: a public content network. Only when our own server cannot be reached, the app loads the songs and covers from there instead; it then sees your IP address.",
-          "Google Play (and, later, Apple's App Store), if you install the app from there: they handle the download under their own terms."
+          on === "ios" ? "Apple's App Store, if you installed the app from there: it handles the download under its own terms."
+            : on === "android" ? "Google Play, if you installed the app from there: it handles the download under its own terms."
+            : "Google Play (and, later, Apple's App Store), if you install the app from there: they handle the download under their own terms."
         ].concat(sales ? ["Our payment provider: handles the payment and its own fraud checks."] : []), "They work on our instructions and under contract. Where one of them is based outside the European Union, the transfer is covered by the European Commission's standard contract clauses. We do not give your data to anyone else, unless the law makes us."]],
         ["5. How long", [["Account data: until you delete your account. Deleting is immediate.", "Reports: up to two years after we dealt with them; the scrambled IP address for 30 days.", "Messages to us: two years."].concat(sales ? ["Purchase records: seven years (tax law)."] : []).concat(["Ownership records of uploaded songs: as long as the song has been published, and after, as proof."])]],
         ["6. Your rights", ["You can ask what we hold about you, have it corrected or deleted, limit or object to its use, take back a consent, and get a copy to take elsewhere. Write to us; we answer within a month. You can also complain to the Dutch data protection authority (Autoriteit Persoonsgegevens) or the authority in your country.", ["go", "/delete-account", "How to delete your account and your data"]]],

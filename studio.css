@@ -197,3 +197,10 @@ body.in-studio .footer{display:none}
 .st-more[open] summary::after{content:"–"}
 .st-more[open]{padding-bottom:6px}
 .st-more summary:focus-visible{outline:2px solid var(--pink);outline-offset:4px;border-radius:8px}
+
+/* Touch screens: everything to tap is at least 48 px high (the same rule as in styles.css) */
+@media (pointer:coarse){
+  .st .field input,.st .field select,.chips.pick .chip,.sy-line{min-height:48px}
+  .chips.pick .chip{padding-block:0}
+  .chips.pick .chip.on{border-block-color:transparent}
+}
