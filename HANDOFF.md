@@ -283,7 +283,7 @@ and done on a lighter model. Commit ee36a0f.
 - **iPhone:** `build-www.mjs` writes `app/VERSION` and `app/BUILD` into the Xcode project (it stood at build 1);
   `Info.plist` asks for `arm64` instead of the old `armv7`.
 - **Small catalogue:** categories with two songs join the home shelves when fewer than four have three.
-- `app/BUILD` was 13 and the page files carried `?v=20261222a` (since 25 Dec: 14 and `20261225b`; that stamp stands
+- `app/BUILD` was 13 and the page files carried `?v=20261222a` (since 25 Dec: 14 and `20261225c`; that stamp stands
   twice for each script now, in the preload line of the head and in the script tag, and a check compares the two).
 - No personal email address is in this file any more (two lines named Robert's Gmail accounts; they are still in
   the history of the commits 46c5f9d and cc4039a: taking them out of history would need a forced rewrite of `main`,

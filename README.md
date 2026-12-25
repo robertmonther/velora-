@@ -151,15 +151,15 @@ python3 tests/upload.py             # the upload: 50 (also needs ffmpeg)
 python3 tests/accounts.py           # accounts: 20
 python3 tests/payments.py           # payments, with a stand-in payment page: 27
 node --experimental-strip-types tests/payments_server.mjs   # the payment functions' own code: 32
-python3 tests/app_mode.py           # the site inside the phone app, the Android shell, the iPhone project: 21
-python3 tests/app_clean.py          # the phone app is the clean edition, no song for adults inside (needs node): 36
+python3 tests/app_mode.py           # the site inside the phone app, the Android shell, the iPhone project: 32
+python3 tests/app_clean.py          # the phone app is the clean edition, no song for adults inside (needs node): 37
 python3 tests/launch.py             # what a store reviewer and a first visitor meet: 36
-python3 tests/site_build.py         # the built folder for the host, with and without scripts: 27
+python3 tests/site_build.py         # the built folder for the host, with and without scripts: 30
 python3 tests/admin.py              # the owner's admin console (/admin/), on phones and a wide screen: 48
-python3 tests/hosting.py            # the host's settings on a real Apache (needs apache2): 18
+python3 tests/hosting.py            # the host's settings on a real Apache (needs apache2): 19
 LOOK_ENGINE=chromium python3 tests/safari_look.py   # a dry run of the Safari-engine look (43); the real one runs on GitHub's Macs
 node tests/voice.mjs                # voice: what the sentences mean, English and Arabic: 48
-python3 tests/voice.py              # voice: the microphone in the page and in the app: 31
+python3 tests/voice.py              # voice: the microphone in the page and in the app: 37
 ```
 
 All lines must say PASS.
