@@ -92,7 +92,7 @@ Deleting an account refuses the owner, an account with a published song, running
 
 | What | Why it stays for now | Later |
 | --- | --- | --- |
-| Reports show the email address a person typed in for an answer, also when the owner's password is older than 30 minutes (`my_reports`). | The owner needs it to answer. The same list is on the site's own page (`studio.js`, a file that is also inside the phone app), and it has worked this way since 3 December. | Show the address only after the password is typed again. That changes `my_reports`, the console and `studio.js`, so it goes with the next app build. |
+| Reports show the email address a person typed in for an answer, also when the owner's password is older than 30 minutes (`my_reports`). | The owner needs it to answer. The same list is on the site's own page (`studio.js`, a file that is also inside the phone app), and it has worked this way since 3 December. | Show the address only after the password is typed again. That changes `my_reports` on the live database (Supabase asks Robert himself), the console and `studio.js` (also inside the app). Build 14 did not take it in for that reason. |
 | An owner sign-in left open for more than 30 minutes can still read the numbers, the songs and the reports, take a song off or put it back, and close a report. It cannot open people's accounts or the news list, change a role or delete an account. Every change is in the log. | The 30-minute rule guards other people's accounts, not the daily work. | A second sign-in step for the owner (the rule already counts one), and signing out after a quiet time. |
 | The sign-in is kept in the browser storage of the site's address, shared with the public pages. | Both the site and the console forbid inline and foreign scripts. | An own address for the console, and the exact project host in its content rule instead of `https://*.supabase.co`. |
 | A song its uploader took off cannot be held off by the owner. | If it comes back and should not be there, the owner takes it off then, and that stays. | Only if outside uploaders ever need it. |
@@ -106,8 +106,16 @@ must ask for the password), the real host's headers, Strix.
 **Speed (Lighthouse 13.9.1, phone, slow network simulated, served locally).** Home page: Performance 78,
 Accessibility 100, Best Practices 100, SEO 100. The largest picture shows after 5.2 seconds: the first cover is set
 by script, so the browser finds it late. `/admin/`: 86, 100, 100, 54; the low last number is wanted, the page tells
-search engines to stay out. The fix for the home page is in files that are also inside the phone app, so it is on
-the list for the next build (`app/README.md`).
+search engines to stay out.
+
+**Speed after the fix, 25 December 2026 (build 14).** The 78 came from a small server that sent the files uncompressed;
+the host compresses them. Measured again with compression, the old page and the new one at the same moment. On a phone
+line that is really slowed (Lighthouse, "devtools" throttling, 1.6 Mbit/s): Performance 70 before and 88 now, the first
+cover after 7.3 seconds before and 3.5 now. With the calculated method, the one Google's PageSpeed page uses, both lie
+between 90 and 97 from run to run. The cause was not only the covers: the content rule stands in the page itself, and
+Chrome then asks for each script only after the one before it. Now all are asked for at once, in the head
+(`index.html`), the covers are real pictures, and the voice files come last. Two checks in `tests/site_build.py` keep it
+that way.
 
 **Checked after the fixes:** `tests/admin.py` (48 checks), 110 SQL checks on a local Postgres 16, on the schema
 loaded from nothing and on the schema before the change plus the migration `admin_console`; both give the

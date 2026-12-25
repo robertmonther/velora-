@@ -1,7 +1,7 @@
 # Store listing: Canzify (ready to paste)
 
-Last written: 23 December 2026 (corrected after the stores review, see the end). Nothing has been submitted. Every answer below was taken from the code as it is at
-build 13 (`com.canzify.app`, version 1.0.0), which is the **clean edition**: the app carries no song with explicit
+Last written: 25 December 2026 (brought to build 14; the store answers stay the same). Nothing has been submitted. Every answer below was taken from the code as it is at
+build 14 (`com.canzify.app`, version 1.0.0), which is the **clean edition**: the app carries no song with explicit
 lyrics and no song made for adults (Robert's rule of 22 Dec 2026; those songs stay on the website). Today the app
 carries 10 songs. Store rules change: read each form again on the day.
 
@@ -87,8 +87,8 @@ De songteksten, de ideeën en het ontwerp van de nummers zijn geschreven door de
 | Foldable screenshots (an opened fold, upright; Play asks for 3 from April 2027) | `play-foldable-1840x2208/` (6) |
 | (Apple, later) iPhone 6.9" and iPad 13" | `apple-iphone-6.9in-1320x2868/`, `apple-ipad-13in-2064x2752/` |
 
-Real screens, made on 22 Dec 2026 with `python3 app/store/make_pictures.py`: the script builds the app's own pages
-and photographs exactly that folder, so the pictures show what is inside build 13 (the ten songs, the app's own radio
+Real screens, made on 25 Dec 2026 with `python3 app/store/make_pictures.py`: the script builds the app's own pages
+and photographs exactly that folder, so the pictures show what is inside build 14 (the ten songs, the app's own radio
 schedule, no shop). In each folder: 1 home, 2 the player, 3 lyrics, 4 radio, 5 search and browse, 6 a song's page.
 
 If the form asks whether the store pictures were made with AI: the icon and the feature graphic are drawn by a small
@@ -189,12 +189,13 @@ a song or the radio keeps playing when the screen is off or another app is open,
 on the lock screen. The user starts it by pressing Play. It stays while a song is playing or paused, so the
 lock-screen controls can start the song again, and it ends when the app is closed. The form asks for a
 description (the sentences above) and a link to a video: the film `look-a36-store-playback-film.mp4`, made by
-the emulator check of build 13 on Android 16 (20 seconds: a song plays, the notification shade shows the media
+the emulator check of build 14 on Android 16 (20 seconds: a song plays, the notification shade shows the media
 controls, the song goes on), is among the files of the GitHub pre-release "android-test"; a copy named
-`canzify-playback-film-build13.mp4` is in the Drive folder "Velora". Robert shares that Drive file by link on the day
+`canzify-playback-film-build14.mp4` is in the Drive folder "Velora". Robert shares that Drive file by link on the day
 and pastes the link into the form (or records one on a phone: play a song, lock the phone, show the controls).
 
-**Permissions:** INTERNET; RECORD_AUDIO (voice search, asked the first time the microphone is tapped);
+**Permissions:** INTERNET; RECORD_AUDIO (voice search: the app first says in one line what the microphone is for, and
+the phone asks after a tap on the mic there);
 FOREGROUND_SERVICE and FOREGROUND_SERVICE_MEDIA_PLAYBACK (playback in the background). Nothing else: no location, no
 contacts, no storage, no notifications permission, no advertising ID.
 

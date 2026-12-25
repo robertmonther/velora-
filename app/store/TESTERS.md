@@ -4,7 +4,7 @@ Google Play asks a new personal developer account for a closed test before the a
 testers, opted in for 14 days in a row (checked on 22 Dec 2026). A tester who leaves and joins again starts their 14
 days again, so invite 15 to 20 people. Testers must also really use the app, not only install it.
 
-What they test is build 13, the clean edition: ten songs, none with explicit lyrics and none made for adults.
+What they test is build 14, the clean edition: ten songs, none with explicit lyrics and none made for adults.
 
 The kit has three parts: the invitation (Arabic, English, Dutch), the feedback questions (the same three languages)
 and the sheet that collects the answers. The Arabic texts are on the Notion publish-day page and in its Drive twin
@@ -28,7 +28,7 @@ and the sheet that collects the answers. The Arabic texts are on the Notion publ
 1. Testing > Closed testing > Create track (or use "Alpha"). Countries: Netherlands and the testers' countries.
 2. Testers: an email list with the testers' Gmail addresses (the ones on their Android phones). Feedback URL or email
    address: support@canzify.com.
-3. Upload the signed bundle (`canzify-1.0.0-build13.aab` or newer), give the release a name, roll it out to the
+3. Upload the signed bundle (`canzify-1.0.0-build14.aab` or newer), give the release a name, roll it out to the
    closed track.
 4. Copy the "Join on Android" link and send it with the invitation below.
 5. Count the days from the day the 12th tester has joined. After 14 days: Apply for production, with the answers in

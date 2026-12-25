@@ -51,7 +51,7 @@ https://app.notion.com/p/43eb248bc67f8108841ad0621a973528 (inside the project pa
 
 **Rules of this session that a later session must know:**
 
-- Robert gave his word on 25 Dec: the work is on `main` (plain fast-forward), and `store-files` holds build 13. The
+- Robert gave his word on 25 Dec: the work is on `main` (plain fast-forward), and `store-files` holds build 14. The
   branch `site` is built from `main` by GitHub, never by hand. A later session follows its own branch rules.
 - No pull request unless he asks. No force-push. Deleting anything on Drive or GitHub needs his OK.
 - Nothing that costs money without his OK: the domain, the two developer accounts, Strix.
@@ -139,10 +139,10 @@ https://app.notion.com/p/43eb248bc67f8108841ad0621a973528 (inside the project pa
 
 | What | Where |
 | --- | --- |
-| Code | github.com/robertmonther/velora- (the repo keeps its old name). `main` = the state of 10 Dec. The finishing pass of 22 Dec is on the branch `claude/laughing-meitner-bisunz` until Robert says it may go to `main`. Clone in the session of 22 Dec: `/home/user/velora-` |
-| Built app files | GitHub pre-release `android-test`: test APK, unsigned store bundle `canzify-<v>-build<n>-unsigned.aab`, `canzify-store-check.apk`, `facts.txt`, emulator pictures and notes `look-<run>-*`, `iphone-build-check.txt` |
+| Code | github.com/robertmonther/velora- (the repo keeps its old name). `main` holds everything since 25 Dec; the branch of the sessions, `claude/laughing-meitner-bisunz`, stands at the same commit. Clone in the session of 22 to 25 Dec: `/home/user/velora-` |
+| Built app files | GitHub pre-release `android-test`: test APK, unsigned store bundle `canzify-<v>-build<n>-unsigned.aab`, `canzify-store-check.apk`, `store-bundle-facts.txt`, emulator pictures and notes `look-<run>-*`, `iphone-build-check.txt` |
 | Built website | branch `site` (made by `.github/workflows/site.yml` on every push to main) |
-| Preview link | https://canzify-preview-robertmonther.vercel.app (Vercel project `canzify-preview`, id prj_yLFEWIfjw9YbXaqKwfYzvagdSJ6e, team team_mzzdlIF4yhLwPBP1dA2UGaeu; build: `python3 scripts/build_site.py --preview --out dist/site`, output `dist/site`). Git pushes do NOT deploy it by themselves: after a push, call the Vercel connector's create_deployment (gitSource github robertmonther/velora-, the branch as ref, target production). On 22 Dec it shows the session branch at `9d6bf78`. |
+| Preview link | https://canzify-preview-robertmonther.vercel.app (Vercel project `canzify-preview`, id prj_yLFEWIfjw9YbXaqKwfYzvagdSJ6e, team team_mzzdlIF4yhLwPBP1dA2UGaeu; build: `python3 scripts/build_site.py --preview --out dist/site`, output `dist/site`). Git pushes do NOT deploy it by themselves: after a push, call the Vercel connector's create_deployment (gitSource github robertmonther/velora-, `main` as ref with the commit as sha, target production). On 25 Dec it shows `main` at `996907e` (build 14's pages). |
 | Project page | Notion "Canzify: song app and website (formerly Velora)" (link above; renamed on 22 Dec). The inspection of 22 Dec, the plan and what happened to each finding: its sub-page, https://app.notion.com/p/43eb248bc67f8108841ad0621a973528 |
 | Secrets | Notion page "Canzify · [Arabic: keys and secrets] · [do not delete]" inside the project page: https://app.notion.com/p/42bb248bc67f81d79a68f00da7e81d26 ; Drive folder of the same title, id 14TI6Hpeq-NSww5sgKza-lb03I5xIyBWf, inside the project folder "Velora" (id 1AIikZCO1OX5y8YV2HC1ZV5MoqSD2-99Y) |
 | Server | Supabase project "velora" (jbnburfenipnpruhqyst, Frankfurt, free plan) |
@@ -283,7 +283,8 @@ and done on a lighter model. Commit ee36a0f.
 - **iPhone:** `build-www.mjs` writes `app/VERSION` and `app/BUILD` into the Xcode project (it stood at build 1);
   `Info.plist` asks for `arm64` instead of the old `armv7`.
 - **Small catalogue:** categories with two songs join the home shelves when fewer than four have three.
-- `app/BUILD` is 13. The page files carry `?v=20261222a`.
+- `app/BUILD` was 13 and the page files carried `?v=20261222a` (since 25 Dec: 14 and `20261225b`; that stamp stands
+  twice for each script now, in the preload line of the head and in the script tag, and a check compares the two).
 - No personal email address is in this file any more (two lines named Robert's Gmail accounts; they are still in
   the history of the commits 46c5f9d and cc4039a: taking them out of history would need a forced rewrite of `main`,
   which is Robert's call).
@@ -501,8 +502,9 @@ project. Each finding was checked in the code before anything was changed. The f
   the owner; "Download their data" leaves out ownership records, payment references, files and log lines;
   `report_song` trusts a header the caller can set for its hourly limit.
 - **For the next app build (`app/README.md`):** the home page's first cover shows late on a slow phone connection
-  (Lighthouse, phone: Performance 78, the other three 100); the home description is 167 characters; the reports
-  list should show a sender's address only after the password is typed again.
+  (Lighthouse, phone: Performance 78, the other three 100; measured on a server without compression); the home
+  description is 167 characters: **both done in build 14 (25 Dec).** Still open: the reports list should show a
+  sender's address only after the password is typed again (it changes the live database: Robert's own yes).
 - **Not tested by anyone:** the live Supabase project with real tokens, the real host's headers, Strix. The two
   checks for the day the site is live are in `docs/GO-LIVE.md` (step 7) and on the publish-day page (step 7.9).
 - **Strix, the cost said plainly:** the tool's own examples cap a code-only run at 10 USD and the code plus the
@@ -702,7 +704,7 @@ In his words (from Arabic, typed): the content in there now was a trial; it does
 songs, or none, if that makes Google Play easier; "after we publish we put in all the content". The songs are put in
 by him, not by the public. He also thinks ahead to hundreds of thousands of people listening.
 
-- **So the number of songs never holds the launch back.** Build 13 stays the file for the store.
+- **So the number of songs never holds the launch back.** (Build 13 was the file for the store that day; build 14 is now.)
 - **Few, but not empty** (Claude's advice): an app that opens with nothing to play can be refused.
 - **New songs need no new app version:** what he uploads in the studio reaches the website and the app by itself, and
   the app refuses a song marked for adults (`app.js`, CLEAN).
@@ -724,7 +726,7 @@ What that settled:
 | Question | Settled |
 | --- | --- |
 | Bring the work to `main` | Done, plain fast-forward. |
-| Build 13 on `store-files` | Done, in place of build 12. |
+| The signed bundle on `store-files` | Done: build 13 in place of build 12, and the same day build 14 in place of build 13. |
 | Old Velora material on Drive | Moved to the old-copies folder in Drive's Archive. Nothing deleted. |
 | Old branches (`before-claude-player`, `upload-studio`, `ci-perm-test`) | Kept where they are (this kind of session may not rename a branch). The first two hold nothing that `main` lacks; the third is one old test commit. |
 | The five songs shaped like "The Hanging Tree" | They stay; not important to him now. The advice and the button (Songs > Take off) stay written down. |

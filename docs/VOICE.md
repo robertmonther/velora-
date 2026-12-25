@@ -3,7 +3,8 @@
 Status on 15 November 2026: **built, checked with stand-ins for the microphone, and tried by Robert with his own
 voice in the Android test app the same day: it worked.** On the Android emulators the phone's own "allow the
 microphone?" question and the listening state were seen too. Not tried yet: an iPhone, and the microphone on the
-plain website link. Cost: nothing (no paid speech or AI service).
+plain website link. Cost: nothing (no paid speech or AI service). Since 25 December 2026 the sheet says what the
+microphone is for before anything asks for it ("The first time", below).
 
 Tap a microphone and say what you want, in English or in Arabic (Lebanese first):
 
@@ -38,6 +39,12 @@ The sheet has a language switch (English, Arabic), examples to tap, and a field 
 (for a noisy place, or a browser that cannot listen). The sheet's own words are English only, like the rest of the site.
 The music pauses while it listens, and comes back if the sheet is closed without a request.
 
+**The first time** on a device, nothing listens yet when the sheet opens. One line says it plainly: say a song or a mood
+and Canzify plays it; it listens only while this window is open and keeps no recording; tap the mic, and your browser
+(or phone) asks for your OK first. Only that tap opens the question. Google and Apple both ask for a reason before the
+question, and a person who understands it says yes more often. Once the microphone is allowed, a tap on any mic listens
+at once. When it was refused, the sheet says where to switch it on (the phone's own settings, in the app).
+
 ## How it hears
 
 - **On the web:** the browser's own speech service (the Web Speech API). Chrome, Edge, Safari and Samsung Internet
@@ -45,6 +52,8 @@ The music pauses while it listens, and comes back if the sheet is closed without
   there the sheet says so and offers typing. The speech service needs an internet connection.
 - **Inside the phone app:** a web page inside an app has no speech service, so the app uses the phone's own through
   the plugin `@capgo/capacitor-speech-recognition` (`app/README.md`). The phone asks for the microphone once.
+- The two voice files (`voice.js`, `data/voice-words.js`) load after the page is there, so that they hold nothing up.
+  A tap on a mic before that is not lost: the sheet opens as soon as they are in.
 - One language per request: a browser's speech service, and the phone's, listen in one language at a time, so an
   Arabic sentence heard as English comes out as noise (Robert found this on 15 November 2026). So:
   - the first time, Canzify starts with the first of English or Arabic in the phone's own list of languages
@@ -82,7 +91,7 @@ site. The privacy page says so (`legal.js`). The server allows the microphone fo
 | `data/voice-words.js` | The dictionary: commands, moods, small words, in English and Arabic; the sheet's texts. **The one site file with Arabic text** |
 | `config.js` > `voice` | On or off, the floating button, the language codes, the owner's own words |
 | `tests/voice.mjs` | 48 checks of the understanding, on the real catalogue, no browser |
-| `tests/voice.py` | 31 checks in a phone-size browser, on a computer screen and inside the app, with stand-ins for the speech services |
+| `tests/voice.py` | 37 checks in a phone-size browser, on a computer screen and inside the app, with stand-ins for the speech services |
 
 ## Adding words
 
@@ -94,8 +103,8 @@ site. The privacy page says so (`legal.js`). The server allows the microphone fo
 
 ## Limits, and what is not built
 
-- Not tried with a real voice yet. Speech services mishear; the lists of what is "close enough" may need tuning
-  after the first real tests.
+- Tried with one real voice (Robert's, in the Android test app). Speech services mishear; the lists of what is "close
+  enough" may need tuning when more people use it.
 - Very short titles said in an Arabic sentence ("Used", "Tip") are offered to tap, not played at once.
 - iPhone Safari only starts a song from a tap; the tap on the mic is used for that. Not tried on a real iPhone.
 - The answer is shown, not spoken. A talking radio host is an idea for later.

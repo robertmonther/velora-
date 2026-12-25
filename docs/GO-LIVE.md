@@ -1,6 +1,6 @@
 # Going live: Canzify on canzify.com (Hostinger)
 
-Written on 8 December 2026, brought up to date on 22 December 2026. The website is finished and waits for its
+Written on 8 December 2026, brought up to date on 25 December 2026. The website is finished and waits for its
 domain. This page is the technical list of
 what happens on the day Robert puts it online. The same steps, in Arabic and with every typed text in its own copy
 block, are in Notion: the page "Canzify · [Arabic: publish-day steps]" inside the project page, part 1 (part 2 is
@@ -13,7 +13,8 @@ Robert's OK.
 ## What is ready
 
 - **The site as the host serves it**: the GitHub branch `site`. It holds only the site's own files: the page, its
-  styles and scripts, the songs and covers (`media/`), the server settings (`.htaccess`), `plain.js`, `favicon.ico`,
+  styles and scripts, the songs and covers (`media/`), the server settings (`.htaccess`), `plain.js`, `favicon.ico`, the
+  file that lets the Android app open song links (`.well-known/assetlinks.json`),
   a plain page for every song and every help and rules page, `sitemap.xml`, `robots.txt`, `404.html`. GitHub rebuilds
   it after every change on `main` (`.github/workflows/site.yml`, which runs `scripts/build_site.py --media`).
 - **By hand**: `python3 scripts/build_site.py --media --zip` gives `dist/canzify-site.zip` (about 134 MB).
@@ -27,22 +28,22 @@ Robert's OK.
 
 | Check | What it looks at |
 | --- | --- |
-| `python3 tests/site_build.py` (27) | The built folder: no stray file, no secret, every song's page, the share card, no word of the switched-off shop, the pages with and without scripts, a mistyped address |
-| `python3 tests/hosting.py` (18) | `hosting/.htaccess` on a real Apache: https only, no www, safety headers, no folder listings, nothing hidden served (also not `.git`), file types, songs playable from the middle, the 404 page. Needs `apt-get install apache2`; without it, it says so |
+| `python3 tests/site_build.py` (30) | The built folder: no stray file, no secret, every song's page, the share card, no word of the switched-off shop, the pages with and without scripts, a mistyped address |
+| `python3 tests/hosting.py` (19) | `hosting/.htaccess` on a real Apache: https only, no www, safety headers, no folder listings, nothing hidden served (also not `.git`), file types, songs playable from the middle, the 404 page. Needs `apt-get install apache2`; without it, it says so |
 | `python3 tests/launch.py` (36) | The site as visitors get it at launch: free, no shop, accounts, reports, the rules pages |
 | `python3 tests/admin.py` (48) | The owner's console at `/admin/`: who gets in, every section, the password asked again, small and wide screens |
 | `python3 tests/run.py` (71) | The player, the layout on phones, tablets and computers |
-| `python3 tests/app_clean.py` (36) | The phone app's edition: no song for adults reaches it, by two locks; the website still shows all of them |
+| `python3 tests/app_clean.py` (37) | The phone app's edition: no song for adults reaches it, by two locks; the website still shows all of them |
 
 Measured on 8 Dec 2026 with Lighthouse (phone, slow network), on the built site behind Apache: home page 94 for
 speed, a song's page 98, the privacy page 95; accessibility 100 on eight pages; the page no longer jumps while it
-loads (layout shift 0.005).
+loads (layout shift 0.005). On 25 Dec 2026 the page learned to ask for its files side by side: on a phone line that is
+really slowed, the first cover shows after 3.5 seconds instead of 7.3 (`SECURITY.md`, "Speed after the fix").
 
 ## Before the day
 
-1. **The work on `main`.** The branch `site` is built from `main`. The finishing pass of 22 Dec is on the branch
-   `claude/laughing-meitner-bisunz` until Robert says it may go to `main` (a plain fast-forward). After that push,
-   check that the workflow "Site build" ran and that `site` carries the new `config.js` (`termsVersion: "2026-12-22"`).
+1. **The work on `main`: done** (Robert's word of 25 Dec). The branch `site` is built from `main`; look once that the last
+   "Site build" run is green.
 2. **The name.** A web search on 22 Dec found no app, company or trademark called Canzify; the official registers
    could not be reached from the build machine. Before the domain is paid for, Robert searches the name in TMview,
    EUIPO, BOIP and USPTO (free; the addresses are on the Notion sheet). `kanzify.com` was registered on 18 Oct 2026
@@ -74,7 +75,7 @@ app access to **one repository only**: `robertmonther/velora-`. Choose the repos
 Automatic deployment is on by default: every new build of the branch goes online by itself within minutes.
 
 Without GitHub: upload `canzify-site.zip` in the File Manager into `public_html` and extract it there, so that
-`index.html` and `.htaccess` sit directly in `public_html`.
+`index.html`, `.htaccess` and the hidden folder `.well-known` sit directly in `public_html`.
 
 No secret goes on Hostinger. The site is plain files; the only key in them is the public one in `config.js`.
 
@@ -116,9 +117,28 @@ account with a second email address, type the code from the email, delete the ac
 (`ADMIN.md`; if it says that its server part is missing, the one-time database step there is still open). Two
 things to check once on the real site (`SECURITY.md`, the third look): open People 31 minutes after signing in, it
 must ask for the password again; and the answer for `/admin/` must carry `frame-ancestors 'none'` and
-`X-Frame-Options: DENY` (the browser's developer tools, Network, the page's response headers).
+`X-Frame-Options: DENY` (the browser's developer tools, Network, the page's response headers). And
+`https://canzify.com/.well-known/assetlinks.json` must open and name `com.canzify.app`: the phone reads it when the app is
+installed. If it is missing, the hidden folder `.well-known` was left behind on the way to `public_html`.
 
-### 8. Search engines
+### 8. The Android app's song links (after the app is on Google Play)
+
+A song's link opens in the app only when the website names the certificate the installed app is signed with. Our own
+upload certificate is already in `hosting/.well-known/assetlinks.json`. Google signs what people install with **its own**
+key, which exists only after the first upload:
+
+1. Play Console > the app > the page **Play app signing** (Google moves it: in 2026 its help says Protected with Play > Play
+   Store distribution; older guides say App integrity): copy the **SHA-256** of the "App signing key certificate" (public
+   information, no secret).
+2. Add it as a second line under `sha256_cert_fingerprints` in `hosting/.well-known/assetlinks.json`, push to `main`; GitHub
+   builds `site`, Hostinger takes it. `python3 tests/site_build.py` checks the form of the line.
+3. `https://canzify.com/.well-known/assetlinks.json` must show both lines, without a redirect.
+4. A phone asks the website when it installs the app. A tester who had the app before step 2 gets it with the next update,
+   or after installing it again. Until then the link simply opens in the browser: nothing is broken.
+
+The same page in Play Console (Grow users > Deep links) shows whether Google found the file.
+
+### 9. Search engines
 
 Google Search Console: add the domain, confirm it with the TXT record it gives, submit
 `https://canzify.com/sitemap.xml`. The pages are already open to search engines (`robots.txt`, no "noindex").
@@ -128,7 +148,7 @@ Google Search Console: add the domain, confirm it with the TXT record it gives, 
 - The phone app loads songs and covers from canzify.com as soon as `https://canzify.com/media/ok.png` answers
   (until then from a pinned copy on a public file network), and makes its shared links with it: nothing to change.
 - The phone app itself: `app/README.md` (builds, signing, what is left for the iPhone) and `app/store/LISTING.md`
-  (every text and answer for Google Play). The file for the store is build 13, the clean edition with ten songs.
+  (every text and answer for Google Play). The file for the store is build 14, the clean edition with ten songs.
   Build 12 carries all 25 songs and must never be uploaded to a store.
 - Changing the site: push to `main`; GitHub rebuilds `site`; Hostinger takes it.
 - Opening the shop later: `docs/PAYMENTS.md`. The built pages leave the shop's links out while `sales` is false;

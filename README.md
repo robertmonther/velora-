@@ -25,9 +25,9 @@ songs and the pictures belong to Robert Monther (`LICENSE`). Other people's open
 
 | Place | What is there |
 | --- | --- |
-| **GitHub** (this repo) | The code, branch `main`. The branch `site` is the ready-to-host copy made from `main` by `site.yml` (never edit it); Hostinger pulls it on the publish day. The branch `store-files` holds the signed Android bundle for Google Play (build 13), the store pictures and the film. The branches `before-claude-player`, `upload-studio` and `ci-perm-test` are old and not used. The pre-release `site-look` holds the Safari-engine check's pictures; `android-test` the newest Android test file. |
+| **GitHub** (this repo) | The code, branch `main`. The branch `site` is the ready-to-host copy made from `main` by `site.yml` (never edit it); Hostinger pulls it on the publish day. The branch `store-files` holds the signed Android bundle for Google Play (build 14), the store pictures and the film. The branches `before-claude-player`, `upload-studio` and `ci-perm-test` are old and not used. The pre-release `site-look` holds the Safari-engine check's pictures; `android-test` the newest Android test file. |
 | **Notion**, page "Canzify: song app and website (formerly Velora)" (under "Music World") | The status ("Where we are"), the audit against the launch pitfalls, the decisions, the links; and the page "Canzify · publish-day steps" (in Arabic) for the publish day. |
-| **Google Drive**, folder "Velora" | The signed Android bundle for Google Play (build 13), the playback film for Google's form, the twin of the publish-day page, a copy of the Notion project page, the testers' answer sheet. Keys and passwords are only in the private secrets folder and the Notion secrets page, never here or in the code. |
+| **Google Drive**, folder "Velora" | The signed Android bundle for Google Play (build 14), the playback film for Google's form, the twin of the publish-day page, a copy of the Notion project page, the testers' answer sheet. Keys and passwords are only in the private secrets folder and the Notion secrets page, never here or in the code. |
 
 - Test address (the same files as the branch `site`): https://canzify-preview-robertmonther.vercel.app (kept out of
   search engines; redeployed after each finished round).
@@ -179,8 +179,9 @@ songs) · `#/account` Account · `#/settings` Settings · `#/legal` Terms and pr
    (A cloud session that may only push to its own branch says so in `HANDOFF.md`; its work goes to `main` when
    Robert says so.)
 2. Run the checks under "Run it" before pushing.
-3. After changing a script or style file, raise the `?v=` number on their lines in `index.html`, so phones don't keep
-   an old copy. For a new Android test build, raise the number in `app/BUILD`.
+3. After changing a script or style file, raise the `?v=` number in `index.html`, so phones don't keep an old copy. It
+   stands in nine places there (each script twice: "preload" at the top, `<script>` at the end); change them all
+   together. For a new Android test build, raise the number in `app/BUILD`.
 4. New or changed bundled media: push them first, then set `mediaRev` in `config.js` to that commit's full ID and push again.
 5. A change to the database goes into `supabase/schema.sql` **and** is applied to the project as a migration.
 6. When a round of changes is finished: update `HANDOFF.md`, the Notion page and the Google Drive folder (Robert's
