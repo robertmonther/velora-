@@ -1,7 +1,7 @@
 # The phone app (Android and iPhone)
 
-Status on 22 December 2026: **ready for Google Play, not uploaded.** The website is wrapped with Capacitor 8 as
-`com.canzify.app` ("Canzify"), version 1.0.0, build 13, target Android 16 (API 36). Build 13 is the **clean
+Status on 25 December 2026: **ready for Google Play, not uploaded.** The website is wrapped with Capacitor 8 as
+`com.canzify.app` ("Canzify"), version 1.0.0, build 14, target Android 16 (API 36). Build 14 is the **clean
 edition**: no song for adults inside (below). The store bundle is built unsigned on GitHub and signed with the upload
 key away from GitHub (below). Store texts, answers and pictures are in `store/LISTING.md` and `store/pictures/`; the
 closed-test kit is `store/TESTERS.md`. No developer account exists yet. The iPhone project builds for the simulator
@@ -36,14 +36,28 @@ and carries the same clean pages; it waits for an Apple account ("iPhone: what i
   the app with the stores' own billing is a question for later.
 - Songs load from the web (`config.js`: `mediaFrom`, `siteUrl`).
 - Share uses the phone's share sheet. Links point to `siteUrl`; while that is empty, only the song's name is shared.
+- **A song's link opens in the app** (Android, build 14). A tap on `https://canzify.com/song/<number>/` in a message
+  opens that song here instead of in the browser. The phone allows it only when the website names the app's
+  certificate (`hosting/.well-known/assetlinks.json`), and it asks when the app is installed: so the website goes
+  online first. Google signs the store app with its own key, so on the publish day that key's fingerprint is added to
+  the file (`docs/GO-LIVE.md`, "The Android app's song links"). Only `/song/` addresses, no other page. A song that is
+  not in the app says "Not in the app" and offers the website.
+- **Back** closes what is open, then goes one page back, and on the home page puts the app in the background while the
+  song goes on. The app keeps that last Back for itself: left to the phone (which draws a nicer way out from Android 13
+  on), it closed an app that was opened by a link, and the music stopped (Android 14, 15 and 16, found by `ci/look.py`).
+  Swiping the app away from the recent apps ends the music and its notification (`MainActivity.java`). The icon has a
+  one-colour layer for themed home screens.
 - **Voice** uses the phone's own speech service instead of the browser's (a web page inside an app has none). The
   plugin is `@capgo/capacitor-speech-recognition` (version pinned in `package.json`; MPL-2.0 licence, unchanged). The
-  phone asks for the microphone the first time the mic is tapped. Android: `RECORD_AUDIO` and the `<queries>` entry in
+  first tap opens the voice sheet, which says in one line what the microphone is for; the phone's own question comes
+  after a tap on the mic there. Android: `RECORD_AUDIO` and the `<queries>` entry in
   `AndroidManifest.xml`. iPhone: the two usage texts in `Info.plist`. The site calls it through the app's bridge
   (`voice.js`, "hearNative"); see `docs/VOICE.md`.
 - No preview banner. The page keeps clear of the status bar and the home indicator.
 - The page "Open-source software and fonts" also lists the shell's own parts (Capacitor, the two Capgo plug-ins,
-  AndroidX, Apache Cordova) with their licence texts; the build adds them from the installed packages.
+  Apache Cordova, on Android also AndroidX and Kotlin) with their licence texts; the build adds them from the installed
+  packages. Each phone's app names only its own phone and store, on every page (Apple's rule 2.3.10).
+- Everything to tap is at least 48 px high and wide (`styles.css`, "room for fingers"; measured in `tests/app_mode.py`).
 - iPhone: music keeps playing with the screen locked (background audio is switched on).
 
 Checked in a phone-size browser with the app's bridge played by a stand-in: `python3 tests/app_mode.py`,
@@ -51,8 +65,9 @@ Checked in a phone-size browser with the app's bridge played by a stand-in: `pyt
 
 **A look on a real Android, after every build.** GitHub opens the test file on an Android emulator (Android 14 and
 16), first puts the build before on it and installs the new one on top (the way a phone that already has the app
-gets it), then opens Search, taps the microphone in the search field, answers the phone's own "allow the microphone?" question and takes pictures
-(`ci/look.py`, job "android-look" in `../.github/workflows/app.yml`). The pictures and notes are attached to the
+gets it), then opens Search, taps the microphone in the search field, reads the line that says what it is for, taps the
+mic, answers the phone's own "allow the microphone?" question, opens two song links as a message would, leaves the app
+with Back while a song plays, and takes pictures (`ci/look.py`, job "android-look" in `../.github/workflows/app.yml`). The pictures and notes are attached to the
 pre-release "android-test" (`look-a34-...`, `look-a36-...`). An emulator is a real Android, but not every phone:
 a maker's own skin (Xiaomi, Samsung) and a newer system WebView can still differ. The emulators' WebView is older
 than 140, so there the app pads the page itself; on a phone with WebView 140 or newer the page gets the status-bar
@@ -88,7 +103,7 @@ GitHub builds `canzify-<version>-build<number>-unsigned.aab` and attaches it to 
 signed with the upload key where the key is (never on GitHub, never in this repo):
 
 ```bash
-CANZIFY_UPLOAD_STORE_PASSWORD='<from the secrets page>' scripts/sign-aab.sh canzify-1.0.0-build13-unsigned.aab canzify-upload.p12 canzify-1.0.0-build13.aab
+CANZIFY_UPLOAD_STORE_PASSWORD='<from the secrets page>' scripts/sign-aab.sh canzify-1.0.0-build14-unsigned.aab canzify-upload.p12 canzify-1.0.0-build14.aab
 ```
 
 The certificate's SHA-256 starts with `1D:CC:65:55`. The store bundle is build 13: `canzify-1.0.0-build13.aab` in
@@ -156,41 +171,31 @@ Left for the upload day, in order. Each needs Robert's account or his OK:
     be answered first; Apple's text limits are shorter than Play's (name 30, subtitle 30, keywords 100 characters,
     no other company's name such as Suno in the keywords, no prices).
 
-Found by the stores review of 23 Dec 2026, to do before the first iPhone build (not now: the first three change
-files that are also inside the Android app, so they wait for the next build):
+Done in build 14 (found by the stores review of 23 Dec 2026): no other phone's name on any page of the iPhone app
+(`npm run sync:ios` also writes its own list of open-source parts; the build checks the finished app); the reason line
+before the microphone question; a dark launch screen with Canzify's own picture; room for fingers; opening the app no
+longer stops music from another app (the sound is switched on by the first Play).
 
-- **No other platform's name inside the iPhone app** (Apple's rule 2.3.10). Today the pages inside the app say
-  "On Android", "Google Play" and "AndroidX" (`legal.js`: the open-source notices, the help page, the privacy page's
-  list of who handles what; `app.js`: the notices in Settings). On the iPhone they must name the iPhone and the App
-  Store only.
-- **A reason line before the microphone question,** and a launch image that is not a blank screen.
-- **Touch targets:** a few buttons are 40 by 40 points or less (`styles.css`: `.icon-btn`, `.sbox-mic`, `.btn.sm`,
-  `.pill`, `.chip`). Apple asks for 44, Android for 48.
-- **Sound at launch** (`ios/App/App/AppDelegate.swift`): the app switches its audio on when it opens, which stops
-  music that another app is playing before the person has pressed Play here. To try on a real iPhone: set the
-  category at launch and leave the switching-on to the first Play; check that music still goes on with the screen
-  locked, and that voice search gives the sound back to the player.
-- **A real-iPhone test list:** play with the screen locked, the Control Centre buttons, a phone call in the middle
+Still open, both need the Apple account or a real iPhone:
+
+- **Song links that open in the iPhone app** ("universal links"): the website names the app with Apple's team ID, which
+  exists only with the account. Then: the file `/.well-known/apple-app-site-association`, and "Associated Domains" in
+  Xcode. The pages are ready for it (`app.js`: `openLink`).
+- **A real-iPhone test list:** music from another app goes on when Canzify opens and stops at the first Play; voice
+  search gives the sound back to the player; play with the screen locked, the Control Centre buttons, a phone call in the middle
   of a song, headphones pulled out, voice search (allow and refuse), the share sheet, the app opened with no
   connection, account made and deleted, the pages on the smallest and the largest iPhone.
 
-## For the next Android build (found by the stores review of 23 Dec 2026)
+## For a later build (nothing here holds a launch back)
 
-None of these blocks build 13. They wait for a build that is made for another reason.
+The two reviews of 23 Dec 2026 left a list for "the next build". Build 14 took everything in that needed neither Robert
+nor money: room for fingers, the reason line before the microphone, the themed icon, song
+links, the first cover on a slow line (3.5 seconds instead of 7.3), the shorter description. What stays, and why:
 
-- Touch targets of 48 by 48 dp for the small buttons named above (Google's pre-launch report lists them as
-  accessibility warnings).
-- The back gesture's preview ("predictive back"), a themed icon layer for Android 13 and newer, and App Links, so
-  that a canzify.com song link opens in the app.
-- A reason line before the microphone question.
-- A reason to make an account: at launch an account gives a listener only the news by email.
-
-Found by the web and security review of 23 Dec 2026 (`docs/SECURITY.md`, the third look). These are in files the
-website and the app share (`index.html`, `app.js`, `studio.js`), so they also wait for the next build:
-
-- Home page speed on a slow phone connection: the first cover shows after about 5 seconds, because it is set by
-  script. Preload the first cover, or draw the first row as pictures with a high fetch priority; add `defer` to the
-  scripts in the head; load `voice.js` on first use.
-- The home page's description is 167 characters; 160 is the usual cut.
+- **A reason to make an account:** at launch an account gives a listener only the news by email. What it should give
+  (own playlists, a listening history on every device) is a product question for after the launch.
+- **Smaller covers for small places** (320 px instead of 600): less to load on a slow line. It means a second file for
+  every cover, on the website and in the studio's upload.
 - In the reports list, show the email address a person typed in only after the owner's password is typed again
-  (`my_reports` in the database, the console, and the list in `studio.js`).
+  (`my_reports` in the database, the console, and the list in `studio.js`). It changes the live database, and
+  Supabase asks Robert himself for that.

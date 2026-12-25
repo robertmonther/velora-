@@ -262,6 +262,7 @@ C_WHY = "the microphone first says what it is for; the phone's own question come
 C_MIC = "a tap on the microphone opens the phone's own permission question"
 C_BACKKEY = "Android's Back button goes one page back inside the app"
 C_HOMEBACK = "Back on the home page leaves the app in the background, and the music goes on"
+C_SWIPE = "swiping the app away from the recent apps stops the music and takes its notification away"
 C_LINK = "a song link from the website opens that song in the app: when it starts the app, and while the app is open"
 C_ICON = "the icon has a one-colour layer for themed home screens"
 C_DARK = "the home page also opens on a phone in dark mode"
@@ -309,7 +310,7 @@ def home():
     time.sleep(1.2); shot("0b-launch-a-second-later")
     # The home screen, on a phone in light mode (the way most phones are set)
     time.sleep(15); settle(); time.sleep(1); shot("1-home-light")
-    xml = screen()
+    there_, xml = find_wait(r"^(Search|Search songs|Home)$")                 # a slow emulator can hand back nothing at first: asked again
     if xml: open(os.path.join(OUT, f"{TAG}screen-home.xml"), "w").write(xml)
     note("On the home screen the phone sees: " + " / ".join(texts(xml))[:900])
     bar = bool(re.search(r'resource-id="android:id/action_bar(_container)?"', xml))
@@ -317,8 +318,7 @@ def home():
     wid = re.escape(APP) + r":id/webview"
     web = re.search(r'resource-id="' + wid + r'"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', xml) or re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"[^>]*resource-id="' + wid + r'"', xml)
     note("The page fills: " + (str(tuple(map(int, web.groups()))) if web else "?") + " of " + sh("wm size"))
-    home_ok = bool(find(xml, r"^(Search|Search songs|Home)$")) or bool(find_wait(r"^(Search|Search songs|Home)$")[0])
-    verdict(C_HOME, home_ok and not bar)
+    verdict(C_HOME, bool(there_) and not bar)
     verdict(C_NAME, "Canzify" in xml and "Velora" not in xml)
     verdict(C_NOSHOP, bool(xml) and not re.search(r"€|\bRent\b|License this song|Premium", " ".join(texts(xml))))
 
@@ -331,7 +331,8 @@ def microphone():
     if mic: note("the search field's microphone found at " + str(mic)); tap(mic)
     else: note("the search field's microphone was NOT found by its label")
     time.sleep(3); shot("2-mic-tapped")
-    xml = screen(); note("After tapping the mic: " + " / ".join(texts(xml))[:700])
+    xml = find_wait(r"only while this window is open")[1]                    # the big tablet described the page behind the window first
+    note("After tapping the mic: " + " / ".join(texts(xml))[:700])
     ask = r"^(While using the app|Only this time|Allow)$"
     why = "only while this window is open" in xml and "keeps no recording" in xml; early = bool(find(xml, ask))
     inside, xml = find_wait(r"^Tap the mic and speak$")                     # the microphone in the app's own window
@@ -477,6 +478,7 @@ def playback():
     leave_by_back()
     front()
     film_end(rec, 55)
+    if not GONE: swiped_away()
     sh("input keyevent 127"); time.sleep(1)
 
 def leave_by_back():
@@ -488,6 +490,19 @@ def leave_by_back():
     left = APP + "/" not in in_front(); s1 = media(); time.sleep(10); s2 = media()  # the page tells its place every 4 s or more, so 10 s show at least 3.5 s of it
     note(f"Back {n} times while a song plays: the app left the front: {left}; the song: state {s2[0]}, position {s0[1]} -> {s1[1]} -> {s2[1]} ms")
     verdict(C_HOMEBACK, left and 1 <= n <= 3 and s2[0] == 3 and s1[1] is not None and s2[1] is not None and s2[1] - s1[1] >= 3500, f"{n} times Back, state {s2[0]}, {s1[1]} -> {s2[1]} ms")
+
+def swiped_away():
+    """A song playing, the app in the background, then taken off the list of recent apps: the music and its notification end."""
+    global STEP
+    STEP = "swiping the app away from the recent apps while a song plays"
+    s0 = media()
+    if s0[0] != 3: sh("input keyevent 126"); time.sleep(4); s0 = media()
+    sh("input keyevent 3"); time.sleep(3)
+    task = lambda: (re.search(r"taskId=(\d+): " + re.escape(APP) + "/", sh("am stack list")) or [None, ""])[1]
+    t = task(); said_so = sh(f"am stack remove {t}") if t else ""; time.sleep(7)
+    left = task(); s1 = media(); svc = service(); shade = sh("dumpsys notification --noredact"); note_there = bool(re.search(r"NotificationRecord\(.*pkg=" + re.escape(APP) + r"\b", shade))
+    note(f"Swiped away while a song played (state {s0[0]}, task {t or 'not found'}{', ' + said_so[:80] if said_so else ''}): still in the recent apps: {bool(left)}; media session: {s1[0]}; playback service there: {svc[0]}; a notification of the app: {note_there}")
+    verdict(C_SWIPE, s0[0] == 3 and bool(t) and not left and s1[0] is None and not svc[0] and not note_there, f"state {s0[0]} -> {s1[0]}, service {svc[0]}, notification {note_there}")
 
 def front(seconds=40):
     """The playing app in front again, one kind of question at a time: first only "are you there?", then the
@@ -618,7 +633,7 @@ else:
     step("a song link from the website", song_links, [C_LINK])
     step("the home page in dark mode", dark, [C_DARK])
     if TABLET: step("turning the tablet sideways", sideways, [C_SIDE])
-    step("playing a song", playback, [C_PLAY, C_SERVICE, C_BACK, C_KEYS, C_HOMEBACK])
+    step("playing a song", playback, [C_PLAY, C_SERVICE, C_BACK, C_KEYS, C_HOMEBACK, C_SWIPE])
     if not GONE: step("filming the screen (tried last on the newer Android)", film_last)
     step("reading the phone's log", log, [C_LOG], anyway=True)
 if WATCH and COLLECTING: WATCH.join(90)                  # let it finish writing before this script ends

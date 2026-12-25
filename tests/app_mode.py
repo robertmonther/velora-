@@ -157,16 +157,19 @@ async def main():
         miss = await lk.evaluate("({ h1: document.querySelector('main h1').textContent, text: document.querySelector('main').innerText, to: (document.querySelector('main a.btn.primary') || {}).href, target: (document.querySelector('main a.btn.primary') || {}).target })")
         check("a link to a song the app does not carry says so in neutral words and offers the website (an address the app itself does not open)",
               miss["h1"] == "Not in the app" and miss["to"] == SITE + "#/song/not-here-1" and miss["target"] == "_blank" and not re.search(r"adult|explicit|18|sensual", miss["text"], re.I) and not lk.problems, str(miss) + str(lk.problems[:2]))
-        # Android 13 and newer: on Home, with nothing open, the phone's own way out (its preview of the home screen) is used
+        # The app keeps Back for itself on every Android, on Home too. Left to the phone (it draws a nicer way out from Android 13 on),
+        # Back closed an app that was opened by a link, and the music stopped: the emulators of 25 Dec 2026, Android 14, 15 and 16.
         UA = "Mozilla/5.0 (Linux; Android %s; Pixel 8 Build/AP2A; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/140.0.0.0 Mobile Safari/537.36"
-        ours = "() => { const c = window.__app.filter(c => c.method === 'toggleBackButtonHandler'); return c.length ? c.pop().options.enabled : true; }"
-        nb = await app_page(b, agent=UA % 16); await nb.goto(BASE); await nb.wait_for_selector(".feat"); await nb.wait_for_timeout(300); st = [await nb.evaluate(ours)]
-        await nb.click("#menuBtn"); await nb.wait_for_timeout(200); st.append(await nb.evaluate(ours)); await nb.evaluate("window.__back({canGoBack: false})"); await nb.wait_for_timeout(300); st.append(await nb.evaluate(ours))
-        await nb.click(".feat-cover"); await nb.wait_for_function("document.body.classList.contains('np-open')"); await nb.wait_for_timeout(100); st.append(await nb.evaluate(ours)); await nb.evaluate("window.__back({canGoBack: true})"); await nb.wait_for_timeout(600); st.append(await nb.evaluate(ours))
-        await nb.evaluate("location.hash = '#/settings'"); await nb.wait_for_timeout(300); st.append(await nb.evaluate(ours)); await nb.evaluate("window.__back({canGoBack: true})"); await nb.wait_for_timeout(500); st.append(await nb.evaluate(ours))
-        ob = await app_page(b, agent=UA % 12); await ob.goto(BASE); await ob.wait_for_selector(".feat"); await ob.wait_for_timeout(300); old = await ob.evaluate("window.__app.map(c => c.method)")
-        check("Android 13 and newer: only on Home with nothing open is Back left to the phone; the menu, the player and other pages take it back at once. Older Android always keeps the app's own Back (the phone would stop the music)",
-              st == [False, True, False, True, False, True, False] and "toggleBackButtonHandler" not in old and not nb.problems, str(st) + str(old) + str(nb.problems[:2]))
+        kept = {}
+        for v in (16, 12):
+            nb = await app_page(b, agent=UA % v); await nb.goto(BASE); await nb.wait_for_selector(".feat"); await nb.wait_for_timeout(300)
+            await nb.click("#menuBtn"); await nb.wait_for_timeout(200); await nb.evaluate("window.__back({canGoBack: false})"); await nb.wait_for_timeout(300)
+            await nb.click(".feat-cover"); await nb.wait_for_function("document.body.classList.contains('np-open')"); await nb.evaluate("window.__back({canGoBack: true})"); await nb.wait_for_timeout(600)
+            await nb.evaluate("location.hash = '#/settings'"); await nb.wait_for_timeout(300); await nb.evaluate("window.__back({canGoBack: true})"); await nb.wait_for_timeout(500)
+            before = await nb.evaluate("window.__app.filter(c => c.method === 'minimizeApp').length"); await nb.evaluate("window.__back({canGoBack: false})"); await nb.wait_for_timeout(200)
+            kept[v] = [before, await nb.evaluate("window.__app.filter(c => c.method === 'minimizeApp').length"), await nb.evaluate("window.__app.some(c => /toggleBackButtonHandler|exitApp/.test(c.method))"), nb.problems[:2]]
+        check("Back stays the app's own on new and old Android: the menu, the player and other pages first, then Home puts the app in the background, never closes it (the music goes on)",
+              all(k == [0, 1, False, []] for k in kept.values()), str(kept))
         # The iPhone app speaks of its own phone and store only (Apple turns down an app that names another one)
         ip = await app_page(b, before="window.Capacitor.getPlatform = () => 'ios';"); names = {}
         for h in ("#/", "#/search", "#/radio", "#/settings", "#/support", "#/legal", "#/terms", "#/privacy", "#/delete-account", "#/content", "#/imprint", "#/account"):
@@ -250,7 +253,11 @@ async def main():
               and set(os.listdir(shelf)) == named | {"Contents.json"}, str(rgb and rgb.groups()) + str(sorted(os.listdir(shelf))))
         res = os.path.join(ROOT, "app", "android", "app", "src", "main", "res"); icons = [open(os.path.join(res, "mipmap-anydpi-v26", n), encoding="utf-8").read() for n in ("ic_launcher.xml", "ic_launcher_round.xml")]
         mono = open(os.path.join(res, "drawable", "ic_launcher_monochrome.xml"), encoding="utf-8").read()
-        check("Android: a one-colour icon for themed home screens, drawn inside the safe middle, and the phone's own way back with its preview",
+        shell = open(os.path.join(ROOT, "app", "android", "app", "src", "main", "java", "com", "canzify", "app", "MainActivity.java"), encoding="utf-8").read()
+        closing = shell[shell.index("public void onDestroy()"):] if "public void onDestroy()" in shell else ""
+        check("Android: closing the app for good takes the playback service and its notification with it, before the page is gone",
+              0 < closing.find("stopPlaybackService();") < closing.find("super.onDestroy();") and '"playbackState", "none"' in closing and 'getPlugin("MediaSession")' in closing)
+        check("Android: a one-colour icon for themed home screens, drawn inside the safe middle, and Android's newer way of asking the app about Back",
               all('<monochrome android:drawable="@drawable/ic_launcher_monochrome" />' in i for i in icons) and 'android:viewportWidth="108"' in mono and set(re.findall(r'fillColor="([^"]+)"', mono)) == {"#FFFFFF"}
               and max(float(r) for r in re.findall(r"a([\d.]+),", mono)) <= 33 and 'android:enableOnBackInvokedCallback="true"' in manifest)
         await b.close()

@@ -104,7 +104,7 @@ if native: bad.append("native libraries inside: check 16 KB alignment before upl
 if debuggable == "true": bad.append("the bundle is debuggable")
 if backup != "false": bad.append("phone backups are not switched off")
 if links != LINKS: bad.append(f"the web addresses the app asks for are {links}, not {LINKS}")
-if back != "true": bad.append("the phone's own way back (enableOnBackInvokedCallback) is not switched on")
+if back != "true": bad.append("Android's newer way of asking the app about Back (enableOnBackInvokedCallback) is not switched on")
 if b"monochrome" not in icon: bad.append("the icon has no one-colour layer")
 if secrets: bad.append("something that looks like a secret key is inside: " + ", ".join(secrets))
 bad += ["not the clean edition: " + x for x in adult_left]

@@ -6,6 +6,10 @@ import android.os.Bundle;
 import androidx.activity.EdgeToEdge;
 import androidx.activity.SystemBarStyle;
 import com.getcapacitor.BridgeActivity;
+import com.getcapacitor.JSObject;
+import com.getcapacitor.Logger;
+import com.getcapacitor.PluginCall;
+import com.getcapacitor.PluginHandle;
 
 public class MainActivity extends BridgeActivity {
     @Override
@@ -23,6 +27,32 @@ public class MainActivity extends BridgeActivity {
         // tablets on older Android versions behave the same.
         if (getResources().getConfiguration().smallestScreenWidthDp < 600) {
             setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
+        }
+    }
+
+    @Override
+    public void onDestroy() {
+        // The window goes away for good (the app was swiped away from the recent apps), and the page that plays the
+        // music goes with it. The playback service and its notification must go too: on some Android 14 emulators they
+        // stayed and showed a song that no longer played (25 Dec 2026).
+        stopPlaybackService();
+        super.onDestroy();
+    }
+
+    /** What the page does when nothing plays any more: the MediaSession plugin then lets go of its service. */
+    private void stopPlaybackService() {
+        PluginHandle session = bridge == null ? null : bridge.getPlugin("MediaSession");
+        if (session == null) return;
+        JSObject none = new JSObject().put("playbackState", "none");
+        try {
+            session.invoke("setPlaybackState", new PluginCall(null, "MediaSession", PluginCall.CALLBACK_ID_DANGLING, "setPlaybackState", none) {
+                @Override
+                public void resolve() {
+                    // Nobody waits for the answer: the page is gone.
+                }
+            });
+        } catch (Exception e) {
+            Logger.error("The playback service could not be stopped", e);
         }
     }
 }

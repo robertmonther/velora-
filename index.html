@@ -7,12 +7,12 @@
 <!-- What the first screen needs, asked for all at once. While the rule above stands in the page itself, Chrome does not look
      ahead: it would ask for each script only after the one before it had come. The scripts still run in their own order, at
      the end of the page; the address here and the address there must be the same (tests/site_build.py). -->
-<link rel="stylesheet" href="styles.css?v=20261225a">
+<link rel="stylesheet" href="styles.css?v=20261225b">
 <link rel="preload" href="assets/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="config.js?v=20261225a" as="script">
-<link rel="preload" href="data/catalogue.js?v=20261225a" as="script">
-<link rel="preload" href="backend.js?v=20261225a" as="script">
-<link rel="preload" href="app.js?v=20261225a" as="script">
+<link rel="preload" href="config.js?v=20261225b" as="script">
+<link rel="preload" href="data/catalogue.js?v=20261225b" as="script">
+<link rel="preload" href="backend.js?v=20261225b" as="script">
+<link rel="preload" href="app.js?v=20261225b" as="script">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="robots" content="noindex"><!-- test copies stay out of search engines; the build for canzify.com takes this line out (scripts/build_site.py) -->
 <meta name="theme-color" content="#121214">
@@ -182,9 +182,9 @@
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <noscript><p style="padding:24px;text-align:center">Canzify needs JavaScript to play music. Please turn it on and reload.</p></noscript>
 <audio id="audio" preload="metadata"></audio>
-<script src="config.js?v=20261225a"></script>
-<script src="data/catalogue.js?v=20261225a"></script>
-<script src="backend.js?v=20261225a"></script>
-<script src="app.js?v=20261225a"></script>
+<script src="config.js?v=20261225b"></script>
+<script src="data/catalogue.js?v=20261225b"></script>
+<script src="backend.js?v=20261225b"></script>
+<script src="app.js?v=20261225b"></script>
 </body>
 </html>
