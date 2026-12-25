@@ -729,7 +729,8 @@ What that settled:
 | Old branches (`before-claude-player`, `upload-studio`, `ci-perm-test`) | Kept where they are (this kind of session may not rename a branch). The first two hold nothing that `main` lacks; the third is one old test commit. |
 | The five songs shaped like "The Hanging Tree" | They stay; not important to him now. The advice and the button (Songs > Take off) stay written down. |
 | The two addresses in the history of two old commits | Left alone: taking them out means rewriting `main` by force. |
-| Channel links in the footer, trader or not, five songs private on Suno | Publish-day matters; on the publish-day page. |
+| Channel links in the footer | After the site is online (his word): then the work goes on from Chrome, as updates; the same for the app. Do not ask before. |
+| Trader or not, five songs private on Suno | Publish-day matters; on the publish-day page. |
 | Strix (it costs money), the lawyer | Later, when there is money. Paying always needs his own yes. |
 | The two zips Drive did not take | In the Drive folder "Velora", sub-folder for big files (`1mosPkd20O5Fj2nFJgvs4iDeeO0w3z0CQ`): the pictures as two zips (Google Play, Apple), and a page with the one-click download of the whole site (https://github.com/robertmonther/velora-/archive/refs/heads/site.zip, 136 MB, always the newest). |
 
