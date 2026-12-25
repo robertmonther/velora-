@@ -149,7 +149,7 @@ https://app.notion.com/p/43eb248bc67f8108841ad0621a973528 (inside the project pa
 | Pictures from the Safari-engine check | GitHub pre-release `site-look` (summary.txt and three sheets), made by `.github/workflows/safari-look.yml` |
 | Publish-day steps for Robert | Notion page "Canzify · [Arabic: publish-day steps]" inside the project page (Arabic; written again on 22 Dec: before the day, part 1 the website, part 2 Google Play, part 3 the iPhone): https://app.notion.com/p/430b248bc67f8142825bf970cd863b4e ; its twin is a Google Doc of the same title in the Drive folder "Velora" |
 | Signed store bundle, build 13 | Drive folder "Velora": `canzify-1.0.0-build13.aab` (id 1gVtdqXzxrmdaPjswlUajCQq5d6Lx0C35); sent to Robert in the chat of 22 Dec. 4,216,175 bytes, sha256 `cb03d055e207365dad2eedb22d816722a4238039c456c5e72f90161d621b3a0f`, made from commit `abadf95`; no file that goes into the app changed after that commit (checked on 22 Dec with `git diff --stat abadf95..HEAD`) |
-| Drive folder "Velora", what is current | the signed bundle; `canzify-playback-film-build13.mp4` (id 1Mrgiv2_8sseZ_I6oZtvhTOC8AIfUUt9Y); the twin of the publish-day page (Google Doc of the same title, made again on 25 Dec, id 1MhxvMB67lzFfB5K7jLlecsa5VVn3wM3kn5A-zyw7aiE); the report with the pictures of every screen size (PDF, id 1qKitWB2NR4jW75kPbon6xGkdKnJi2nPb); the testers' answer sheet (id 1dZkHiTK19Qtjk8DzYRWqih5qBTIceh51Si7wWxpRGEk); the copy of the Notion project page (Google Doc of the same title, made on 23 Dec, id 1t3x9THU4DZ0zkIg3ejPC77pHgXtOPsiKk5FwUxxa3zQ; it leaves the song records out on purpose); the secrets folder |
+| Drive folder "Velora", what is current | the signed bundle; `canzify-playback-film-build13.mp4` (id 1Mrgiv2_8sseZ_I6oZtvhTOC8AIfUUt9Y); the twin of the publish-day page (Google Doc of the same title, made again on 25 Dec, id 1BMQsPIy_1YP0ai4MTkjPIYJj0hAt7TMyXu8tnnVTNDI); the report with the pictures of every screen size (PDF, id 1qKitWB2NR4jW75kPbon6xGkdKnJi2nPb); the testers' answer sheet (id 1dZkHiTK19Qtjk8DzYRWqih5qBTIceh51Si7wWxpRGEk); the copy of the Notion project page (Google Doc of the same title, made on 25 Dec, id 1vDJm1w0fi2l6GxMi2lnWK7EYANo94bpgBqBNMLQJ1xc; it leaves the song records out on purpose); the secrets folder |
 | Drive folder "Velora", what is old (moved on 25 Dec to the old-copies folder in Drive's Archive; look again on 25 Jan 2027) | the twins of 10 Dec and 22 Dec, both renamed "old, do not use" (ids 1-IpuLNcFeYllpE5Bzo0fa7FcjeN-vHhAdMtV-45Yr70 and 1-E8g6gjvt98iTnH0EW9rdvT1mQnfWUGKbzHunly_D44); the start-here document of 15 Nov, renamed "old" (id 1qcygz_0_b7xIS4qxhj2NhqNJP8Xj7tRVz8QfxmfvPFw); folder `velora-full-2026-11-15`; `velora-screens-2026-11-15.jpg`; `velora-code-2026-11-15.zip` |
 
 ## Done (3 Dec 2026)
@@ -463,7 +463,7 @@ changed.
   to deleting the account; lyrics that mention violence in words; the Data safety lines about reports; when the
   playback service ends), `app/store/TESTERS.md` (a "Before, once" row: the website, the mailbox and the sign-up
   emails must work before testers can make accounts), `app/README.md` (the store bundle is build 13 in Drive, and
-  `store-files` holds build 12 with all 25 songs: never upload it; the iPhone privacy answers; more fields and tests
+  build 12, with all 25 songs, must never be uploaded; the iPhone privacy answers; more fields and tests
   for the iPhone upload day; a list for the next Android build), `app/ios/App/App/PrivacyInfo.xcprivacy` (a report
   counts as linked to the person; the email address is also used for news, with a yes).
 - **Corrected on the server side (live since 25 Dec):** deleting an account now also clears the email
@@ -726,7 +726,7 @@ What that settled:
 | Bring the work to `main` | Done, plain fast-forward. |
 | Build 13 on `store-files` | Done, in place of build 12. |
 | Old Velora material on Drive | Moved to the old-copies folder in Drive's Archive. Nothing deleted. |
-| Old branches (`before-claude-player`, `upload-studio`, `ci-perm-test`) | Kept, under names that start with `old/`. |
+| Old branches (`before-claude-player`, `upload-studio`, `ci-perm-test`) | Kept where they are (this kind of session may not rename a branch). The first two hold nothing that `main` lacks; the third is one old test commit. |
 | The five songs shaped like "The Hanging Tree" | They stay; not important to him now. The advice and the button (Songs > Take off) stay written down. |
 | The two addresses in the history of two old commits | Left alone: taking them out means rewriting `main` by force. |
 | Channel links in the footer, trader or not, five songs private on Suno | Publish-day matters; on the publish-day page. |
@@ -828,5 +828,11 @@ What that settled:
 - 25 Dec, 06:35-07:00 (UTC): Robert's word "publish first, content after" written down and passed on to Pastelle. He
   approved the admin console's database change; applied and checked on the live project (see "Stage 9").
 - 25 Dec, 06:47 (UTC): the two Drive copies made again after the Notion pages changed. Current: the publish-day page
-  `1MhxvMB67lzFfB5K7jLlecsa5VVn3wM3kn5A-zyw7aiE`, the project page `1t3x9THU4DZ0zkIg3ejPC77pHgXtOPsiKk5FwUxxa3zQ`.
-  The copies of 23 Dec were renamed "old, do not use"; nothing was deleted.
+  `1BMQsPIy_1YP0ai4MTkjPIYJj0hAt7TMyXu8tnnVTNDI`, the project page `1vDJm1w0fi2l6GxMi2lnWK7EYANo94bpgBqBNMLQJ1xc`.
+  The copies of 23 Dec were renamed "old, do not use"; nothing was deleted. All older copies are in the Drive folder
+  `1GZLwHbsHUGLKxkbagVDZURFlrY4uGlUC` (Archive, old copies, Canzify); the Notion page for old things is
+  https://app.notion.com/p/441b248bc67f8133ac57c45b2cbd4f2d .
+- 25 Dec, 06:48-07:00 (UTC): Robert gave the authority to settle everything necessary without asking. `main` moved
+  forward to this work (four suites run just before: 27, 36, 48 and 36 checks, all passed; no secrets found),
+  `store-files` got build 13, the old Drive files moved to the old-copies folder, the Notion page got a "where
+  everything is" table on top, and the rule for old things was written on the Notion page "Read first" for all chats.
