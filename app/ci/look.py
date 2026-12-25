@@ -25,7 +25,7 @@ seconds in front, and what the machine and the phone's own log said up to the la
     <prefix>host.txt         the machine every 3 s: free memory, load, the emulator's own memory, the step
     <prefix>logcat-end.txt   the last lines of the phone's log (read while it ran, so it survives the emulator)
     <prefix>after.txt        if the emulator stopped answering: is its process still there, and the machine's kernel log"""
-import os, re, subprocess, sys, tempfile, threading, time
+import json, os, re, subprocess, sys, tempfile, threading, time, zipfile
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import cdp
 
@@ -258,8 +258,12 @@ C_INSTALL = "the app installs"
 C_HOME = "the app opens on its home page, without a stray title bar"
 C_NAME = "the page carries the name Canzify and not the old one"
 C_NOSHOP = "no shop inside the app (no price, no License or Premium button)"
-C_MIC = "the microphone button opens the phone's own permission question"
+C_WHY = "the microphone first says what it is for; the phone's own question comes after a tap on it"
+C_MIC = "a tap on the microphone opens the phone's own permission question"
 C_BACKKEY = "Android's Back button goes one page back inside the app"
+C_HOMEBACK = "Back on the home page leaves the app in the background, and the music goes on"
+C_LINK = "a song link from the website opens that song in the app: when it starts the app, and while the app is open"
+C_ICON = "the icon has a one-colour layer for themed home screens"
 C_DARK = "the home page also opens on a phone in dark mode"
 C_SIDE = "the tablet turns sideways and the page follows"
 C_PLAY = "a song plays and Android sees a media session with its title"
@@ -328,8 +332,12 @@ def microphone():
     else: note("the search field's microphone was NOT found by its label")
     time.sleep(3); shot("2-mic-tapped")
     xml = screen(); note("After tapping the mic: " + " / ".join(texts(xml))[:700])
-    allow = find(xml, r"^(While using the app|Only this time|Allow)$")
-    asked = bool(allow)
+    ask = r"^(While using the app|Only this time|Allow)$"
+    why = "only while this window is open" in xml and "keeps no recording" in xml; early = bool(find(xml, ask))
+    inside, xml = find_wait(r"^Tap the mic and speak$")                     # the microphone in the app's own window
+    verdict(C_WHY, why and not early and bool(inside), f"the sentence is there: {why}; the phone asked before the tap: {early}")
+    if inside: tap(inside); time.sleep(3); shot("2b-the-phone-asks")
+    allow, xml = find_wait(ask, tries=3); asked = bool(allow)
     if allow:
         note("the phone asked for the microphone; answering 'allow'"); tap(allow); time.sleep(4); shot("3-after-allow")
         xml = screen(); note("After allowing: " + " / ".join(texts(xml))[:700])
@@ -337,6 +345,34 @@ def microphone():
     xml = screen(); note("A moment later: " + " / ".join(texts(xml))[:700])
     verdict(C_MIC, bool(mic) and asked)
     sh("input keyevent 4"); time.sleep(1)
+
+def in_front():
+    return " ".join(sh("dumpsys activity activities | grep -E 'topResumedActivity|mResumedActivity' | head -n 2").split())
+def songs_inside():
+    """(number, title) of the songs in the file under test, read from the file itself."""
+    with zipfile.ZipFile(APK) as z: t = z.read("assets/public/data/catalogue.js").decode("utf-8")
+    return [(s["id"], s["title"]) for s in json.loads(t[t.index("window.VELORA_DATA=") + 19:].rstrip().rstrip(";"))["songs"]]
+def song_links():
+    # A song's address on the website, opened the way a message or a browser opens it. On a person's phone the website's
+    # consent (assetlinks.json) decides whether the app may take it; the emulator's file is signed with the test key, which
+    # the website does not name, so here the phone is told that the consent was given. Then it is asked which app takes the link.
+    (a, ta), (b, tb) = songs_inside()[:2]
+    sh(f"am force-stop {APP}"); sh(f"pm set-app-links --package {APP} 2 canzify.com")
+    note("Who may open canzify.com: " + " ".join(sh(f"pm get-app-links {APP}").split())[:300])
+    view = lambda i: sh(f"am start -W -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d https://canzify.com/song/{i}/", timeout=120)
+    has = lambda title: (lambda p: bool(p[0]) and APP + "/" in in_front())(find_wait("^" + re.escape(title) + "$", tries=3))
+    said1 = " ".join(view(a).split())[:200]; time.sleep(12); settle(); cold = has(ta); shot("5b-opened-by-a-song-link")
+    said2 = " ".join(view(b).split())[:200]; time.sleep(4); warm = has(tb)
+    note(f"A song link that starts the app: {said1!r}: shows {ta!r}: {cold}. A second one while it is open: {said2!r}: shows {tb!r}: {warm}")
+    other = sh("am start -W -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d https://canzify.com/privacy/", timeout=120); time.sleep(3)
+    stays = APP + "/" not in other                                          # only songs: the site's other pages stay with the browser
+    note(f"The website's privacy page as a link goes to: {' '.join(other.split())[:200]!r}")
+    verdict(C_LINK, cold and warm and stays, f"starting: {cold}, open: {warm}, other pages left alone: {stays}")
+    sh("input keyevent 3"); time.sleep(1)
+def icon():
+    # The compiled icon inside the installed file (its XML keeps the names of its parts as text)
+    with zipfile.ZipFile(APK) as z: parts = [n for n in z.namelist() if n.startswith("res/") and n.endswith(".xml") and b"m\0o\0n\0o\0c\0h\0r\0o\0m\0e" in z.read(n) or n.startswith("res/") and n.endswith(".xml") and b"monochrome" in z.read(n)]
+    verdict(C_ICON, bool(parts), str(parts[:3]))
 
 def back_key():
     # Android's own Back button: from a page inside the app it goes one page back, the way people expect.
@@ -352,8 +388,7 @@ def back_key():
     note(f"Back from the Settings page (it was open: {on_page}): the phone then sees: " + " / ".join(texts(xml))[:300])
     verdict(C_BACKKEY, on_page and bool(p))
     sh("input keyevent 4"); time.sleep(3)                # and Back on the first page: the app goes to the background, still alive (written down, not judged)
-    top = sh("dumpsys activity activities | grep -E 'topResumedActivity|mResumedActivity' | head -n 2")
-    note(f"Back on the home page: in front now: {' '.join(top.split())[:200]!r}; the app's process is {'still there' if sh('pidof ' + APP) else 'gone'}")
+    note(f"Back on the home page: in front now: {in_front()[:200]!r}; the app's process is {'still there' if sh('pidof ' + APP) else 'gone'}")
 
 def dark():
     # The same home screen on a phone in dark mode
@@ -439,9 +474,20 @@ def playback():
     sh("input keyevent 126"); time.sleep(4.5); s4 = media()   # and play again
     note(f"Pause from the phone's media button: state {s3[0]} (2 = paused); play again: state {s4[0]}, position {s4[1]} ms")
     verdict(C_KEYS, s3[0] == 2 and s4[0] == 3, f"{s3[0]} then {s4[0]}")
+    leave_by_back()
     front()
     film_end(rec, 55)
     sh("input keyevent 127"); time.sleep(1)
+
+def leave_by_back():
+    """The app in front, a song playing: Back closes the player, then leaves the app from its home page. The song goes on."""
+    global STEP
+    STEP = "leaving the app with the Back button while a song plays"
+    sh(f"am start -n {MAIN}"); time.sleep(3); n = 0; s0 = media()
+    while n < 4 and APP + "/" in in_front(): sh("input keyevent 4"); n += 1; time.sleep(2.5)
+    left = APP + "/" not in in_front(); s1 = media(); time.sleep(10); s2 = media()  # the page tells its place every 4 s or more, so 10 s show at least 3.5 s of it
+    note(f"Back {n} times while a song plays: the app left the front: {left}; the song: state {s2[0]}, position {s0[1]} -> {s1[1]} -> {s2[1]} ms")
+    verdict(C_HOMEBACK, left and 1 <= n <= 3 and s2[0] == 3 and s1[1] is not None and s2[1] is not None and s2[1] - s1[1] >= 3500, f"{n} times Back, state {s2[0]}, {s1[1]} -> {s2[1]} ms")
 
 def front(seconds=40):
     """The playing app in front again, one kind of question at a time: first only "are you there?", then the
@@ -566,11 +612,13 @@ if SCEN:
     step("reading the phone's log", log, [C_LOG], anyway=True)
 else:
     step("opening the app on its home page", home, [C_HOME, C_NAME, C_NOSHOP])
-    step("the microphone in the search field", microphone, [C_MIC])
+    step("the icon", icon, [C_ICON])
+    step("the microphone in the search field", microphone, [C_WHY, C_MIC])
     step("Android's Back button", back_key, [C_BACKKEY])
+    step("a song link from the website", song_links, [C_LINK])
     step("the home page in dark mode", dark, [C_DARK])
     if TABLET: step("turning the tablet sideways", sideways, [C_SIDE])
-    step("playing a song", playback, [C_PLAY, C_SERVICE, C_BACK, C_KEYS])
+    step("playing a song", playback, [C_PLAY, C_SERVICE, C_BACK, C_KEYS, C_HOMEBACK])
     if not GONE: step("filming the screen (tried last on the newer Android)", film_last)
     step("reading the phone's log", log, [C_LOG], anyway=True)
 if WATCH and COLLECTING: WATCH.join(90)                  # let it finish writing before this script ends

@@ -64,6 +64,13 @@ async def main():
     check("robots.txt lets search engines in and points to a sitemap whose every address exists", "Allow: /" in robots and "Disallow" not in robots and "Sitemap: https://canzify.com/sitemap.xml" in robots and len(locs) == 1 + len(songs) + len(PAGES) and there, f"{len(locs)} addresses")
     ht = text(".htaccess")
     check("the server settings carry https, the safety headers, the 404 page and the permission the app needs for covers", all(w in ht for w in ("RewriteCond %{HTTPS} !=on", "frame-ancestors 'none'", "Strict-Transport-Security", "ErrorDocument 404 /404.html", "Access-Control-Allow-Origin")))
+    links = json.loads(text(".well-known/assetlinks.json")); man = open(os.path.join(ROOT, "app", "android", "app", "src", "main", "AndroidManifest.xml"), encoding="utf-8").read()
+    flt = (re.search(r'<intent-filter android:autoVerify="true">.*?</intent-filter>', man, re.S) or [""])[0]; prints = [p for l in links for p in l["target"]["sha256_cert_fingerprints"]]
+    gradle = open(os.path.join(ROOT, "app", "android", "app", "build.gradle"), encoding="utf-8").read(); testkey = open(os.path.join(ROOT, "app", "android", "test-signing", "SHA256"), encoding="utf-8").read().strip().lower()
+    check("song links open in the Android app: the site names the store app and its certificates (never the public test key), and the app asks for this site's /song/ addresses only",
+          [(l["relation"], l["target"]["namespace"], l["target"]["package_name"]) for l in links] == [(["delegate_permission/common.handle_all_urls"], "android_app", re.search(r'applicationId "([^"]+)"', gradle)[1])]
+          and prints and all(re.fullmatch(r"([0-9A-F]{2}:){31}[0-9A-F]{2}", p) and p.replace(":", "").lower() != testkey for p in prints)
+          and re.findall(r'<data android:(\w+)="([^"]+)" />', flt) == [("scheme", "https"), ("host", "canzify.com"), ("pathPrefix", "/song/")] and all(w in flt for w in ("action.VIEW", "category.DEFAULT", "category.BROWSABLE")), str(links)[:300] + flt[:200])
     bad = []
     for s in songs:
         h = text(f"song/{s['id']}/index.html"); m = re.search(r'<script type="application/ld\+json">(.*?)</script>', h, re.S)

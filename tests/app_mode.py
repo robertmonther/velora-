@@ -21,11 +21,13 @@ SITE = re.search(r'siteUrl:\s*"(https://[^"]+)"', CFG)[1].rstrip("/") + "/"     
 CORS = {"access-control-allow-origin": "*", "access-control-allow-headers": "*"}
 # The app's bridge, as far as the pages use it: "am I inside the app?", the share sheet, and Android's playback
 # service (the MediaSession plugin): what the page tells it lands in __media, the buttons it registers in __buttons.
-BRIDGE = """window.__shared = []; window.__media = []; window.__buttons = {};
+BRIDGE = """window.__shared = []; window.__media = []; window.__app = []; window.__buttons = {};
 window.Capacitor = { isNativePlatform: () => true, getPlatform: () => "android", isPluginAvailable: n => n === "MediaSession" || n === "Share" || n === "App",
-  nativePromise: (plugin, method, options) => { (plugin === "MediaSession" ? window.__media : window.__shared).push({plugin, method, options}); return Promise.resolve({}); },
+  nativePromise: (plugin, method, options) => { (plugin === "MediaSession" ? window.__media : plugin === "App" ? window.__app : window.__shared).push({plugin, method, options});
+    return Promise.resolve(plugin === "App" && method === "getLaunchUrl" && window.__launch ? {url: window.__launch} : {}); },
   nativeCallback: (plugin, method, options, cb) => { if (plugin === "MediaSession" && method === "setActionHandler") window.__buttons[options.action] = cb;
-    if (plugin === "App" && method === "addListener" && options.eventName === "backButton") window.__back = cb; } };"""
+    if (plugin === "App" && method === "addListener" && options.eventName === "backButton") window.__back = cb;
+    if (plugin === "App" && method === "addListener" && options.eventName === "appUrlOpen") window.__open = cb; } };"""
 results = []
 
 def check(name, ok, detail=""):
@@ -47,10 +49,10 @@ async def website(route):      # the website (config.js siteUrl): here it is the
     if not os.path.isfile(path): return await route.fulfill(status=404, headers=CORS, body="")
     await route.fulfill(status=200, headers={**CORS, "content-type": mimetypes.guess_type(path)[0] or "application/octet-stream", "accept-ranges": "bytes"}, body=open(path, "rb").read())
 
-async def app_page(browser, width=390, height=844, scale=2, site="up", config=None):
+async def app_page(browser, width=390, height=844, scale=2, site="up", config=None, agent=None, before=""):
     """site: "up" = the website answers; "down" = it cannot be reached (the app must use the CDN copy)."""
-    ctx = await browser.new_context(viewport={"width": width, "height": height}, is_mobile=True, has_touch=True, device_scale_factor=scale)
-    await ctx.add_init_script(BRIDGE)
+    ctx = await browser.new_context(viewport={"width": width, "height": height}, is_mobile=True, has_touch=True, device_scale_factor=scale, **({"user_agent": agent} if agent else {}))
+    await ctx.add_init_script(BRIDGE + before)
     if config: await ctx.route("**/config.js*", lambda r: r.fulfill(body=config, content_type="application/javascript"))
     if SUPA: await ctx.route(SUPA + "/**", backend)
     await ctx.route(SITE + "**", website if site == "up" else (lambda r: r.abort()))
@@ -74,10 +76,10 @@ async def main():
         home = await pg.evaluate(f"""() => {{ const seen = {seen}; return {{
             cls: document.documentElement.className, banner: seen(document.querySelector('.demo-banner')), tabs: [...document.querySelectorAll('.tabbar > *')].filter(seen).map(x => x.textContent.trim()),
             tiers: !!document.querySelector('.tiers'), intro: !!document.querySelector('#intro'), lic: [...document.querySelectorAll('[data-lic],[data-sub],a[href="#/pricing"]')].filter(seen).length,
-            cover: getComputedStyle(document.querySelector('.feat-cover')).backgroundImage }}; }}""")
+            cover: (document.querySelector('.feat-cover img') || {{}}).src || '', tile: (document.querySelector('.tile-cover img') || {{}}).src || '' }}; }}""")
         check("inside the app the pages know it: no preview banner, four tabs, no Premium tab", "native" in home["cls"] and "nosales" in home["cls"] and not home["banner"] and home["tabs"] == ["Home", "Search", "Stream", "Radio"], str(home))
         check("no shop inside the app: no prices, no License buttons, no pricing link on the home page", not home["tiers"] and not home["intro"] and home["lic"] == 0, str(home))
-        check("songs and covers come from the website, not from inside the app", SITE + "media/" in home["cover"], home["cover"][:120])
+        check("songs and covers come from the website, not from inside the app", home["cover"].startswith(SITE + "media/") and home["tile"].startswith(SITE + "media/"), home["cover"][:120] + home["tile"][:120])
         await pg.click(".feat-cover"); await pg.wait_for_selector("#np:not([hidden])"); await pg.wait_for_timeout(600)
         np = await pg.evaluate(f"""() => {{ const seen = {seen}; return {{ lic: [...document.querySelectorAll('#np [data-lic], #npLicense, #npLicTop, #miniLicense, #miniLicIcon')].filter(seen).length,
             src: document.querySelector('audio') ? document.querySelector('audio').src : '', text: document.querySelector('#np').innerText.includes('Use this song in your videos') }}; }}""")
@@ -104,10 +106,10 @@ async def main():
             const open = !document.querySelector('#drawer').hidden; window.__back({canGoBack: true}); await wait(400);
             out.menu = open && document.querySelector('#drawer').hidden && location.hash === '#/settings';
             window.__back({canGoBack: true}); await wait(600); out.pageBack = location.hash !== '#/settings';
-            location.hash = '#/'; await wait(500); const n = window.__shared.length; window.__back({canGoBack: false}); await wait(300);
-            out.leaves = window.__shared.slice(n).some(c => c.plugin === 'App' && c.method === 'minimizeApp'); window.__shared.length = n; return out; }""")
-        check("Android: Back closes the player or the menu first, then goes one page back, and only on the first page leaves the app (in the background)",
-              back == {"listens": True, "player": True, "menu": True, "pageBack": True, "leaves": True}, str(back))
+            location.hash = '#/'; await wait(500); const n = window.__app.length; window.__back({canGoBack: true}); await wait(300);
+            out.leaves = location.hash === '#/' && window.__app.slice(n).some(c => c.method === 'minimizeApp'); out.stays = !window.__app.some(c => c.method === 'toggleBackButtonHandler'); return out; }""")
+        check("Android: Back closes the player or the menu first, then goes one page back, and only on Home leaves the app (in the background)",
+              back == {"listens": True, "player": True, "menu": True, "pageBack": True, "leaves": True, "stays": True}, str(back))
         await pg.evaluate("document.querySelector('#npClose').click()"); await pg.wait_for_timeout(300)
         await pg.goto(BASE + "#/pricing"); await pg.wait_for_selector(".feat")
         check("the pricing page does not exist inside the app: it leads home", pg.url.endswith("#/") and await pg.evaluate("!document.querySelector('.tiers')"), pg.url)
@@ -125,7 +127,7 @@ async def main():
         # the website cannot be reached (not online yet, or down): the app plays from the CDN copy and remembers it
         pg2 = await app_page(b, site="down")
         await pg2.goto(BASE); await pg2.wait_for_selector(".feat", timeout=15000)
-        down = await pg2.evaluate("({ cover: getComputedStyle(document.querySelector('.feat-cover')).backgroundImage, known: JSON.parse(localStorage.getItem('velora_media') || 'null') })")
+        down = await pg2.evaluate("({ cover: document.querySelector('.feat-cover img').src, known: JSON.parse(localStorage.getItem('velora_media') || 'null') })")
         await pg2.click(".feat-cover"); await pg2.wait_for_selector("#np:not([hidden])"); await pg2.wait_for_timeout(900)
         src = await pg2.evaluate("document.querySelector('audio').src")
         check("when the website cannot be reached, the app loads covers and songs from the CDN copy instead", CDN in down["cover"] and src.startswith(CDN) and down["known"] and down["known"]["site"] is False, str(down)[:200] + src[:80])
@@ -136,6 +138,63 @@ async def main():
         await pg3.goto(BASE + "#/song/" + song); await pg3.wait_for_selector("[data-share]"); await pg3.click("[data-share]"); await pg3.wait_for_selector("#shGo")
         nocopy = not await pg3.evaluate("!!document.querySelector('#shCopy')"); await pg3.click("#shGo"); await pg3.wait_for_timeout(300); sh = await pg3.evaluate("window.__shared")
         check("without a website address in config.js, no link is sent and Copy link is not offered", len(sh) == 1 and "url" not in sh[0]["options"] and nocopy, str(sh))
+        # A shared song link opens in the app (Android App Links): when it starts the app, and while the app is open
+        ids = await pg.evaluate("window.VELORA_DATA.songs.filter(s => !s.explicit && !s.adult).slice(0, 3).map(s => s.id)")
+        lk = await app_page(b, before=f"window.__launch = '{SITE}song/{ids[0]}/';"); await lk.goto(BASE); await lk.wait_for_selector(".split h1")
+        title = "id => window.VELORA_DATA.songs.find(s => s.id === id).title"; on = "() => ({ hash: location.hash, h1: (document.querySelector('main h1') || {}).textContent, app: window.__app.map(c => c.method) })"
+        a1 = await lk.evaluate(on); t1 = await lk.evaluate(title, ids[0]); depth = await lk.evaluate("history.length")
+        check("a song link that starts the app opens that song straight away, without passing Home", a1["hash"] == "#/song/" + ids[0] and a1["h1"] == t1 and "getLaunchUrl" in a1["app"] and depth <= 2, str(a1) + str(depth))
+        await lk.evaluate(f"window.__open({{url: '{SITE}song/{ids[0]}/'}})"); await lk.evaluate("location.hash = '#/settings'"); await lk.wait_for_timeout(300)
+        await lk.click("#menuBtn"); await lk.wait_for_timeout(300); await lk.evaluate(f"window.__open({{url: '{SITE}song/{ids[1]}'}})"); await lk.wait_for_timeout(500); a2 = await lk.evaluate(on); t2 = await lk.evaluate(title, ids[1]); drawer = await lk.evaluate("document.querySelector('#drawer').hidden")
+        await lk.click("main [data-play][data-np]"); await lk.wait_for_function("document.body.classList.contains('np-open')"); await lk.evaluate(f"window.__open({{url: '{SITE}song/{ids[2]}/'}})"); await lk.wait_for_timeout(700)
+        a3 = await lk.evaluate(on); t3 = await lk.evaluate(title, ids[2]); shut = await lk.evaluate("!document.body.classList.contains('np-open')")
+        check("while the app is open, a song link closes the menu or the player and shows the song", a2["hash"] == "#/song/" + ids[1] and a2["h1"] == t2 and drawer and a3["hash"] == "#/song/" + ids[2] and a3["h1"] == t3 and shut, str([a2, a3, drawer, shut]))
+        for bad in (SITE.replace("https://", "https://evil."), SITE.replace("https:", "http:")): await lk.evaluate("u => window.__open({url: u})", bad + "song/" + ids[0] + "/")
+        for bad in (SITE + "privacy/", SITE + "song/%22%3E%3Cimg%3E/", "javascript:alert(1)", ""): await lk.evaluate("u => window.__open({url: u})", bad)
+        await lk.wait_for_timeout(300); a4 = await lk.evaluate(on)
+        check("only a song's address on our own website counts as a song link; anything else changes nothing", a4["hash"] == "#/song/" + ids[2], str(a4))
+        await lk.evaluate(f"window.__open({{url: '{SITE}song/not-here-1/'}})"); await lk.wait_for_timeout(400)
+        miss = await lk.evaluate("({ h1: document.querySelector('main h1').textContent, text: document.querySelector('main').innerText, to: (document.querySelector('main a.btn.primary') || {}).href, target: (document.querySelector('main a.btn.primary') || {}).target })")
+        check("a link to a song the app does not carry says so in neutral words and offers the website (an address the app itself does not open)",
+              miss["h1"] == "Not in the app" and miss["to"] == SITE + "#/song/not-here-1" and miss["target"] == "_blank" and not re.search(r"adult|explicit|18|sensual", miss["text"], re.I) and not lk.problems, str(miss) + str(lk.problems[:2]))
+        # Android 13 and newer: on Home, with nothing open, the phone's own way out (its preview of the home screen) is used
+        UA = "Mozilla/5.0 (Linux; Android %s; Pixel 8 Build/AP2A; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/140.0.0.0 Mobile Safari/537.36"
+        ours = "() => { const c = window.__app.filter(c => c.method === 'toggleBackButtonHandler'); return c.length ? c.pop().options.enabled : true; }"
+        nb = await app_page(b, agent=UA % 16); await nb.goto(BASE); await nb.wait_for_selector(".feat"); await nb.wait_for_timeout(300); st = [await nb.evaluate(ours)]
+        await nb.click("#menuBtn"); await nb.wait_for_timeout(200); st.append(await nb.evaluate(ours)); await nb.evaluate("window.__back({canGoBack: false})"); await nb.wait_for_timeout(300); st.append(await nb.evaluate(ours))
+        await nb.click(".feat-cover"); await nb.wait_for_function("document.body.classList.contains('np-open')"); await nb.wait_for_timeout(100); st.append(await nb.evaluate(ours)); await nb.evaluate("window.__back({canGoBack: true})"); await nb.wait_for_timeout(600); st.append(await nb.evaluate(ours))
+        await nb.evaluate("location.hash = '#/settings'"); await nb.wait_for_timeout(300); st.append(await nb.evaluate(ours)); await nb.evaluate("window.__back({canGoBack: true})"); await nb.wait_for_timeout(500); st.append(await nb.evaluate(ours))
+        ob = await app_page(b, agent=UA % 12); await ob.goto(BASE); await ob.wait_for_selector(".feat"); await ob.wait_for_timeout(300); old = await ob.evaluate("window.__app.map(c => c.method)")
+        check("Android 13 and newer: only on Home with nothing open is Back left to the phone; the menu, the player and other pages take it back at once. Older Android always keeps the app's own Back (the phone would stop the music)",
+              st == [False, True, False, True, False, True, False] and "toggleBackButtonHandler" not in old and not nb.problems, str(st) + str(old) + str(nb.problems[:2]))
+        # The iPhone app speaks of its own phone and store only (Apple turns down an app that names another one)
+        ip = await app_page(b, before="window.Capacitor.getPlatform = () => 'ios';"); names = {}
+        for h in ("#/", "#/search", "#/radio", "#/settings", "#/support", "#/legal", "#/terms", "#/privacy", "#/delete-account", "#/content", "#/imprint", "#/account"):
+            await ip.goto(BASE + h); await ip.wait_for_selector("main h1, main h2"); await ip.wait_for_timeout(350)
+            found = re.findall(r"Android\w*|Google|Play Store|Samsung|Windows", await ip.evaluate("document.querySelector('main').innerText"))
+            if found: names[h] = found
+        texts = {h: None for h in ("#/support", "#/privacy")}
+        for h in texts: await ip.goto(BASE + h); await ip.wait_for_selector("main .legal"); texts[h] = await ip.evaluate("document.querySelector('main').innerText")
+        check("the iPhone app names no other phone and no other store on any page; it names Apple's own services where it uses them",
+              not names and "Apple's App Store" in texts["#/privacy"] and "Apple's, under Apple's terms" in texts["#/privacy"] and "lock screen" in texts["#/support"] and not ip.problems, str(names) + str(ip.problems[:2]))
+        # Room for fingers: on a phone nothing to tap is lower or narrower than 48 px (links inside a sentence aside)
+        SMALL = """sel => { const root = document.querySelector(sel), out = []; const seen = el => { if (!el.getClientRects().length) return false; for (let e = el; e; e = e.parentElement) { const c = getComputedStyle(e); if (c.display === 'none' || c.visibility === 'hidden' || +c.opacity === 0) return false; } return true; };
+            for (const el of root.querySelectorAll('a[href],button,input:not([type=hidden]),select,textarea,[role=slider],summary,label.tick,label.opt')) { if (!seen(el) || el.matches('.skip')) continue; if (/^(radio|checkbox)$/.test(el.type) && el.closest('label')) continue;
+              if (el.tagName === 'A' && getComputedStyle(el).display === 'inline' && el.parentElement.textContent.trim() !== el.textContent.trim()) continue; const r = el.getBoundingClientRect();
+              if (r.height < 47.5 || (r.width < 47.5 && !el.matches('.song-cats a, .song-artist a'))) out.push(el.tagName.toLowerCase() + (el.id ? '#' + el.id : '.' + el.className) + ' ' + Math.round(r.width) + 'x' + Math.round(r.height)); } return [...new Set(out)].slice(0, 6); }"""
+        small, wide = {}, {}
+        for w, hgt in ((360, 740), (320, 568)):
+            tp = await app_page(b, w, hgt, 2); await tp.goto(BASE); await tp.wait_for_selector(".feat")
+            async def measure(name, sel="body"):
+                await tp.wait_for_timeout(350); r = await tp.evaluate(SMALL, sel); over = await tp.evaluate("document.documentElement.scrollWidth - document.documentElement.clientWidth")
+                if r: small[f"{w} {name}"] = r
+                if over > 0: wide[f"{w} {name}"] = over
+            await measure("home")
+            for h in ("#/search", "#/radio", "#/videos", "#/song/" + ids[0], "#/settings", "#/account", "#/support", "#/legal", "#/delete-account", "#/notices"): await tp.goto(BASE + h); await tp.wait_for_selector("main h1, main h2"); await measure(h)
+            await tp.goto(BASE + "#/"); await tp.wait_for_selector(".feat"); await tp.click("#menuBtn"); await measure("menu", "#drawer"); await tp.keyboard.press("Escape")
+            await tp.click(".feat-cover"); await tp.wait_for_timeout(700); await measure("player", "#np"); await tp.click("#npReport"); await measure("report", "#modal"); await tp.click("#mClose"); await tp.click("#npShare"); await measure("share", "#modal"); await tp.click("#mClose")
+            await tp.click("#npVoice"); await measure("voice", "#modal"); await tp.click("#mClose"); await tp.evaluate("document.querySelector('#npClose').click()"); await tp.wait_for_timeout(500); await measure("mini player", "#mini")
+        check("room for fingers: on phones of 360 and 320 px everything to tap is at least 48 px high and wide, and no page is wider than the screen", not small and not wide, str(small)[:600] + str(wide))
         # The Android shell around the pages (found on Robert's phone, 15 Nov 2026: a stray title bar with the launch picture stretched in it)
         java = open(os.path.join(ROOT, "app", "android", "app", "src", "main", "java", "com", "canzify", "app", "MainActivity.java"), encoding="utf-8").read()
         code = "\n".join(l for l in java.split("\n") if not l.strip().startswith("//"))
@@ -183,6 +242,17 @@ async def main():
         check("iPhone: the app says why it wants the microphone and speech recognition, plays on with the screen locked, declares no special encryption, asks for a 64-bit phone, and carries its privacy manifest",
               all(k in plist for k in ["NSMicrophoneUsageDescription", "NSSpeechRecognitionUsageDescription", "ITSAppUsesNonExemptEncryption"]) and "<string>audio</string>" in plist
               and "<string>arm64</string>" in plist and "armv7" not in plist and os.path.isfile(os.path.join(ios, "App", "PrivacyInfo.xcprivacy")) and "PrivacyInfo.xcprivacy" in pbx)
+        swift = "\n".join(l for l in open(os.path.join(ios, "App", "AppDelegate.swift"), encoding="utf-8").read().split("\n") if not l.strip().startswith("//"))
+        board = open(os.path.join(ios, "App", "Base.lproj", "LaunchScreen.storyboard"), encoding="utf-8").read(); shelf = os.path.join(ios, "App", "Assets.xcassets", "Splash.imageset")
+        named = {i["filename"] for i in json.load(open(os.path.join(shelf, "Contents.json"), encoding="utf-8"))["images"]}; rgb = re.search(r'key="backgroundColor" red="([\d.]+)" green="([\d.]+)" blue="([\d.]+)"', board)
+        check("iPhone: opening the app does not stop music from another app (the sound is switched on by the first Play), and the launch screen is Canzify's own dark picture on its own dark colour",
+              "setCategory(.playback" in swift and "setActive(" not in swift and rgb and [round(float(x) * 255) for x in rgb.groups()] == [0x12, 0x12, 0x14] and "systemColor" not in board and 'image="Splash"' in board
+              and set(os.listdir(shelf)) == named | {"Contents.json"}, str(rgb and rgb.groups()) + str(sorted(os.listdir(shelf))))
+        res = os.path.join(ROOT, "app", "android", "app", "src", "main", "res"); icons = [open(os.path.join(res, "mipmap-anydpi-v26", n), encoding="utf-8").read() for n in ("ic_launcher.xml", "ic_launcher_round.xml")]
+        mono = open(os.path.join(res, "drawable", "ic_launcher_monochrome.xml"), encoding="utf-8").read()
+        check("Android: a one-colour icon for themed home screens, drawn inside the safe middle, and the phone's own way back with its preview",
+              all('<monochrome android:drawable="@drawable/ic_launcher_monochrome" />' in i for i in icons) and 'android:viewportWidth="108"' in mono and set(re.findall(r'fillColor="([^"]+)"', mono)) == {"#FFFFFF"}
+              and max(float(r) for r in re.findall(r"a([\d.]+),", mono)) <= 33 and 'android:enableOnBackInvokedCallback="true"' in manifest)
         await b.close()
     print(f"\n{sum(results)} of {len(results)} app checks passed")
     sys.exit(0 if all(results) else 1)

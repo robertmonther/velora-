@@ -10,7 +10,7 @@ middle (range requests), and the page for an address that does not exist.
 
 Needs Apache (apt-get install apache2) and openssl. Without Apache it says so and stops: nothing is checked.
 Nothing outside a temporary folder is touched; the server listens on this machine only and is stopped at the end."""
-import os, shutil, ssl, subprocess, sys, tempfile, time, http.client
+import json, os, shutil, ssl, subprocess, sys, tempfile, time, http.client
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 APACHE = shutil.which("apache2") or shutil.which("httpd")
 if not APACHE:
@@ -25,7 +25,7 @@ else:
     if r.returncode != 0: sys.exit("the site could not be built: " + (r.stderr or r.stdout)[-300:])
 # things that must never be served, put there on purpose
 os.makedirs(os.path.join(site, ".git")); open(os.path.join(site, ".git", "config"), "w").write("[core]\n")
-os.makedirs(os.path.join(site, ".well-known", "acme-challenge")); open(os.path.join(site, ".well-known", "acme-challenge", "token"), "w").write("ok")
+os.makedirs(os.path.join(site, ".well-known", "acme-challenge"), exist_ok=True); open(os.path.join(site, ".well-known", "acme-challenge", "token"), "w").write("ok")
 for f in ("notes.md", "schema.sql", ".env", "deploy.sh"): open(os.path.join(site, f), "w").write("private")
 subprocess.run(["chmod", "-R", "a+rX", tmp], check=True)
 subprocess.run(["openssl", "req", "-x509", "-newkey", "rsa:2048", "-nodes", "-days", "2", "-subj", "/CN=localhost",
@@ -73,6 +73,8 @@ try:
     check("http and www together still take one step", s == 301 and h.get("location") == "https://localhost/privacy/", f"{s} {h.get('location')}")
     s1, _, b1 = ask("/.well-known/acme-challenge/token", https=False); s2, _, _ = ask("/.well-known/acme-challenge/token", https=False, host="www.localhost")
     check("the certificate check (/.well-known/) stays reachable over plain http, with and without www", s1 == 200 and b1 == b"ok" and s2 == 200, f"{s1} {s2}")
+    s, h, b = ask("/.well-known/assetlinks.json"); links = json.loads(b) if s == 200 else []
+    check("Android gets its answer about song links straight away, as JSON", s == 200 and h.get("content-type", "").split(";")[0] == "application/json" and links and links[0]["target"]["package_name"] == "com.canzify.app", f"{s} {h.get('content-type')}")
 
     s, h, b = ask("/")
     want = {"content-security-policy": "frame-ancestors 'none'", "x-frame-options": "DENY", "x-content-type-options": "nosniff",

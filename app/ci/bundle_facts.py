@@ -5,8 +5,9 @@
 
 Checked: the package name (it can never change once the app is on Google Play), the version and build number,
 the Android level it targets, the permissions it asks for (nothing beyond the list below), that it carries no
-native libraries (so Google's 16 KB page-size rule cannot be broken: that rule is about native libraries only), and
-that it is the clean edition: no song for adults is inside (Robert's rule, 22 Dec 2026: those stay on the website)."""
+native libraries (so Google's 16 KB page-size rule cannot be broken: that rule is about native libraries only),
+that it is the clean edition: no song for adults is inside (Robert's rule, 22 Dec 2026: those stay on the website),
+and that the website's song links, the phone's own way back and the one-colour icon are declared."""
 import base64, json, re, subprocess, sys, zipfile
 
 AAB, TOOL = sys.argv[1], sys.argv[2]
@@ -31,9 +32,15 @@ min_sdk = attr("uses-sdk", "android:minSdkVersion"); target = attr("uses-sdk", "
 perms = sorted(set(re.findall(r'<uses-permission\b[^>]*android:name="([^"]+)"', xml)))
 services = re.findall(r'<service\b[^>]*>', xml)
 debuggable = attr("application", "android:debuggable"); backup = attr("application", "android:allowBackup")
+# Song links: the only web addresses the app may ask for are this site's /song/ pages, with the website's consent (autoVerify)
+filters = re.findall(r"<intent-filter\b.*?</intent-filter>", xml, re.S); web_links = [f for f in filters if "android.intent.action.VIEW" in f]
+links = [(("autoVerify" in f and 'android:autoVerify="true"' in f), sorted(re.findall(r'android:(scheme|host|pathPrefix|path|pathPattern)="([^"]+)"', f))) for f in web_links]
+LINKS = [(True, [("host", "canzify.com"), ("pathPrefix", "/song/"), ("scheme", "https")])]
+back = attr("application", "android:enableOnBackInvokedCallback")
 
 with zipfile.ZipFile(AAB) as z:
     names = z.namelist(); size = sum(i.file_size for i in z.infolist())
+    icon = b"".join(z.read(n) for n in names if re.search(r"/mipmap-anydpi[^/]*/ic_launcher(_round)?\.xml$", n))
     native = sorted(n for n in names if n.endswith(".so"))
     signed = sorted(n for n in names if re.match(r"META-INF/.*\.(RSA|DSA|EC)$", n))
     web = [n for n in names if n.startswith("base/assets/public/")]
@@ -79,6 +86,8 @@ print(f"runs on Android {min_sdk and 'API ' + min_sdk} and newer; targets API {t
 print("permissions:"); [print("  " + p) for p in perms]
 print("services:"); [print("  " + re.sub(r"\s+", " ", s)[:200]) for s in services]
 print(f"debuggable: {debuggable or 'no'}; phone backups of the app's storage: {backup or '(default)'}")
+print("song links it opens: " + ("; ".join("https://" + dict(d).get("host", "?") + dict(d).get("pathPrefix", "?") + "..." + (" (with the website's consent)" if v else " (WITHOUT asking the website)") for v, d in links) or "none"))
+print(f"the phone's own way back, with its preview: {back or 'no'}; one-colour icon for themed home screens: {'yes' if b'monochrome' in icon else 'no'}")
 print(f"native libraries (.so): {len(native)}" + (" -> 16 KB page size: nothing to align" if not native else ": " + ", ".join(native)))
 print(f"web files inside: {len(web)}; signature inside: {'yes: ' + ', '.join(signed) if signed else 'none (unsigned)'}")
 print(f"open-source notices inside: {'complete' if not notices_missing else 'INCOMPLETE'} ({len(notices.splitlines())} lines)")
@@ -94,6 +103,9 @@ if extra: bad.append("permissions nobody decided on: " + ", ".join(extra))
 if native: bad.append("native libraries inside: check 16 KB alignment before uploading")
 if debuggable == "true": bad.append("the bundle is debuggable")
 if backup != "false": bad.append("phone backups are not switched off")
+if links != LINKS: bad.append(f"the web addresses the app asks for are {links}, not {LINKS}")
+if back != "true": bad.append("the phone's own way back (enableOnBackInvokedCallback) is not switched on")
+if b"monochrome" not in icon: bad.append("the icon has no one-colour layer")
 if secrets: bad.append("something that looks like a secret key is inside: " + ", ".join(secrets))
 bad += ["not the clean edition: " + x for x in adult_left]
 if notices_missing: bad.append("the open-source notices inside the app miss: " + ", ".join(notices_missing))

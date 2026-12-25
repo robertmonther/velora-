@@ -8,7 +8,8 @@
 
 What it does, in order:
   1. copies the site's files (the page, its styles and scripts, data, fonts, icons, and the owner's console in
-     admin/) and, from hosting/, the server settings (.htaccess), plain.js and the icon file (favicon.ico);
+     admin/) and, from hosting/, the server settings (.htaccess), plain.js, the icon file (favicon.ico) and
+     .well-known/assetlinks.json (it lets the Android app open song links);
   2. with --media, copies the media folder and tells the page to use it (config.js: mediaFrom "site");
   3. runs scripts/site_pages.mjs (needs Node): the plain pages /song/<id>/, /privacy/, /terms/, /support/,
      /delete-account/, /content/, /imprint/, /legal/, plus sitemap.xml, robots.txt and 404.html; it also takes the
@@ -22,7 +23,7 @@ import argparse, os, re, shutil, subprocess, sys, zipfile
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FILES = ["index.html", "styles.css", "studio.css", "config.js", "app.js", "backend.js", "voice.js", "studio.js", "studio-audio.js", "encoder-worker.js", "legal.js", "manifest.json"]
 FOLDERS = ["data", "vendor", "assets", "admin"]          # admin/: the owner's console (docs/ADMIN.md), a page of the website only
-HOSTING = [".htaccess", "plain.js", "favicon.ico"]
+HOSTING = [".htaccess", "plain.js", "favicon.ico", os.path.join(".well-known", "assetlinks.json")]
 
 def main():
     ap = argparse.ArgumentParser()
@@ -33,7 +34,7 @@ def main():
     os.makedirs(out)
     for f in FILES: shutil.copy2(os.path.join(ROOT, f), os.path.join(out, f))
     for d in FOLDERS: shutil.copytree(os.path.join(ROOT, d), os.path.join(out, d))
-    for f in HOSTING: shutil.copy2(os.path.join(ROOT, "hosting", f), os.path.join(out, f))
+    for f in HOSTING: os.makedirs(os.path.dirname(os.path.join(out, f)), exist_ok=True); shutil.copy2(os.path.join(ROOT, "hosting", f), os.path.join(out, f))
     if a.media:
         shutil.copytree(os.path.join(ROOT, "media"), os.path.join(out, "media"))
         p = os.path.join(out, "config.js"); s = open(p, encoding="utf-8").read()
