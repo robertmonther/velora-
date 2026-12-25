@@ -63,20 +63,12 @@ The console's server part is in `supabase/schema.sql` (the section "The owner's 
 four private helpers and ten functions whose names begin with `admin_`. Each function checks on the server that the
 caller is the owner; the page itself decides nothing.
 
-**State on 23 December 2026: not on the live project yet.** The change waits, whole, in
-`supabase/pending/admin_console.sql`, which also says what it does and how to check it. It only adds things; it
-deletes no table, no column and no row. Until it is applied, the console lets the owner sign in and then says that
-its server part is missing.
+**State on 25 December 2026: on the live project.** Robert approved the change (migration `admin_console`) and it was
+checked right after: the 18 functions are the same as the tested ones, a visitor and a signed-in account that is not
+the owner are refused, the log cannot be read from outside, and all 25 songs and the accounts are as they were. Not
+tried yet: Robert's own sign-in on the page.
 
-To apply it, one of:
-- Claude applies that file as the migration `admin_console` with the Supabase tool; Supabase then asks Robert to
-  confirm, and he presses approve.
-- By hand: Supabase dashboard, project "velora", SQL Editor, paste the whole file, Run.
-
-Afterwards: run the check at the end of that file (18 lines must match), delete the file, and write it in
-`HANDOFF.md`.
-
-The same file also carries one line for privacy (an account that is deleted no longer leaves the email address its
+The same change also carries one line for privacy (an account that is deleted no longer leaves the email address its
 person typed into a report) and one check in the uploader's own switch (it cannot undo the owner's take-off).
 
 ## How it is protected
@@ -99,7 +91,7 @@ person typed into a report) and one check in the uploader's own switch (it canno
 - `tests/site_build.py`: the page is in the website's folder, closed to search engines, and not in the app's bundle.
 - `tests/fake_backend.py` answers the admin functions the way the database does.
 - On a local Postgres: the schema loads from nothing; 110 SQL checks for who is refused, the password rule and the log;
-  the schema before the change plus the pending file gives exactly `supabase/schema.sql`.
+  the schema before the change plus the migration `admin_console` gives exactly `supabase/schema.sql`.
 
 ## To take it away
 

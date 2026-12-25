@@ -110,9 +110,14 @@ search engines to stay out. The fix for the home page is in files that are also 
 the list for the next build (`app/README.md`).
 
 **Checked after the fixes:** `tests/admin.py` (48 checks), 110 SQL checks on a local Postgres 16, on the schema
-loaded from nothing and on the schema before the change plus `supabase/pending/admin_console.sql`; both give the
+loaded from nothing and on the schema before the change plus the migration `admin_console`; both give the
 same 18 function fingerprints and the same schema dump. The live project was only read: the ten tables and three
 helpers the change relies on are the same there as in the schema before the change.
+
+**On the live project since 25 December 2026** (Robert approved it): the 18 fingerprints are equal, `admin_overview`
+refuses a visitor ("permission denied") and a signed-in account that is not the owner ("Only the owner can do this."),
+the four helpers and the log are closed to both. Supabase's security advisor names the ten new functions as callable
+by signed-in accounts: that is intended, each one checks for the owner itself.
 
 ## Found and fixed
 
@@ -160,8 +165,7 @@ helpers the change relies on are the same there as in the schema before the chan
 
 The plan, written on 23 December 2026. Not run: it needs Docker and a paid AI key.
 
-1. **When and where.** On publish day, after the admin console's database part is applied and the site is on its
-   address. On Robert's laptop with Docker and an AI key (the open-source tool), or on Strix's cloud (no Docker; it
+1. **When and where.** On publish day, when the site is on its address. On Robert's laptop with Docker and an AI key (the open-source tool), or on Strix's cloud (no Docker; it
    first asks for a DNS record that proves the address is his).
 2. **Targets.** A fresh copy of this repo at the release commit (Strix may write into the folder) and the site's
    address, which includes `/admin/`.

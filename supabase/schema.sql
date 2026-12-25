@@ -5,8 +5,7 @@
 -- owner can take a bundled song off every screen.
 -- 22 Dec 2026 (migration "admin_console"): the owner's admin console (the page /admin/ of the website): the
 -- functions admin_..., the log of what the owner changed (private.admin_log), and a log line from close_report
--- and set_bundled_hidden. On 23 Dec 2026 this part was NOT yet on the live project: it waits for Robert's yes,
--- whole, in supabase/pending/admin_console.sql (see HANDOFF.md, "Stage 9").
+-- and set_bundled_hidden. Robert approved it and it was applied to the live project on 25 Dec 2026.
 -- ============================================================
 -- Built for many creators from day one: every artist and every song belongs to an account,
 -- so other creators' accounts can be opened later without a rebuild (see docs/UPLOAD-STUDIO.md).

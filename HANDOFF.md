@@ -3,8 +3,8 @@
 This file is the memory of the publish-readiness work. A session that knows nothing reads this first and goes on from
 "The finishing pass of 22 Dec 2026" (the next section): it says what is done and what is next. Do not redo what is
 listed under "Done". Last written: 25 Dec 2026 (Amsterdam). Stages 1 to 9 are done but for what only Robert
-can allow: read "Stage 9", "The stores review" and "The web and security review" below first. One step waits for Robert before the admin console works (its database part), and ten
-questions wait for his word ("To tell Robert").
+can allow: read "Stage 9", "The stores review" and "The web and security review" below first. The admin console's database part is on the live project since 25 Dec.
+Ten questions wait for his word ("To tell Robert").
 
 ## The finishing pass of 22 Dec 2026 (read this first)
 
@@ -47,8 +47,8 @@ https://app.notion.com/p/43eb248bc67f8108841ad0621a973528 (inside the project pa
    only) and its `/admin/` answers 200 with the two no-framing headers; the short report with the open questions
    and the fresh-eyes message went to Robert in the chat. Nothing of the plan is left for Claude; what is left
    needs Robert ("To tell Robert").
-9. **The owner's admin console (Robert asked on 22 Dec, in the evening): built and checked, but its database part
-   WAITS for Robert's yes.** See "Stage 9" below.
+9. **The owner's admin console (Robert asked on 22 Dec, in the evening): DONE. Its database part is on the live
+   project since 25 Dec, with his approval.** Not tried yet: his own sign-in. See "Stage 9" below.
 
 **Rules of this session that a later session must know:**
 
@@ -424,25 +424,18 @@ that I can be the admin and do everything, and have tools that make it easy. Go 
 - **Who took a song off puts it back (23 Dec, after the security review).** An uploaded song that the owner took
   off stays off: `set_song_listed` (the uploader's own switch) refuses it. A song its uploader took off shows as
   "Taken off by its uploader" in the console and has no "Put back" there.
-- **WAITING, the one open step:** the live Supabase project does not have this server part yet. The Supabase tool
-  asks Robert to confirm a change to the database, and no answer came (tried on 22 Dec, 19:50 UTC, and on 23 Dec,
-  03:55 UTC). The live database was checked afterwards: unchanged, no `admin_...` function, 10 migrations as before.
-  The change is kept whole in `supabase/pending/admin_console.sql`, with what it does and how to check it (18
-  function fingerprints). Since 23 Dec it also carries one privacy line from the stores review (an account that is
-  deleted, by its person or by the owner, no longer leaves the email address typed into a report) and the fixes
-  of the security review (below). The live project was read again on 23 Dec, about 12:20 UTC: still unchanged,
-  its four older functions have the fingerprints written at the end of that file, and the ten tables and three
-  helpers the change relies on are the same there as in the schema before the change (read-only comparison).
-  **Next session:** ask Robert, apply it as the migration `admin_console`, run the check at the end of that file,
-  check that a visitor and a non-owner are refused, run the security advisor, delete the pending file, write it
-  here and in `docs/ADMIN.md`. Until then the console lets the owner sign in and then says that its server part is
-  missing (in those words).
+- **On the live project since 25 Dec 2026, 06:44 UTC.** Robert approved Supabase's question; applied as the migration
+  `admin_console`. Checked right after, on the live database: 18 fingerprints equal; a visitor and a signed-in
+  account that is not the owner are refused; the helpers and the log are closed to both; 25 bundled songs, 0 hidden,
+  2 accounts, as before; the security advisor shows nothing unexpected (the ten functions are callable by signed-in
+  accounts on purpose, each checks for the owner). The waiting file was deleted from `supabase/pending` (it is in the
+  history, and its content is in `supabase/schema.sql`). **Not tried yet:** Robert's own sign-in on `/admin/`.
 - **Checked:** `tests/admin.py` (48 checks: visitor, listener, owner, every section, the password asked again,
   320 and 390 pixel screens, a wide screen, the keyboard, a server without the database part, the page found with
   or without the last slash, who puts a song back, no address in the log); two more checks in
   `tests/site_build.py`; `tests/fake_backend.py` answers the admin functions the way the database does. On a local
   Postgres 16: the new schema loads from nothing, 110 SQL checks pass (who is refused, the password rule, who puts
-  a song back, the log without any email address), and the old schema plus the pending file gives exactly the new
+  a song back, the log without any email address), and the old schema plus the change gives exactly the new
   schema (dump compared, no difference; 18 fingerprints equal). An accessibility scan (axe-core, 14 views, phone and wide): no finding. The pictures of every
   section were looked at; the phone layout was corrected after the first look.
 - **Decided by Claude (Robert can change any of them):** the console is a website page, not part of the app; the
@@ -477,7 +470,7 @@ changed.
   `store-files` holds build 12 with all 25 songs: never upload it; the iPhone privacy answers; more fields and tests
   for the iPhone upload day; a list for the next Android build), `app/ios/App/App/PrivacyInfo.xcprivacy` (a report
   counts as linked to the person; the email address is also used for news, with a yes).
-- **Corrected on the server side, in the waiting database change:** deleting an account now also clears the email
+- **Corrected on the server side (live since 25 Dec):** deleting an account now also clears the email
   address typed into that person's reports (`supabase/schema.sql`: `delete_my_account` and `admin_delete_account`;
   the stand-in server and one check each in `tests/accounts.py` and `tests/admin.py`).
 - **Open, Robert decides (question 10 in the list below):** five of the app's ten songs follow the shape of a
@@ -718,7 +711,7 @@ by him, not by the public. He also thinks ahead to hundreds of thousands of peop
 - **New songs need no new app version:** what he uploads in the studio reaches the website and the app by itself, and
   the app refuses a song marked for adults (`app.js`, CLEAN).
 - **The five songs shaped like "The Hanging Tree":** his word makes taking them off easy (five songs stay). It is not
-  done: it is his button in the admin console (Songs > Take off), after the database change. Then make the store
+  done: it is his button in the admin console (Songs > Take off), which works since 25 Dec. Then make the store
   pictures again, because they show The Skeleton Key.
 - **Many listeners:** the free server plan carries about 1,000 full plays of uploaded songs a month
   (`docs/UPLOAD-STUDIO.md`, section 7). Before real traffic: a paid plan, or file storage next to it. Not decided.
@@ -740,8 +733,7 @@ by him, not by the public. He also thinks ahead to hundreds of thousands of peop
   and the live site together need 20 to 30 USD. (7) Trader or not, for the two stores.
   (8) The five songs set to private on Suno. (9) The two zips Drive did not take (the store pictures, sent in the
   chat; the built site, which is also the branch `site` once the work is on `main`).
-- 23 Dec: two more. (0, first of all) The admin console's database part: Supabase asks him to confirm; he presses
-  approve, or runs the file by hand (`docs/ADMIN.md`). (10) The five songs shaped like "The Hanging Tree": keep
+- 23 Dec: one more. (10) The five songs shaped like "The Hanging Tree": keep
   them in the app, or take them off until a lawyer has answered ("The stores review" above).
 
 ## What this machine can and cannot do
@@ -824,3 +816,5 @@ by him, not by the public. He also thinks ahead to hundreds of thousands of peop
   for Robert's yes on Supabase's own question: a third try (17:45 UTC, with the corrected file) got no answer
   within the time limit, and a read of the live database right after shows it unchanged (no `admin_` function, no
   log table). Do not try again until Robert says he is at the screen.
+- 25 Dec, 06:35-07:00 (UTC): Robert's word "publish first, content after" written down and passed on to Pastelle. He
+  approved the admin console's database change; applied and checked on the live project (see "Stage 9").
