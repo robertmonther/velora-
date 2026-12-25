@@ -731,7 +731,10 @@ What that settled:
 | The two addresses in the history of two old commits | Left alone: taking them out means rewriting `main` by force. |
 | Channel links in the footer, trader or not, five songs private on Suno | Publish-day matters; on the publish-day page. |
 | Strix (it costs money), the lawyer | Later, when there is money. Paying always needs his own yes. |
-| The two zips Drive did not take | Not needed: the pictures are on `store-files`, the built site is the branch `site`. |
+| The two zips Drive did not take | In the Drive folder "Velora", sub-folder for big files (`1mosPkd20O5Fj2nFJgvs4iDeeO0w3z0CQ`): the pictures as two zips (Google Play, Apple), and a page with the one-click download of the whole site (https://github.com/robertmonther/velora-/archive/refs/heads/site.zip, 136 MB, always the newest). |
+
+His rule for all work, the same day: a thing that is really too big to manage goes last; it never stops the rest and
+it is not dropped.
 
 **Still needs his own yes, always:** paying, publishing or uploading to a store, deleting for good.
 **Look at the old copies again on 25 Jan 2027.** Ask him once, then throw away what nobody used.
